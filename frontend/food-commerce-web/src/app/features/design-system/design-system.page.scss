@@ -1,0 +1,101 @@
+@use 'styles/breakpoints' as bp;
+
+.ds {
+  display: grid;
+  gap: var(--jp-space-12);
+  padding-block: var(--jp-space-12);
+}
+
+.ds__intro {
+  display: grid;
+  gap: var(--jp-space-4);
+  max-width: 60ch;
+}
+
+.ds__section {
+  display: grid;
+  gap: var(--jp-space-5);
+}
+
+.ds__swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--jp-space-4);
+}
+
+.swatch {
+  display: grid;
+  gap: var(--jp-space-2);
+  margin: 0;
+
+  figcaption {
+    display: grid;
+    font-size: var(--jp-text-xs);
+  }
+
+  code {
+    color: var(--jp-color-text-muted);
+  }
+}
+
+.swatch__chip {
+  height: 72px;
+  background: var(--swatch);
+  border: 1px solid var(--jp-color-border);
+  border-radius: var(--jp-radius-md);
+}
+
+.ds__type {
+  display: grid;
+  gap: var(--jp-space-6);
+}
+
+.ds__type-row {
+  display: grid;
+  gap: var(--jp-space-1);
+
+  @include bp.up(md) {
+    grid-template-columns: 140px 1fr;
+    align-items: baseline;
+  }
+}
+
+.ds__label {
+  font-size: var(--jp-text-xs);
+  font-weight: var(--jp-weight-semibold);
+  color: var(--jp-color-text-muted);
+}
+
+.ds__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jp-space-3);
+
+  & + & {
+    margin-top: var(--jp-space-5);
+  }
+}
+
+.ds__grid {
+  display: grid;
+  gap: var(--jp-space-5);
+
+  @include bp.up(md) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.ds__stack {
+  display: grid;
+  gap: var(--jp-space-3);
+}
+
+.ds__states {
+  display: grid;
+  gap: var(--jp-space-5);
+
+  @include bp.up(lg) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

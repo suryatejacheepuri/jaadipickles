@@ -1,0 +1,133 @@
+@use 'styles/breakpoints' as bp;
+
+.auth {
+  display: grid;
+  min-height: 100dvh;
+
+  @include bp.up(lg) {
+    grid-template-columns: minmax(400px, 5fr) 7fr;
+  }
+}
+
+.auth__brand {
+  display: none;
+  background-color: var(--jp-green-900);
+  // Kolam-inspired dot grid: texture without imagery weight.
+  background-image: radial-gradient(rgb(248 241 228 / 9%) 1.2px, transparent 1.3px);
+  background-size: 22px 22px;
+  color: var(--jp-cream-50);
+  // Focus outlines on the dark panel need a light ring.
+  --jp-color-focus: var(--jp-turmeric-200);
+
+  @include bp.up(lg) {
+    display: block;
+  }
+}
+
+// The panel background stretches with the form column; its content stays pinned while scrolling.
+.auth__brand-inner {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--jp-space-10);
+  height: 100dvh;
+  overflow: hidden;
+  padding: var(--jp-space-10) clamp(2rem, 4vw, 4rem);
+}
+
+.auth__brand-logo {
+  text-decoration: none;
+}
+
+.auth__story {
+  display: grid;
+  gap: var(--jp-space-5);
+  max-width: 30rem;
+}
+
+.auth__eyebrow {
+  font-size: var(--jp-text-xs);
+  font-weight: var(--jp-weight-semibold);
+  letter-spacing: var(--jp-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--jp-turmeric-200);
+}
+
+.auth__headline {
+  font-family: var(--jp-font-display);
+  font-size: clamp(2rem, 1.4rem + 1.6vw, 2.75rem);
+  font-weight: var(--jp-weight-regular);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  font-variation-settings: 'SOFT' 100, 'opsz' 144;
+
+  em {
+    font-style: italic;
+    color: var(--jp-turmeric-200);
+  }
+}
+
+.auth__copy {
+  max-width: 34ch;
+  color: rgb(248 241 228 / 78%);
+}
+
+.auth__art {
+  width: min(100%, 340px);
+  color: rgb(248 241 228 / 55%);
+}
+
+.auth__art-accent {
+  stroke: var(--jp-turmeric-500);
+}
+
+.auth__art-dots {
+  fill: var(--jp-turmeric-500);
+  opacity: 0.85;
+}
+
+.auth__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--jp-color-bg);
+}
+
+.auth__mobile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--jp-space-5) var(--jp-container-gutter) var(--jp-space-4);
+  border-bottom: 1px solid var(--jp-color-border);
+  background-color: var(--jp-color-bg-subtle);
+  background-image: radial-gradient(rgb(29 26 22 / 6%) 1px, transparent 1.1px);
+  background-size: 18px 18px;
+
+  a {
+    text-decoration: none;
+  }
+
+  @include bp.up(lg) {
+    display: none;
+  }
+}
+
+.auth__content {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--jp-space-8) var(--jp-container-gutter) var(--jp-space-12);
+  outline: none;
+
+  @include bp.up(md) {
+    padding-top: var(--jp-space-16);
+  }
+
+  @include bp.up(lg) {
+    align-items: center;
+    padding-block: var(--jp-space-12);
+  }
+}

@@ -1,0 +1,66 @@
+using System.Security.Cryptography;
+using FoodCommerce.Application.Common;
+using FoodCommerce.Infrastructure.Email;
+using FoodCommerce.Infrastructure.Persistence;
+using FoodCommerce.Infrastructure.Security;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace FoodCommerce.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    {
+        var connectionString = configuration.GetConnectionString("FoodCommerce")
+            ?? throw new InvalidOperationException("Connection string 'FoodCommerce' is not configured.");
+
+        services.AddSingleton<AuditableEntityInterceptor>();
+        services.AddDbContext<ApplicationDbContext>((sp, options) =>
+        {
+            options.UseSqlServer(connectionString, sql =>
+            {
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", Schemas.Platform);
+                sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null);
+                sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery);
+            });
+            options.AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>());
+            if (environment.IsDevelopment())
+            {
+                options.EnableDetailedErrors();
+            }
+        });
+        services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
+
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .PostConfigure(o =>
+            {
+                if (string.IsNullOrWhiteSpace(o.SigningKey) && environment.IsDevelopment())
+                {
+                    // Ephemeral dev key: sessions do not survive restarts, which is acceptable locally.
+                    o.SigningKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+                }
+            })
+            .Validate(o => !string.IsNullOrWhiteSpace(o.SigningKey), "Jwt:SigningKey must be configured (use user-secrets or an environment variable).")
+            .Validate(o => o.AccessTokenLifetime > TimeSpan.Zero && o.AccessTokenLifetime <= TimeSpan.FromHours(1), "Jwt:AccessTokenLifetime must be between 0 and 1 hour.")
+            .ValidateOnStart();
+
+        services.AddOptions<PasswordHashingOptions>()
+            .Bind(configuration.GetSection(PasswordHashingOptions.SectionName))
+            .Validate(o => o.Iterations >= 10_000, "PasswordHashing:Iterations is too low.")
+            .ValidateOnStart();
+
+        services.AddSingleton<Application.Common.IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<ISecureTokenService, SecureTokenService>();
+        services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+        var logEmailLinks = environment.IsDevelopment();
+        services.AddSingleton<IEmailSender>(sp =>
+            new LoggingEmailSender(sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<LoggingEmailSender>>(), logEmailLinks));
+        services.AddScoped<DatabaseInitializer>();
+
+        return services;
+    }
+}

@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+
+jobs:
+  backend:
+    name: Backend build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore backend/FoodCommerce.sln
+      - name: Build
+        run: dotnet build backend/FoodCommerce.sln -c Release --no-restore
+      - name: Unit tests
+        run: dotnet test tests/FoodCommerce.UnitTests -c Release --no-build --logger "trx;LogFileName=unit.trx" --results-directory TestResults
+      - name: Integration tests (SQL Server via Testcontainers)
+        run: dotnet test tests/FoodCommerce.IntegrationTests -c Release --no-build --logger "trx;LogFileName=integration.trx" --results-directory TestResults
+      - name: Migrations are in sync with the model
+        run: |
+          dotnet tool restore
+          dotnet tool run dotnet-ef migrations has-pending-model-changes \
+            -p backend/FoodCommerce.Infrastructure -s backend/FoodCommerce.Infrastructure --no-build --configuration Release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-test-results
+          path: TestResults
+
+  frontend:
+    name: Frontend tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend/food-commerce-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/food-commerce-web/package-lock.json
+      - run: npm ci
+      - name: Unit tests
+        run: npx ng test --watch=false
+      - name: Production build (SSR + prerender)
+        run: npx ng build
+
+  e2e:
+    name: End-to-end (Playwright, desktop + mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [backend, frontend]
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: Jaadi_Dev_Passw0rd!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Jaadi_Dev_Passw0rd!' -C -Q 'SELECT 1' || exit 1"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      # Development uses the disposable CI container above; generous limits let one runner IP run the suite.
+      RateLimiting__Register__PermitLimit: '500'
+      RateLimiting__Login__PermitLimit: '500'
+      RateLimiting__Sensitive__PermitLimit: '500'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/food-commerce-web/package-lock.json
+            tests/FoodCommerce.E2ETests/package-lock.json
+      - name: Start API
+        run: |
+          dotnet build backend/FoodCommerce.Api -c Release
+          nohup dotnet run --project backend/FoodCommerce.Api -c Release --no-build --launch-profile http > api.log 2>&1 &
+      - name: Start web app
+        working-directory: frontend/food-commerce-web
+        run: |
+          npm ci
+          nohup npx ng serve --port 4200 > ../../web.log 2>&1 &
+      - name: Install Playwright
+        working-directory: tests/FoodCommerce.E2ETests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Wait for services
+        run: |
+          for url in http://localhost:5080/health/ready http://localhost:4200/auth/login; do
+            for i in $(seq 1 60); do curl -fsS "$url" > /dev/null && break; sleep 3; done
+            curl -fsS "$url" > /dev/null
+          done
+      - name: Run Playwright
+        working-directory: tests/FoodCommerce.E2ETests
+        env:
+          SCREENSHOT_DIR: screenshots
+        run: npx playwright test
+      - name: Service logs
+        if: failure()
+        run: tail -n 200 api.log web.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: |
+            tests/FoodCommerce.E2ETests/playwright-report
+            tests/FoodCommerce.E2ETests/screenshots

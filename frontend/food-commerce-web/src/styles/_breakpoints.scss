@@ -1,0 +1,27 @@
+// Mobile-first breakpoints. Use `@include bp.up(md) { ... }` inside component styles.
+//   xs   0     small phones (360 baseline)
+//   sm   480   large phones
+//   md   768   tablets (portrait)
+//   lg   1024  tablets (landscape) / small laptops
+//   xl   1280  desktops
+//   xxl  1536  wide desktops
+
+$breakpoints: (
+  sm: 480px,
+  md: 768px,
+  lg: 1024px,
+  xl: 1280px,
+  xxl: 1536px,
+);
+
+@mixin up($name) {
+  @media (min-width: map-get($breakpoints, $name)) {
+    @content;
+  }
+}
+
+@mixin down($name) {
+  @media (max-width: (map-get($breakpoints, $name) - 0.02px)) {
+    @content;
+  }
+}
