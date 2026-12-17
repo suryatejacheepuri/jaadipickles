@@ -1,0 +1,131 @@
+<div class="jp-container ds">
+  <header class="ds__intro">
+    <jp-logo />
+    <h1 class="jp-h1">Design system</h1>
+    <p class="jp-lead">Tokens and components for the Jaadi Pickles storefront and admin. Visual acceptance criteria live in <code>docs/design/DESIGN_SYSTEM.md</code>.</p>
+  </header>
+
+  <section class="ds__section" aria-labelledby="ds-colour">
+    <h2 id="ds-colour" class="jp-h2">Colour</h2>
+    <div class="ds__swatches">
+      @for (c of colors; track c.token) {
+        <figure class="swatch">
+          <span class="swatch__chip" [style.--swatch]="'var(' + c.token + ')'"></span>
+          <figcaption><strong>{{ c.name }}</strong><code>{{ c.token }}</code></figcaption>
+        </figure>
+      }
+    </div>
+  </section>
+
+  <section class="ds__section" aria-labelledby="ds-type">
+    <h2 id="ds-type" class="jp-h2">Typography</h2>
+    <jp-card>
+      <div class="ds__type">
+        @for (t of typeScale; track t.label) {
+          <div class="ds__type-row">
+            <span class="ds__label">{{ t.label }}</span>
+            <p [class]="t.cls" style="font-family: var(--jp-font-display)">{{ t.sample }}</p>
+          </div>
+        }
+        <div class="ds__type-row">
+          <span class="ds__label">Eyebrow</span>
+          <p class="jp-eyebrow">Small-batch · Since day one</p>
+        </div>
+        <div class="ds__type-row">
+          <span class="ds__label">Body</span>
+          <p>Raw mangoes are cut by hand, tossed with cold-pressed sesame oil, mustard and red chilli, then left to mature in glass jars.</p>
+        </div>
+        <div class="ds__type-row">
+          <span class="ds__label">Small / muted</span>
+          <p class="jp-small jp-muted">Best before 9 months from packing. Store in a cool, dry place.</p>
+        </div>
+      </div>
+    </jp-card>
+  </section>
+
+  <section class="ds__section" aria-labelledby="ds-buttons">
+    <h2 id="ds-buttons" class="jp-h2">Buttons</h2>
+    <jp-card>
+      <div class="ds__row">
+        <button jpButton type="button">Primary</button>
+        <button jpButton variant="secondary" type="button">Secondary</button>
+        <button jpButton variant="accent" type="button">Accent</button>
+        <button jpButton variant="ghost" type="button">Ghost</button>
+        <button jpButton variant="danger" type="button">Danger</button>
+      </div>
+      <div class="ds__row">
+        <button jpButton size="sm" type="button">Small</button>
+        <button jpButton type="button">Medium</button>
+        <button jpButton size="lg" type="button">Large <jp-icon name="arrow-right" [size]="18" /></button>
+        <button jpButton type="button" loading>Saving…</button>
+        <button jpButton type="button" disabled>Disabled</button>
+      </div>
+    </jp-card>
+  </section>
+
+  <section class="ds__section" aria-labelledby="ds-inputs">
+    <h2 id="ds-inputs" class="jp-h2">Inputs</h2>
+    <jp-card>
+      <div class="ds__grid">
+        <jp-field label="Full name" hint="As it should appear on deliveries.">
+          <input jpInput type="text" placeholder="Asha Rao" />
+        </jp-field>
+        <jp-field label="Email address" error="Enter a valid email address.">
+          <input jpInput type="email" value="asha@" />
+        </jp-field>
+        <jp-field label="Mobile number" hasPrefix>
+          <span jpPrefix>+91</span>
+          <input jpInput type="tel" value="98765 43210" />
+        </jp-field>
+        <jp-field label="Disabled">
+          <input jpInput type="text" value="Not editable" disabled />
+        </jp-field>
+        <jp-field label="Password">
+          <input jpInput #pw type="password" [value]="demoPassword()" (input)="demoPassword.set(pw.value)" />
+          <button jpSuffix [jpPasswordToggle]="pw"></button>
+          <jp-password-strength jpFieldFooter [password]="demoPassword()" />
+        </jp-field>
+      </div>
+    </jp-card>
+  </section>
+
+  <section class="ds__section" aria-labelledby="ds-feedback">
+    <h2 id="ds-feedback" class="jp-h2">Feedback</h2>
+    <div class="ds__stack">
+      <jp-alert tone="info" heading="Free delivery over ₹999">Applies to orders within India.</jp-alert>
+      <jp-alert tone="success">Your address has been saved.</jp-alert>
+      <jp-alert tone="warning" heading="Price updated">Gongura pickle 500 g is now ₹349 (was ₹329).</jp-alert>
+      <jp-alert tone="danger">The email or password you entered is incorrect.</jp-alert>
+      <div class="ds__row">
+        <button jpButton variant="secondary" type="button" (click)="toasts.success('Added to your cart')">Show success toast</button>
+        <button jpButton variant="secondary" type="button" (click)="toasts.error('Could not update quantity')">Show error toast</button>
+        <button jpButton variant="secondary" type="button" (click)="dialogOpen.set(true)">Open dialog</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="ds__section" aria-labelledby="ds-states">
+    <h2 id="ds-states" class="jp-h2">Loading, empty and error states</h2>
+    <div class="ds__states">
+      <jp-card>
+        <div class="ds__stack" aria-hidden="true">
+          <jp-skeleton height="160px" radius="var(--jp-radius-md)" />
+          <jp-skeleton width="70%" height="20px" />
+          <jp-skeleton width="40%" height="16px" />
+        </div>
+      </jp-card>
+      <jp-empty-state heading="Your wishlist is empty" description="Tap the heart on any product to save it for later." icon="heart">
+        <button jpButton size="sm" type="button">Browse pickles</button>
+      </jp-empty-state>
+      <jp-error-state (retry)="toasts.show('Retrying…')" />
+    </div>
+  </section>
+
+  <jp-dialog heading="Remove from cart?" [(open)]="dialogOpen">
+    <p>Avakaya mango pickle (500 g) will be removed from your cart.</p>
+    <div jpDialogActions>
+      <button jpButton variant="ghost" type="button" (click)="dialogOpen.set(false)">Keep it</button>
+      <button jpButton variant="danger" type="button" (click)="dialogOpen.set(false)">Remove</button>
+    </div>
+  </jp-dialog>
+</div>

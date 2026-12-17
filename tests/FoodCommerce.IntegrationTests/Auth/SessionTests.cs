@@ -98,6 +98,7 @@ public sealed class SessionTests(SqlServerFixture database)
 
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
         Assert.Contains("expires=Thu, 01 Jan 1970", logout.GetSetCookie(), StringComparison.Ordinal);
+        Assert.Contains("expires=Thu, 01 Jan 1970", logout.GetSetCookie("jp_has_session"), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.RefreshAsync(session.RefreshCookie)).Response.StatusCode);
 
         // Idempotent: a second logout (or one without a cookie) still succeeds.

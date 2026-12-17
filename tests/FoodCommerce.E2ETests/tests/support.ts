@@ -1,0 +1,41 @@
+import { expect, Page } from '@playwright/test';
+
+export const PASSWORD = 'Mango&Chilli42';
+
+export interface TestCustomer {
+  fullName: string;
+  email: string;
+  mobile: string;
+}
+
+export function newCustomer(): TestCustomer {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  const mobile = `9${Math.floor(Math.random() * 1e9).toString().padStart(9, '0')}`;
+  return { fullName: 'Asha Rao', email: `e2e.${id}@example.com`, mobile };
+}
+
+/**
+ * Navigates and waits for lazy chunks to load and hydration to finish. Typing into a server-rendered
+ * form before hydration is a known gap (see docs/IMPLEMENTATION_STATUS.md).
+ */
+export async function open(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  await page.waitForLoadState('networkidle');
+}
+
+export async function signUp(page: Page, customer: TestCustomer): Promise<void> {
+  await open(page, '/auth/signup');
+  await page.getByLabel('Full name').fill(customer.fullName);
+  await page.getByLabel('Email address').fill(customer.email);
+  await page.getByLabel('Mobile number').fill(customer.mobile);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByLabel('Confirm password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome to Jaadi, Asha.' })).toBeVisible();
+}
+
+export async function signIn(page: Page, email: string, password = PASSWORD): Promise<void> {
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}

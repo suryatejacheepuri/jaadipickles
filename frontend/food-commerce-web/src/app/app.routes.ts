@@ -1,3 +1,52 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { SiteShell } from './layout/site-shell';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  {
+    path: 'auth',
+    loadComponent: () => import('./features/auth/auth-layout').then((m) => m.AuthLayout),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'login' },
+      {
+        path: 'login',
+        canActivate: [guestGuard],
+        loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
+      },
+      {
+        path: 'signup',
+        canActivate: [guestGuard],
+        loadComponent: () => import('./features/auth/signup.page').then((m) => m.SignupPage),
+      },
+      {
+        path: 'forgot-password',
+        loadComponent: () => import('./features/auth/recovery.pages').then((m) => m.ForgotPasswordPage),
+      },
+      {
+        path: 'reset-password',
+        loadComponent: () => import('./features/auth/recovery.pages').then((m) => m.ResetPasswordPage),
+      },
+      {
+        path: 'verify-email',
+        loadComponent: () => import('./features/auth/recovery.pages').then((m) => m.VerifyEmailPage),
+      },
+    ],
+  },
+  {
+    path: '',
+    component: SiteShell,
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+      {
+        path: 'account',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/account/account.page').then((m) => m.AccountPage),
+      },
+      {
+        path: 'design-system',
+        loadComponent: () => import('./features/design-system/design-system.page').then((m) => m.DesignSystemPage),
+      },
+      { path: '**', loadComponent: () => import('./features/not-found/not-found.page').then((m) => m.NotFoundPage) },
+    ],
+  },
+];

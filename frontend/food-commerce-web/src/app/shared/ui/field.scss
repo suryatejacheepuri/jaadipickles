@@ -1,0 +1,77 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-2);
+}
+
+.jp-field__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+}
+
+.jp-field__label {
+  font-size: var(--jp-text-sm);
+  font-weight: var(--jp-weight-semibold);
+  color: var(--jp-color-text);
+}
+
+.jp-field__optional {
+  margin-left: var(--jp-space-1);
+  font-weight: var(--jp-weight-regular);
+  color: var(--jp-color-text-muted);
+}
+
+.jp-field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  ::ng-deep .jp-input:has(+ [jpSuffix]),
+  ::ng-deep .jp-input:has(+ .jp-password-toggle) {
+    padding-right: 52px;
+  }
+}
+
+.jp-field__control--prefixed ::ng-deep .jp-input {
+  padding-left: 60px;
+}
+
+::ng-deep [jpPrefix] {
+  position: absolute;
+  left: 1px;
+  inset-block: 1px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--jp-space-3);
+  border-right: 1px solid var(--jp-color-border);
+  border-radius: var(--jp-radius-sm) 0 0 var(--jp-radius-sm);
+  background: var(--jp-color-bg-subtle);
+  color: var(--jp-color-text-secondary);
+  font-size: var(--jp-text-sm);
+  font-weight: var(--jp-weight-semibold);
+  pointer-events: none;
+}
+
+.jp-field__hint,
+.jp-field__error {
+  font-size: var(--jp-text-sm);
+  line-height: var(--jp-leading-snug);
+}
+
+.jp-field__hint {
+  color: var(--jp-color-text-muted);
+}
+
+.jp-field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--jp-space-1-5, 6px);
+  color: var(--jp-color-danger);
+  font-weight: var(--jp-weight-medium);
+
+  jp-icon {
+    margin-top: 1px;
+  }
+}

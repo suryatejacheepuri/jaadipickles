@@ -73,9 +73,9 @@ public static class AuthClientExtensions
         return await client.SendAsync(request);
     }
 
-    public static string? GetSetCookie(this HttpResponseMessage response) =>
+    public static string? GetSetCookie(this HttpResponseMessage response, string name = RefreshCookieName) =>
         response.Headers.TryGetValues("Set-Cookie", out var values)
-            ? values.FirstOrDefault(v => v.StartsWith(RefreshCookieName + "=", StringComparison.Ordinal))
+            ? values.FirstOrDefault(v => v.StartsWith(name + "=", StringComparison.Ordinal))
             : null;
 
     public static async Task<JsonElement> ReadJsonAsync(this HttpResponseMessage response) =>

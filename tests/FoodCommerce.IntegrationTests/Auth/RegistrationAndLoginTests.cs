@@ -37,6 +37,12 @@ public sealed class RegistrationAndLoginTests(SqlServerFixture database)
         Assert.Contains("path=/api/v1/auth", cookie, StringComparison.Ordinal);
         Assert.Equal("no-store", result.Response.Headers.CacheControl?.ToString());
 
+        var hint = result.Response.GetSetCookie("jp_has_session")!.ToLowerInvariant();
+        Assert.StartsWith("jp_has_session=1;", hint, StringComparison.Ordinal);
+        Assert.DoesNotContain("httponly", hint, StringComparison.Ordinal);
+        Assert.Contains("secure", hint, StringComparison.Ordinal);
+        Assert.Contains("path=/;", hint + ";", StringComparison.Ordinal);
+
         await _api.WithDbAsync(async db =>
         {
             var stored = await db.Users.SingleAsync(u => u.NormalizedEmail == user.NormalizedEmail);
