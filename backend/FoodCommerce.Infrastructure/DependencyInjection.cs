@@ -56,7 +56,9 @@ public static class DependencyInjection
         services.AddSingleton<Application.Common.IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<ISecureTokenService, SecureTokenService>();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
-        services.AddSingleton<IEmailSender, LoggingEmailSender>();
+        var logEmailLinks = environment.IsDevelopment();
+        services.AddSingleton<IEmailSender>(sp =>
+            new LoggingEmailSender(sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<LoggingEmailSender>>(), logEmailLinks));
         services.AddScoped<DatabaseInitializer>();
 
         return services;
