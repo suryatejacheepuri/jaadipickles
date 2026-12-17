@@ -12,7 +12,6 @@ namespace FoodCommerce.Api.Controllers;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/account")]
 [Authorize]
-[Produces("application/json")]
 public sealed class AccountController(IAuthService authService) : ControllerBase
 {
     [HttpGet("me")]
@@ -35,7 +34,6 @@ public sealed class AccountController(IAuthService authService) : ControllerBase
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/admin/system")]
 [Authorize(Policy = AuthorizationPolicies.Admin)]
-[Produces("application/json")]
 public sealed class AdminSystemController(IHostEnvironment environment, TimeProvider timeProvider) : ControllerBase
 {
     public sealed record SystemStatus(string Environment, string Version, DateTimeOffset ServerTimeUtc);

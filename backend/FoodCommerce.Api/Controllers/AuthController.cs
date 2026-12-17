@@ -16,7 +16,6 @@ public sealed record AuthResponse(string AccessToken, DateTimeOffset AccessToken
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/auth")]
 [RequireCsrfHeader]
-[Produces("application/json")]
 public sealed class AuthController(IAuthService authService, RefreshTokenCookie refreshCookie) : ControllerBase
 {
     [HttpPost("register")]
