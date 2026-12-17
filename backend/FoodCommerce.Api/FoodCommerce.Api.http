@@ -1,0 +1,24 @@
+@api = http://localhost:5080/api/v1
+
+POST {{api}}/auth/register
+Content-Type: application/json
+X-Requested-With: JaadiPickles
+
+{
+  "fullName": "Asha Rao",
+  "email": "asha@example.com",
+  "mobileNumber": "98765 43210",
+  "password": "Mango&Chilli2026",
+  "confirmPassword": "Mango&Chilli2026"
+}
+
+###
+POST {{api}}/auth/login
+Content-Type: application/json
+X-Requested-With: JaadiPickles
+
+{ "email": "asha@example.com", "password": "Mango&Chilli2026" }
+
+###
+POST {{api}}/auth/refresh
+X-Requested-With: JaadiPickles

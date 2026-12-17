@@ -1,0 +1,70 @@
+using FoodCommerce.Application.Common;
+using FoodCommerce.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+
+namespace FoodCommerce.Infrastructure.Persistence;
+
+/// <summary>
+/// Applies pending migrations (when enabled) and optionally bootstraps an administrator from
+/// configuration. Production deployments apply migrations from a reviewed SQL script instead.
+/// </summary>
+public sealed partial class DatabaseInitializer(
+    ApplicationDbContext db,
+    Application.Common.IPasswordHasher passwordHasher,
+    IConfiguration configuration,
+    TimeProvider timeProvider,
+    ILogger<DatabaseInitializer> logger)
+{
+    public async Task InitializeAsync(CancellationToken cancellationToken)
+    {
+        if (configuration.GetValue("Database:ApplyMigrationsOnStartup", false))
+        {
+            await db.Database.MigrateAsync(cancellationToken);
+            LogMigrated(logger);
+        }
+
+        await BootstrapAdminAsync(cancellationToken);
+    }
+
+    private async Task BootstrapAdminAsync(CancellationToken cancellationToken)
+    {
+        var section = configuration.GetSection("BootstrapAdmin");
+        var email = section["Email"];
+        var password = section["Password"];
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            return;
+        }
+
+        var normalized = User.NormalizeEmail(email);
+        if (await db.Users.AnyAsync(u => u.NormalizedEmail == normalized, cancellationToken))
+        {
+            return;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var admin = User.Register(
+            section["FullName"] ?? "Store Administrator",
+            email,
+            section["MobileNumber"] ?? "+919000000000",
+            passwordHasher.Hash(password),
+            now);
+        db.Users.Add(admin);
+        admin.ConfirmEmail(now);
+        foreach (var roleId in new[] { Roles.AdminId, Roles.CustomerId })
+        {
+            admin.AssignRole(await db.Roles.SingleAsync(r => r.Id == roleId, cancellationToken), now);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        LogAdminCreated(logger, normalized);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Database migrations applied")]
+    private static partial void LogMigrated(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bootstrap administrator {Email} created")]
+    private static partial void LogAdminCreated(ILogger logger, string email);
+}
