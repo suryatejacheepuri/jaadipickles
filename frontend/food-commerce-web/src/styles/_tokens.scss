@@ -9,15 +9,16 @@
   --jp-cream-200: #efe3cc;
   --jp-cream-300: #e2d1b0;
 
-  --jp-ink-900: #1d1a16; // 16.9:1
-  --jp-ink-700: #3e3830; // 11.0:1
-  --jp-ink-500: #625a4f; //  6.6:1 (muted text)
-  --jp-ink-300: #a59c8e; // decorative only, never text
+  --jp-ink-900: #1d1a16; // 16.6:1
+  --jp-ink-700: #3e3830; // 11.1:1
+  --jp-ink-500: #625a4f; //  6.5:1 (muted text)
+  --jp-ink-400: #8a8072; //  3.7:1 (control borders, WCAG 1.4.11 needs >= 3:1)
+  --jp-ink-300: #a59c8e; // decorative only, never text or control boundaries
   --jp-ink-200: #d9d0c1;
 
   --jp-green-950: #0e2016;
   --jp-green-900: #13291d;
-  --jp-green-800: #1b3a2a; // primary, 12.1:1
+  --jp-green-800: #1b3a2a; // primary, 12.0:1
   --jp-green-700: #24503a;
   --jp-green-600: #2f6b4b;
   --jp-green-100: #e3ede5;
@@ -29,7 +30,7 @@
   --jp-turmeric-100: #f7ebd3;
 
   --jp-chilli-700: #8c2c22;
-  --jp-chilli-600: #a3362a; // 6.1:1
+  --jp-chilli-600: #a3362a; // 6.5:1
   --jp-chilli-100: #f8e3df;
 
   --jp-white: #ffffff;
@@ -43,7 +44,7 @@
   --jp-color-text-secondary: var(--jp-ink-700);
   --jp-color-text-muted: var(--jp-ink-500);
   --jp-color-border: var(--jp-ink-200);
-  --jp-color-border-strong: var(--jp-ink-300);
+  --jp-color-border-strong: var(--jp-ink-400);
   --jp-color-primary: var(--jp-green-800);
   --jp-color-primary-hover: var(--jp-green-700);
   --jp-color-primary-active: var(--jp-green-900);
@@ -56,7 +57,8 @@
   --jp-color-success: var(--jp-green-600);
   --jp-color-success-soft: var(--jp-green-100);
   --jp-color-info-soft: var(--jp-cream-100);
-  --jp-color-focus: var(--jp-turmeric-500);
+  --jp-color-focus: var(--jp-green-800);
+  --jp-color-focus-gap: var(--jp-color-bg);
   --jp-color-overlay: rgb(19 41 29 / 48%);
 
   // ---- Typography ----------------------------------------------------------
@@ -110,7 +112,9 @@
   --jp-shadow-xs: 0 1px 2px rgb(29 26 22 / 6%);
   --jp-shadow-sm: 0 1px 2px rgb(29 26 22 / 5%), 0 2px 8px rgb(29 26 22 / 5%);
   --jp-shadow-md: 0 2px 4px rgb(29 26 22 / 4%), 0 12px 32px rgb(29 26 22 / 8%);
-  --jp-shadow-focus: 0 0 0 3px rgb(201 145 43 / 45%);
+  // Two-tone ring: a background-coloured gap plus a solid ring stays visible on light, dark and
+  // primary-coloured surfaces alike.
+  --jp-shadow-focus: 0 0 0 2px var(--jp-color-focus-gap), 0 0 0 4px var(--jp-color-focus);
 
   // ---- Motion --------------------------------------------------------------
   --jp-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);

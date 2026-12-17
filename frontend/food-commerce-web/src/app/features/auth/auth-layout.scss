@@ -16,6 +16,8 @@
   background-image: radial-gradient(rgb(248 241 228 / 9%) 1.2px, transparent 1.3px);
   background-size: 22px 22px;
   color: var(--jp-cream-50);
+  // Focus outlines on the dark panel need a light ring.
+  --jp-color-focus: var(--jp-turmeric-200);
 
   @include bp.up(lg) {
     display: block;

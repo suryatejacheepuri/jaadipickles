@@ -205,7 +205,7 @@ textarea {
     border-color: var(--jp-color-danger);
 
     &:focus {
-      box-shadow: 0 0 0 3px rgb(163 54 42 / 22%);
+      box-shadow: 0 0 0 2px var(--jp-color-focus-gap), 0 0 0 4px var(--jp-color-danger);
     }
   }
 

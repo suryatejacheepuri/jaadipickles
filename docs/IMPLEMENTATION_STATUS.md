@@ -1,0 +1,116 @@
+# Implementation status
+
+Last updated: 17 Dec 2026 (IST), end of **Phase 1** (architecture, project structure, database design, design
+system, authentication).
+
+**Nothing has been deployed, and the platform is not production-ready.** The storefront, catalogue, cart,
+checkout, payments and administration have not been built yet. Only foundations and authentication exist.
+
+## Status categories
+
+| Category | Meaning |
+|---|---|
+| **Implemented and tested** | Code exists and automated tests exercise it. The evidence column names the tests. |
+| **Implemented, not yet tested** | Code exists but no automated test covers this behaviour, or it was only checked by hand. |
+| **Requires external credentials** | The code path exists, but real behaviour needs third-party credentials that are not configured. |
+| **Requires deployment configuration** | Works locally, but needs infrastructure or settings that only exist in a deployed environment. |
+| **Designed, not implemented** | Covered in the architecture and database design docs only. No feature code yet. |
+
+Test suite names below refer to [TEST_RESULTS.md](testing/TEST_RESULTS.md): **U** is backend unit, **I** is
+backend integration (real SQL Server), **F** is frontend unit and **E** is Playwright end-to-end (desktop and mobile).
+
+## Phase 1 scope
+
+### Foundations
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Monorepo layout (spec §20): `frontend/`, `backend/` (Api, Application, Domain, Infrastructure), `tests/`, `docs/` | Implemented | Repository structure. |
+| .NET 10 Clean Architecture solution, warnings as errors | Implemented and tested | `dotnet build` gives 0 warnings. Layer references follow the dependency rule (see [ARCHITECTURE.md](architecture/ARCHITECTURE.md)). |
+| Angular 22 standalone, zoneless, SSR app with per-route render modes | Implemented and tested | F, E. `ng build` prerenders 5 routes. The unknown route is server-rendered with HTTP 404. |
+| Problem Details errors with stable `code`, API versioning (`/api/v1`) | Implemented and tested | I (`Register_validates_every_field_server_side`, `Unknown_api_version_is_never_served`). |
+| Security headers and HSTS | Implemented and tested | I (`Security_headers_are_present_on_api_responses`). HSTS is sent only outside Development. |
+| Health endpoints (`/health/live`, `/health/ready` with database check) | Implemented and tested | I (`Health_endpoints_report_database_readiness`). |
+| Structured logging (Serilog), `X-Correlation-ID` propagation | Implemented, not yet tested | Checked by hand in local logs only. |
+| Gzip compression on the SSR server | Implemented, not yet tested | Measured with Lighthouse ([PERFORMANCE_REPORT.md](performance/PERFORMANCE_REPORT.md)). No automated assertion. |
+| CI pipeline (backend build and tests, migration drift check, frontend tests and build, E2E) | Implemented | `.github/workflows/ci.yml`. The PR checks show the latest result. |
+| Local SQL Server via `docker-compose.yml` | Implemented and tested | Used for E2E and migration verification. |
+
+### Database
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Full schema design for every spec §14 entity | Implemented | [DATABASE_DESIGN.md](database/DATABASE_DESIGN.md). |
+| EF Core model and initial migration for all entities (31 tables, 102 indexes, 38 foreign keys, 24 check constraints) | Implemented and tested | Applied to SQL Server 2022 in Docker and verified by querying the catalogue. I applies migrations on every run. CI runs `has-pending-model-changes`. |
+| Feature code using non-auth tables (catalogue, cart, orders, payments, etc.) | Designed, not implemented | Tables exist. Behaviour comes in Phases 2 to 6. |
+
+### Design system
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Tokens (colour, type, spacing, radius, shadow, motion, breakpoints), self-hosted fonts | Implemented | `src/styles/`. Contrast ratios documented in [DESIGN_SYSTEM.md](design/DESIGN_SYSTEM.md). |
+| Components: button, input/field, password field, alert, toast, dialog, icon, spinner, skeleton, empty state, error state | Implemented and tested | F covers the auth pages that use them. E covers them in the browser. Showcase at `/design-system`. |
+| Written visual acceptance criteria (23) | Implemented | DESIGN_SYSTEM.md. Reviewed against desktop and mobile screenshots. |
+| Accessibility of auth pages | Implemented and tested | Lighthouse accessibility 100 on login and signup (mobile and desktop). Focus moves to the first invalid field (F, E). |
+| Tablet layout | Implemented, not yet tested | Reviewed by hand only. No tablet Playwright project yet. |
+
+### Authentication (spec §4)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Signup: full name, email, mobile (+91), password, confirm; client and server validation; strong password policy | Implemented and tested | U (`AuthValidationTests`), I (`Register_validates_every_field_server_side`), F, E. |
+| Duplicate email and mobile prevention (case- and format-insensitive, race-safe) | Implemented and tested | I (`Register_rejects_duplicate_*`, `Concurrent_registrations_with_same_email_create_exactly_one_account`), E. |
+| Password hashing (PBKDF2-SHA512, 210k iterations, per-user salt, rehash on upgrade) | Implemented and tested | U (`SecurityServicesTests`), I. |
+| Loading, success and error states on signup and login | Implemented and tested | F, E, screenshots. |
+| Login with generic failures and timing equalisation | Implemented and tested | I (`Login_failures_are_generic_*`), E. Timing measured in PERFORMANCE_REPORT.md. |
+| Access token (15-minute JWT, kept in memory only) | Implemented and tested | U, I, F. |
+| Refresh token rotation in an HttpOnly, Secure, SameSite=Strict cookie; reuse detection revokes the family | Implemented and tested | U (`RefreshTokenTests`), I (`SessionTests`). |
+| Logout (this device) | Implemented and tested | I (`Logout_*`), E. |
+| Session expiry handling (silent refresh, single-flight, sign out on failure) and session restore after reload | Implemented and tested | F (`AuthService`, `authInterceptor`), E (reload test). |
+| Protected routes, guest-only routes, safe return URLs | Implemented and tested | F (`safeReturnUrl`), E. |
+| Role-based authorization (Customer, Admin) | Implemented and tested | I (`Admin_endpoint_enforces_role_based_access`). There is no admin UI yet (Phase 3). |
+| Rate limiting (login, register, refresh, sensitive endpoints, global) | Implemented and tested | I (`Login_endpoint_is_rate_limited_per_client`). Limits are per instance (security finding F4). |
+| Brute-force lockout (5 failures, 15 minutes, HTTP 423) | Implemented and tested | U, I (`Account_is_locked_*`). Lockout can be used for denial of service (finding F3, open). |
+| CSRF protection (required custom header on auth endpoints, SameSite=Strict cookie) | Implemented and tested | I (`Auth_endpoints_require_anti_forgery_header`), F. |
+| Email verification (single-use, expiring, hashed token; resend when signed in) | Implemented and tested | U, I (`Email_verification_link_confirms_email_once`, `Resend_verification_requires_authentication`). |
+| Verify-email page in the web app | Implemented, not yet tested | Built and checked by hand. No E2E test, because it needs the emailed link. |
+| Password recovery (no account enumeration, single-use token, revokes all sessions) | Implemented and tested | I (`Forgot_password_*`, `Password_reset_*`), E (forgot-password). |
+| Reset-password page in the web app | Implemented, not yet tested | Built and checked by hand. No E2E test, because it needs the emailed link. |
+| Sending real verification and reset emails | **Requires external credentials** | Only `LoggingEmailSender` exists. It logs links in Development and logs a warning without the link elsewhere. A provider (for example SES, SendGrid or Azure Communication Services) and credentials are needed. |
+| Audit log of auth events | Implemented, partly tested | I asserts the registration and lockout audit rows. Other events, such as `auth.sign_in_succeeded` and `auth.refresh_token_reuse_detected`, are written but not asserted. |
+
+### Deployment and operations
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Hosting, TLS, reverse proxy, domain | **Requires deployment configuration** | Not deployed. Target topology in [DEPLOYMENT_GUIDE.md](deployment/DEPLOYMENT_GUIDE.md). |
+| Production secrets: JWT signing key, SQL connection string, email provider | **Requires deployment configuration** | Read from configuration or environment. None are in source except the documented dev-only SQL password. |
+| Forwarded headers / trusted proxy setup for real client IPs (rate limits, audit) | **Requires deployment configuration** | Documented in DEPLOYMENT_GUIDE.md. |
+| Persisted ASP.NET Data Protection keys | **Requires deployment configuration** | Not used today (accepted risk 5). Required before any feature uses Data Protection. |
+| Distributed rate limiting for more than one instance | **Requires deployment configuration** | Finding F4. |
+| Load, concurrency and soak testing | Not yet tested | Planned for Phases 7 and 8. |
+
+## Known issues (open)
+
+| ID | Issue | Severity | Plan |
+|---|---|---|---|
+| F2 | Typing into a server-rendered auth form before hydration finishes can be lost, so submit says "required". | Low (usability) | Investigate with Angular event replay for input events, or disable inputs until hydrated. Tests currently wait for `networkidle`. |
+| F3 | Account lockout can be triggered by anyone who knows the email. | Medium | Progressive delay or CAPTCHA, and alerting (Phase 8). |
+| F4 | Rate limits are per instance. | Medium | Gateway or distributed limiter before scaling out (Phase 8). |
+| n/a | Access tokens stay valid for up to 15 minutes after logout or a password reset. | Accepted risk | Short lifetime limits the exposure. |
+| n/a | No tablet E2E project. | Low | Add a tablet Playwright project in Phase 2. |
+
+See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
+
+## Later phases (not implemented)
+
+| Phase | Scope | Status |
+|---|---|---|
+| 2 | Homepage, navigation, category discovery, product listing | Designed, not implemented. The home page is an honest "storefront coming soon" welcome. |
+| 3 | Product details, variants, administration panel, secure uploads | Designed, not implemented |
+| 4 | Cart, real-time pricing and inventory (SignalR, outbox) | Designed, not implemented |
+| 5 | Checkout, addresses, Razorpay | Designed, not implemented. **Requires external credentials** (Razorpay test keys). |
+| 6 | Order confirmation, order history, admin order management | Designed, not implemented |
+| 7 | SEO, SSR, performance, caching | Partly done: SSR and prerendering for auth pages, baseline performance measured |
+| 8 | Security hardening, automated testing, production hardening | Partly done: security review and test suites for Phase 1 scope |
+| 9 | Final independent quality review and remediation | Not started |

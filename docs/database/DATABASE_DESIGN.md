@@ -146,8 +146,8 @@ requirements needed them: `UserSecurityTokens`, `TaxClasses`, `AttributeDefiniti
 ### Platform (`platform`)
 
 - **Notifications**: per-user in-app notifications (e.g. "price changed in your cart") with type, message, optional link and JSON data, and read state.
-- **AuditLogs**: append-only: actor, action (e.g. `auth.login.succeeded`, `auth.refresh.reuse_detected`),
-  entity type/id, IP, user agent, JSON details. Never contains passwords or tokens.
+- **AuditLogs**: append-only: actor, action (e.g. `auth.sign_in_succeeded`, `auth.refresh_token_reuse_detected`),
+  entity type/id, old/new values as JSON, IP, user agent, correlation id. Never contains passwords or tokens.
 - **OutboxMessages**: transactional outbox: type, JSON payload, occurred/processed timestamps,
   attempt count and last error. Written in the same transaction as the business change, dispatched
   after commit (Phase 4).
