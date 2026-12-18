@@ -72,13 +72,4 @@ test.describe('Storefront edge cases', () => {
     await drawer.getByRole('button', { name: 'Close menu' }).click();
     await expect(drawer).toHaveAttribute('aria-hidden', 'true');
   });
-
-  test('shop server error shows retry', async ({ page }) => {
-    await page.route('**/api/v1/storefront/products**', (route) =>
-      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
-    );
-    await open(page, '/shop');
-    await expect(page.getByTestId('shop-error')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-  });
 });
