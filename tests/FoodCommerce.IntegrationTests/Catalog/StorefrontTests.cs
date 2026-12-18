@@ -46,7 +46,7 @@ public sealed class StorefrontTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var page = await client.GetFromJsonAsync<ProductListJson>(
-            "/api/v1/storefront/products?minPrice=300&maxPrice=360&pageSize=50");
+            "/api/v1/storefront/products?minPrice=300&maxPrice=360&pageSize=48");
 
         Assert.NotNull(page);
         Assert.NotEmpty(page!.Items);
