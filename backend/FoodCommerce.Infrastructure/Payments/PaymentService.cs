@@ -178,7 +178,6 @@ internal sealed class PaymentService(
 
         var refund = new Refund
         {
-            Id = Guid.NewGuid(),
             PaymentId = payment.Id,
             OrderId = orderId,
             ProviderRefundId = refundResponse.Id,

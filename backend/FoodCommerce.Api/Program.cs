@@ -39,8 +39,8 @@ builder.Services.AddOptions<CommerceCartOptions>()
     .Bind(builder.Configuration.GetSection(CommerceCartOptions.SectionName))
     .ValidateOnStart();
 builder.Services.AddScoped<SignalRCommerceRealtimeNotifier>();
-builder.Services.AddScoped<ICatalogRealtimeNotifier>(sp => sp.GetRequiredService<SignalRCommerceRealtimeNotifier>());
 builder.Services.AddScoped<ICommerceRealtimeNotifier>(sp => sp.GetRequiredService<SignalRCommerceRealtimeNotifier>());
+builder.Services.AddScoped<ICatalogRealtimeNotifier>(sp => sp.GetRequiredService<SignalRCommerceRealtimeNotifier>());
 
 builder.Services
     // Field validation is owned by the application layer (FluentValidation) so the rules live in one place.

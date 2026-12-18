@@ -37,7 +37,6 @@ internal sealed class AddressService(
 
         var entity = new Address
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             Label = request.Label.Trim(),
             FullName = request.FullName.Trim(),

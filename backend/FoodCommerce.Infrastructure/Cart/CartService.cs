@@ -69,8 +69,6 @@ internal sealed class CartService(
         {
             cart.Items.Add(new CartItem
             {
-                Id = Guid.NewGuid(),
-                CartId = cart.Id,
                 VariantId = variant.Id,
                 Quantity = request.Quantity,
                 LastSeenUnitPrice = variant.EffectivePrice,
@@ -353,8 +351,6 @@ internal sealed class CartService(
             {
                 userCart.Items.Add(new CartItem
                 {
-                    Id = Guid.NewGuid(),
-                    CartId = userCart.Id,
                     VariantId = guestItem.VariantId,
                     Quantity = qty,
                     LastSeenUnitPrice = variant.EffectivePrice,
@@ -483,7 +479,6 @@ internal sealed class CartService(
         var expires = now.AddDays(_options.GuestLifetimeDays);
         var cart = new Cart
         {
-            Id = Guid.NewGuid(),
             UserId = owner.UserId,
             GuestId = owner.UserId is null ? owner.GuestId : null,
             ExpiresAtUtc = owner.UserId is null ? expires : null,
