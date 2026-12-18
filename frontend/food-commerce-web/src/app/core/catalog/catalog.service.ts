@@ -6,6 +6,7 @@ import {
   CategoryPage,
   Homepage,
   NavigationItem,
+  ProductDetail,
   ProductListPage,
   ProductListParams,
   SubscribeNewsletterRequest,
@@ -81,6 +82,10 @@ export class CatalogService {
       httpParams = httpParams.set('inStockOnly', 'true');
     }
     return this.http.get<ProductListPage>(`${this.api}/storefront/products`, { params: httpParams });
+  }
+
+  getProduct(slug: string): Observable<ProductDetail> {
+    return this.http.get<ProductDetail>(`${this.api}/storefront/products/${encodeURIComponent(slug)}`);
   }
 
   subscribeNewsletter(request: SubscribeNewsletterRequest): Observable<SubscribeNewsletterResponse> {

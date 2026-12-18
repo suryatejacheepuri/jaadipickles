@@ -101,8 +101,64 @@ public sealed record SubscribeNewsletterRequest(string Email);
 
 public sealed record SubscribeNewsletterResponse(bool Subscribed);
 
+public sealed record ProductVariantDetailDto(
+    Guid Id,
+    string Sku,
+    string Name,
+    string? PackageSize,
+    int? NetWeightGrams,
+    decimal BasePrice,
+    decimal SellingPrice,
+    decimal? DiscountPrice,
+    decimal EffectivePrice,
+    string Currency,
+    bool InStock,
+    int QuantityAvailable,
+    bool IsDefault,
+    int PriceVersion);
+
+public sealed record ProductAttributeDto(
+    string Code,
+    string Name,
+    string? Group,
+    string DataType,
+    string? Unit,
+    string Value,
+    int DisplayOrder);
+
+public sealed record ProductImageDto(
+    Guid Id,
+    string Url,
+    string AltText,
+    int Width,
+    int Height,
+    int DisplayOrder,
+    bool IsPrimary,
+    Guid? VariantId);
+
+public sealed record ProductDetailDto(
+    Guid Id,
+    string Name,
+    string Slug,
+    string? ShortDescription,
+    string? Description,
+    string CategoryName,
+    string CategorySlug,
+    string? SubcategoryName,
+    string? SubcategorySlug,
+    IReadOnlyList<ProductImageDto> Images,
+    IReadOnlyList<ProductVariantDetailDto> Variants,
+    IReadOnlyList<ProductAttributeDto> Attributes,
+    bool IsBestseller,
+    bool IsNewArrival,
+    bool IsFeatured,
+    string? SeoTitle,
+    string? SeoDescription,
+    string? SeoKeywords);
+
 public static class CatalogErrorCodes
 {
     public const string CategoryNotFound = "catalog.category_not_found";
+    public const string ProductNotFound = "catalog.product_not_found";
     public const string InvalidCursor = "catalog.invalid_cursor";
 }

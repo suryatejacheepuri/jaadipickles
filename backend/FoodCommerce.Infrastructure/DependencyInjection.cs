@@ -1,6 +1,9 @@
 using System.Security.Cryptography;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Catalog;
+using FoodCommerce.Application.Admin;
+using FoodCommerce.Application.Catalog;
+using FoodCommerce.Infrastructure.Admin;
 using FoodCommerce.Infrastructure.Catalog;
 using FoodCommerce.Infrastructure.Email;
 using FoodCommerce.Infrastructure.Persistence;
@@ -65,6 +68,9 @@ public static class DependencyInjection
         services.AddScoped<DatabaseInitializer>();
         services.AddScoped<CatalogSeeder>();
         services.AddScoped<ICatalogQueries, CatalogQueries>();
+        services.AddScoped<CatalogCacheInvalidator>();
+        services.AddScoped<IAdminCatalogService, AdminCatalogService>();
+        services.AddScoped<IOutboxDispatcher, OutboxDispatcher>();
 
         return services;
     }

@@ -54,6 +54,14 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
 
         db.Categories.AddRange(mango, lemon, garlic, mixed, murukku, mixture, gunpowder, sambarPodi, laddu, halwa, riceMixes, papad);
 
+        var ingredients = Attr("ingredients", "Ingredients", AttributeDataType.LongText, "Composition", 1);
+        var spice = Attr("spice_level", "Spice level", AttributeDataType.SingleSelect, "Taste", 2, "[\"Mild\",\"Medium\",\"Hot\",\"Extra hot\"]");
+        var shelf = Attr("shelf_life", "Shelf life", AttributeDataType.Text, "Storage", 3, unit: "days");
+        var storage = Attr("storage_instructions", "Storage", AttributeDataType.LongText, "Storage", 4);
+        var veg = Attr("veg_non_veg", "Food type", AttributeDataType.SingleSelect, "Diet", 5, "[\"Vegetarian\",\"Non-vegetarian\"]");
+        var allergens = Attr("allergens", "Allergens", AttributeDataType.Text, "Safety", 6);
+        db.AttributeDefinitions.AddRange(ingredients, spice, shelf, storage, veg, allergens);
+
         var products = new List<Product>
         {
             Product("Avakaya Mango Pickle", "avakaya-mango-pickle", mango, pickles, "Stone-ground raw mango with mustard and red chilli.", true, true, false, gst, now.AddDays(-120), 249, 299, null, "https://images.unsplash.com/photo-1606923829579-0cb981a83e2b?w=800"),
@@ -87,8 +95,11 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
 
         foreach (var product in products)
         {
+            AttachFoodAttributes(product, ingredients, spice, shelf, storage, veg, allergens);
             db.Products.Add(product);
         }
+
+        EnrichAvakayaVariants(products[0], now);
 
         db.Banners.AddRange(
             Banner(BannerPlacement.HomeHero, "Taste of Andhra", "Small-batch pickles and podis", "Shop pickles", "/products?category=pickles", "https://images.unsplash.com/photo-1606923829579-0cb981a83e2b?w=1600", 1, now),
@@ -222,6 +233,106 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
         StartsAtUtc = now.AddDays(-30),
         CreatedAtUtc = now,
     };
+
+    private static AttributeDefinition Attr(
+        string code,
+        string name,
+        AttributeDataType type,
+        string group,
+        int order,
+        string? allowedValuesJson = null,
+        string? unit = null) => new()
+    {
+        Code = code,
+        Name = name,
+        Group = group,
+        DataType = type,
+        AllowedValuesJson = allowedValuesJson,
+        Unit = unit,
+        DisplayOrder = order,
+        IsVisibleOnProductPage = true,
+        IsActive = true,
+    };
+
+    private static void AttachFoodAttributes(
+        Product product,
+        AttributeDefinition ingredients,
+        AttributeDefinition spice,
+        AttributeDefinition shelf,
+        AttributeDefinition storage,
+        AttributeDefinition veg,
+        AttributeDefinition allergens)
+    {
+        var isNonVeg = product.Name.Contains("Chicken", StringComparison.OrdinalIgnoreCase);
+        product.Attributes.Add(new ProductAttribute { AttributeDefinition = ingredients, Value = "Mustard, red chilli, salt, gingelly oil, fenugreek" });
+        product.Attributes.Add(new ProductAttribute { AttributeDefinition = spice, Value = isNonVeg ? "Hot" : "Medium" });
+        product.Attributes.Add(new ProductAttribute { AttributeDefinition = shelf, Value = "180" });
+        product.Attributes.Add(new ProductAttribute { AttributeDefinition = storage, Value = "Store in a cool, dry place. Refrigerate after opening." });
+        product.Attributes.Add(new ProductAttribute { AttributeDefinition = veg, Value = isNonVeg ? "Non-vegetarian" : "Vegetarian" });
+        product.Attributes.Add(new ProductAttribute { AttributeDefinition = allergens, Value = "Contains mustard" });
+    }
+
+    private static void EnrichAvakayaVariants(Product product, DateTimeOffset now)
+    {
+        var defaultVariant = product.Variants[0];
+        defaultVariant.Name = "500 g jar";
+        defaultVariant.PackageSize = "500 g glass jar";
+        defaultVariant.NetWeightGrams = 500;
+        defaultVariant.Sku = "JP-AVAKAYA-500";
+        defaultVariant.SellingPrice = 249;
+        defaultVariant.BasePrice = 299;
+
+        var small = new ProductVariant
+        {
+            Product = product,
+            Sku = "JP-AVAKAYA-250",
+            Name = "250 g pouch",
+            PackageSize = "250 g pouch",
+            NetWeightGrams = 250,
+            BasePrice = 179,
+            SellingPrice = 149,
+            Currency = "INR",
+            IsDefault = false,
+            IsActive = true,
+            DisplayOrder = 0,
+            CreatedAtUtc = now,
+        };
+        small.Inventory = new Inventory
+        {
+            Variant = small,
+            QuantityOnHand = 36,
+            LowStockThreshold = 5,
+            TrackInventory = true,
+            UpdatedAtUtc = now,
+        };
+        product.Variants.Add(small);
+
+        var large = new ProductVariant
+        {
+            Product = product,
+            Sku = "JP-AVAKAYA-1KG",
+            Name = "1 kg pet jar",
+            PackageSize = "1 kg pet jar",
+            NetWeightGrams = 1000,
+            BasePrice = 499,
+            SellingPrice = 429,
+            DiscountPrice = 399,
+            Currency = "INR",
+            IsDefault = false,
+            IsActive = true,
+            DisplayOrder = 2,
+            CreatedAtUtc = now,
+        };
+        large.Inventory = new Inventory
+        {
+            Variant = large,
+            QuantityOnHand = 18,
+            LowStockThreshold = 4,
+            TrackInventory = true,
+            UpdatedAtUtc = now,
+        };
+        product.Variants.Add(large);
+    }
 
     private static string TruncateSkuStem(string slug)
     {

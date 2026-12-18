@@ -6,6 +6,8 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
  */
 export const serverRoutes: ServerRoute[] = [
   { path: 'account', renderMode: RenderMode.Client },
+  { path: 'admin', renderMode: RenderMode.Client },
+  { path: 'admin/**', renderMode: RenderMode.Client },
   { path: 'auth/verify-email', renderMode: RenderMode.Client },
   { path: 'auth/reset-password', renderMode: RenderMode.Client },
   { path: 'auth/**', renderMode: RenderMode.Prerender },
@@ -13,6 +15,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: '', renderMode: RenderMode.Server },
   { path: 'shop', renderMode: RenderMode.Server },
   { path: 'categories/**', renderMode: RenderMode.Server },
+  { path: 'products/**', renderMode: RenderMode.Server },
   { path: 'about', renderMode: RenderMode.Server },
   { path: 'contact', renderMode: RenderMode.Server },
   { path: '**', renderMode: RenderMode.Server, status: 404 },

@@ -20,8 +20,8 @@ internal sealed partial class CatalogQueries(
 {
     private static readonly TimeSpan NavigationCacheDuration = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan HomepageCacheDuration = TimeSpan.FromMinutes(2);
-    private const string NavigationCacheKey = "catalog:navigation";
-    private const string HomepageCacheKey = "catalog:homepage";
+    private const string NavigationCacheKey = CatalogCacheKeys.Navigation;
+    private const string HomepageCacheKey = CatalogCacheKeys.Homepage;
     private const int HomepageSectionSize = 8;
     private const int MaxPageSize = 48;
 
@@ -116,6 +116,71 @@ internal sealed partial class CatalogQueries(
         }
 
         return new ProductListPageDto(page, nextCursor, pageSize);
+    }
+
+    public async Task<Result<ProductDetailDto>> GetProductBySlugAsync(string slug, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+        {
+            return new Error(CatalogErrorCodes.ProductNotFound, "Product not found.", ErrorType.NotFound);
+        }
+
+        var normalized = CatalogSlug.Normalize(slug);
+        var product = await db.Products.AsNoTracking().Published()
+            .Where(p => p.Slug == normalized)
+            .Select(p => new ProductDetailDto(
+                p.Id,
+                p.Name,
+                p.Slug,
+                p.ShortDescription,
+                p.Description,
+                p.Category.Name,
+                p.Category.Slug,
+                p.Subcategory != null ? p.Subcategory.Name : null,
+                p.Subcategory != null ? p.Subcategory.Slug : null,
+                p.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.DisplayOrder)
+                    .Select(i => new ProductImageDto(i.Id, i.Url, i.AltText, i.Width, i.Height, i.DisplayOrder, i.IsPrimary, i.VariantId))
+                    .ToList(),
+                p.Variants.Where(v => v.IsActive).OrderBy(v => v.DisplayOrder)
+                    .Select(v => new ProductVariantDetailDto(
+                        v.Id,
+                        v.Sku,
+                        v.Name,
+                        v.PackageSize,
+                        v.NetWeightGrams,
+                        v.BasePrice,
+                        v.SellingPrice,
+                        v.DiscountPrice,
+                        v.DiscountPrice != null && v.DiscountPrice < v.SellingPrice ? v.DiscountPrice.Value : v.SellingPrice,
+                        v.Currency,
+                        v.Inventory == null || !v.Inventory.TrackInventory || v.Inventory.QuantityOnHand - v.Inventory.QuantityReserved > 0,
+                        v.Inventory == null ? 0 : Math.Max(0, v.Inventory.QuantityOnHand - v.Inventory.QuantityReserved),
+                        v.IsDefault,
+                        v.PriceVersion))
+                    .ToList(),
+                p.Attributes
+                    .Where(a => a.AttributeDefinition.IsActive && a.AttributeDefinition.IsVisibleOnProductPage)
+                    .OrderBy(a => a.AttributeDefinition.DisplayOrder)
+                    .Select(a => new ProductAttributeDto(
+                        a.AttributeDefinition.Code,
+                        a.AttributeDefinition.Name,
+                        a.AttributeDefinition.Group,
+                        a.AttributeDefinition.DataType.ToString(),
+                        a.AttributeDefinition.Unit,
+                        a.Value,
+                        a.AttributeDefinition.DisplayOrder))
+                    .ToList(),
+                p.IsBestseller,
+                p.IsNewArrival,
+                p.IsFeatured,
+                p.SeoTitle,
+                p.SeoDescription,
+                p.SeoKeywords))
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return product is null
+            ? new Error(CatalogErrorCodes.ProductNotFound, "Product not found.", ErrorType.NotFound)
+            : product;
     }
 
     public async Task<Result<SubscribeNewsletterResponse>> SubscribeNewsletterAsync(

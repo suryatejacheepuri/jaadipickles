@@ -111,3 +111,62 @@ export interface SubscribeNewsletterRequest {
 export interface SubscribeNewsletterResponse {
   readonly subscribed: boolean;
 }
+
+export interface ProductVariantDetail {
+  readonly id: string;
+  readonly sku: string;
+  readonly name: string;
+  readonly packageSize: string | null;
+  readonly netWeightGrams: number | null;
+  readonly basePrice: number;
+  readonly sellingPrice: number;
+  readonly discountPrice: number | null;
+  readonly effectivePrice: number;
+  readonly currency: string;
+  readonly inStock: boolean;
+  readonly quantityAvailable: number;
+  readonly isDefault: boolean;
+  readonly priceVersion: number;
+}
+
+export interface ProductAttribute {
+  readonly code: string;
+  readonly name: string;
+  readonly group: string | null;
+  readonly dataType: string;
+  readonly unit: string | null;
+  readonly value: string;
+  readonly displayOrder: number;
+}
+
+export interface ProductImage {
+  readonly id: string;
+  readonly url: string;
+  readonly altText: string;
+  readonly width: number;
+  readonly height: number;
+  readonly displayOrder: number;
+  readonly isPrimary: boolean;
+  readonly variantId: string | null;
+}
+
+export interface ProductDetail {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly shortDescription: string | null;
+  readonly description: string | null;
+  readonly categoryName: string;
+  readonly categorySlug: string;
+  readonly subcategoryName: string | null;
+  readonly subcategorySlug: string | null;
+  readonly images: readonly ProductImage[];
+  readonly variants: readonly ProductVariantDetail[];
+  readonly attributes: readonly ProductAttribute[];
+  readonly isBestseller: boolean;
+  readonly isNewArrival: boolean;
+  readonly isFeatured: boolean;
+  readonly seoTitle: string | null;
+  readonly seoDescription: string | null;
+  readonly seoKeywords: string | null;
+}

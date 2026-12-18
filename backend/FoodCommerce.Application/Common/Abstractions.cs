@@ -34,6 +34,12 @@ public interface IApplicationDbContext
 
     DbSet<PriceHistory> PriceHistory { get; }
 
+    DbSet<AttributeDefinition> AttributeDefinitions { get; }
+
+    DbSet<ProductAttribute> ProductAttributes { get; }
+
+    DbSet<ProductImage> ProductImages { get; }
+
     DbSet<Cart> Carts { get; }
 
     DbSet<Address> Addresses { get; }

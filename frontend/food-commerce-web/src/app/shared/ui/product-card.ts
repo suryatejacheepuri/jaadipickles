@@ -66,10 +66,9 @@ export class ProductCardComponent {
   }
 
   protected shopLink(): string[] {
-    return ['/shop'];
+    return ['/products', this.product().slug];
   }
 
   protected shopQuery(): Record<string, string> {
-    return { q: this.product().slug };
+    return {};
   }
-}

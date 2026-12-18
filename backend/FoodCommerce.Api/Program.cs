@@ -1,6 +1,8 @@
 using Asp.Versioning;
 using FoodCommerce.Api.Auth;
 using FoodCommerce.Api.Infrastructure;
+using FoodCommerce.Api.Realtime;
+using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application;
 using FoodCommerce.Application.Auth;
 using FoodCommerce.Infrastructure;
@@ -28,6 +30,9 @@ builder.Services
     .AddInfrastructure(builder.Configuration, builder.Environment)
     .AddApiAuthentication(builder.Configuration)
     .AddApiRateLimiting(builder.Configuration);
+
+builder.Services.AddSignalR();
+builder.Services.AddScoped<ICatalogRealtimeNotifier, SignalRCatalogRealtimeNotifier>();
 
 builder.Services
     // Field validation is owned by the application layer (FluentValidation) so the rules live in one place.
@@ -119,6 +124,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
+app.MapHub<CommerceHub>(CommerceHub.HubPath);
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous().DisableRateLimiting();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous().DisableRateLimiting();
 
