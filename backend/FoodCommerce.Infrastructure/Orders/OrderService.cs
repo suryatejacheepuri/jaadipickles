@@ -299,7 +299,7 @@ internal sealed class OrderService(
             .ToList();
 
         return new OrderDetailDto(
-            CheckoutService.MapOrderSummary(order),
+            FoodCommerce.Infrastructure.Checkout.CheckoutService.MapOrderSummary(order),
             order.CustomerNote,
             order.PaidAtUtc,
             refunds,

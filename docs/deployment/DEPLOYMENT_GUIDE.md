@@ -1,9 +1,8 @@
 # Deployment guide
 
-> **Status:** Phase 1 has **not been deployed** to any hosted environment. This guide is the
-> deployment design and the configuration contract, and it was checked only against local runs. An
-> end-to-end production deployment is planned for Phase 8, with its evidence recorded in
-> [Implementation status](../IMPLEMENTATION_STATUS.md).
+> **Status:** Nothing is deployed to production yet. Phase 8 added SQL-backed auth rate limits,
+> Production defaults in `appsettings.Production.json`, and CI dependency scanning. End-to-end hosted
+> evidence still belongs in [Implementation status](../IMPLEMENTATION_STATUS.md) after a real deploy.
 
 ## Topology
 
@@ -51,7 +50,9 @@ Kubernetes secrets) and never from source or images.
 | `Database__ApplyMigrationsOnStartup` | no | no | Keep `false` in production; apply the reviewed script instead |
 | `BootstrapAdmin__Email`, `BootstrapAdmin__Password` | first deploy only | **yes** | Creates the first administrator if that email doesn't exist. Remove after first start and change the password. |
 | `PasswordHashing__Iterations` | no | no | Default 210,000. Raise over time; existing hashes upgrade on sign-in. |
-| `RateLimiting__*` | no | no | Defaults are in `appsettings.json` |
+| `RateLimiting__UseSqlServerStore` | no | no | `true` in `appsettings.Production.json` so auth limits are shared across API instances |
+| `RateLimiting__LoginPerEmail__*` | no | no | Per-email sign-in throttle (default 20 / 15 min) |
+| `RateLimiting__*` | no | no | Other defaults in `appsettings.json` |
 | `Email__Provider` and provider settings | **yes before launch** | **yes** | **Not implemented yet.** Without a provider, verification and reset emails are not sent (a warning is logged without the link). |
 
 ## Database
@@ -76,7 +77,7 @@ Kubernetes secrets) and never from source or images.
 ## Scaling notes
 
 - Both tiers are stateless and scale horizontally. Before running more than one API instance:
-  - Move rate limiting to the gateway or a distributed store (see Security review F4).
+  - Keep **gateway/CDN rate limits** for all routes; SQL store covers auth policies only (Security review F4).
   - Add the SignalR backplane (Redis or Azure SignalR) when real-time features land (Phase 4).
   - Persist Data Protection keys if any feature starts to use them.
 - SQL connection pooling is on by default. Transient failures are retried (EF Core

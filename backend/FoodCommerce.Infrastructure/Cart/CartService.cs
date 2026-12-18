@@ -1,10 +1,11 @@
 using FluentValidation;
 using FoodCommerce.Application.Cart;
 using FoodCommerce.Application.Commerce;
+using FoodCommerce.Infrastructure.Persistence;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
-using FoodCommerce.Infrastructure.Persistence;
+using CommerceCart = FoodCommerce.Domain.Commerce.Cart;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -467,7 +468,7 @@ internal sealed class CartService(
             cart.Items.Sum(i => i.Quantity));
     }
 
-    private async Task<Cart> GetOrCreateTrackedCartAsync(CartOwner owner, CancellationToken cancellationToken)
+    private async Task<CommerceCart> GetOrCreateTrackedCartAsync(CartOwner owner, CancellationToken cancellationToken)
     {
         var existing = await LoadTrackedCartAsync(owner, cancellationToken);
         if (existing is not null)
@@ -477,7 +478,7 @@ internal sealed class CartService(
 
         var now = timeProvider.GetUtcNow();
         var expires = now.AddDays(_options.GuestLifetimeDays);
-        var cart = new Cart
+        var cart = new CommerceCart
         {
             UserId = owner.UserId,
             GuestId = owner.UserId is null ? owner.GuestId : null,
@@ -490,7 +491,7 @@ internal sealed class CartService(
         return cart;
     }
 
-    private Task<Cart?> LoadTrackedCartAsync(CartOwner owner, CancellationToken cancellationToken) =>
+    private Task<CommerceCart?> LoadTrackedCartAsync(CartOwner owner, CancellationToken cancellationToken) =>
         owner.UserId is { } uid
             ? db.Carts.Include(c => c.Items).SingleOrDefaultAsync(c => c.UserId == uid, cancellationToken)
             : db.Carts.Include(c => c.Items).SingleOrDefaultAsync(c => c.GuestId == owner.GuestId, cancellationToken);

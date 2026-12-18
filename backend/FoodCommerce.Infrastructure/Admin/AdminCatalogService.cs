@@ -5,6 +5,7 @@ using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
+using CommerceBanner = FoodCommerce.Domain.Commerce.Banner;
 using FoodCommerce.Domain.Identity;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Platform;
@@ -345,10 +346,11 @@ internal sealed partial class AdminCatalogService(
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<AdminBannerDto>> ListBannersAsync(CancellationToken cancellationToken) =>
-        await db.Banners.AsNoTracking()
+        (await db.Banners.AsNoTracking()
             .OrderBy(b => b.Placement).ThenBy(b => b.DisplayOrder)
-            .Select(b => MapBanner(b))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken))
+            .Select(MapBanner)
+            .ToList();
 
     public async Task<Result<AdminBannerDto>> CreateBannerAsync(
         UpsertAdminBannerRequest request,
@@ -362,14 +364,15 @@ internal sealed partial class AdminCatalogService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var banner = MapToBanner(new global::FoodCommerce.Domain.Commerce.Banner(), request, now);
+        var banner = MapToBanner(new CommerceBanner(), request, now);
         db.Banners.Add(banner);
         Audit(AuditActions.BannerCreated, actorUserId, nameof(Banner), banner.Id, client, now, new { banner.Title });
         EnqueueBannerChanged(banner, client, now);
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking().Where(b => b.Id == banner.Id).Select(b => MapBanner(b)).SingleAsync(cancellationToken);
+        var created = await db.Banners.AsNoTracking().SingleAsync(b => b.Id == banner.Id, cancellationToken);
+        return MapBanner(created);
     }
 
     public async Task<Result<AdminBannerDto>> UpdateBannerAsync(
@@ -397,7 +400,8 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking().Where(b => b.Id == id).Select(b => MapBanner(b)).SingleAsync(cancellationToken);
+        var updated = await db.Banners.AsNoTracking().SingleAsync(b => b.Id == id, cancellationToken);
+        return MapBanner(updated);
     }
 
     public async Task<IReadOnlyList<AttributeDefinitionDto>> ListAttributeDefinitionsAsync(CancellationToken cancellationToken) =>
@@ -439,10 +443,7 @@ internal sealed partial class AdminCatalogService(
             : dto;
     }
 
-    private static global::FoodCommerce.Domain.Commerce.Banner MapToBanner(
-        global::FoodCommerce.Domain.Commerce.Banner banner,
-        UpsertAdminBannerRequest request,
-        DateTimeOffset now)
+    private static CommerceBanner MapToBanner(CommerceBanner banner, UpsertAdminBannerRequest request, DateTimeOffset now)
     {
         banner.Placement = request.Placement;
         banner.Title = request.Title.Trim();
@@ -466,7 +467,7 @@ internal sealed partial class AdminCatalogService(
         return banner;
     }
 
-    private static AdminBannerDto MapBanner(global::FoodCommerce.Domain.Commerce.Banner b) => new(
+    private static AdminBannerDto MapBanner(CommerceBanner b) => new(
         b.Id,
         b.Placement,
         b.Title,
@@ -507,7 +508,7 @@ internal sealed partial class AdminCatalogService(
         OutboxWriter.Enqueue(db, OutboxEventTypes.CategoryVisibilityChanged, evt, client, now);
     }
 
-    private void EnqueueBannerChanged(global::FoodCommerce.Domain.Commerce.Banner banner, ClientContext client, DateTimeOffset now)
+    private void EnqueueBannerChanged(CommerceBanner banner, ClientContext client, DateTimeOffset now)
     {
         var evt = new BannerChangedRealtimeEvent(banner.Id, banner.Placement.ToString(), banner.IsActive);
         OutboxWriter.Enqueue(db, OutboxEventTypes.BannerChanged, evt, client, now);

@@ -165,6 +165,5 @@ public static class CatalogErrorCodes
     public const string CategoryNotFound = "catalog.category_not_found";
     public const string ProductNotFound = "catalog.product_not_found";
     public const string InvalidCursor = "catalog.invalid_cursor";
-
     public const string InvalidPriceRange = "catalog.invalid_price_range";
 }

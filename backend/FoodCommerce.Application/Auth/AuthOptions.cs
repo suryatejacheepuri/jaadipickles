@@ -9,6 +9,17 @@ public sealed class AuthOptions
 
     public TimeSpan LockoutDuration { get; set; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>Upper bound for progressive lockout duration (doubling per streak, capped).</summary>
+    public TimeSpan MaxLockoutDuration { get; set; } = TimeSpan.FromHours(2);
+
+    /// <summary>After this many lockouts in the rolling window, further failures do not lock the account.</summary>
+    public int MaxLockoutsPerRollingDay { get; set; } = 3;
+
+    public TimeSpan LockoutRollingWindow { get; set; } = TimeSpan.FromHours(24);
+
+    /// <summary>Delay added after each failed password check to slow credential stuffing (milliseconds cap).</summary>
+    public int MaxSignInFailureDelayMilliseconds { get; set; } = 8000;
+
     /// <summary>Sliding lifetime of each refresh token.</summary>
     public TimeSpan RefreshTokenLifetime { get; set; } = TimeSpan.FromDays(7);
 

@@ -95,6 +95,8 @@ public sealed class ApiFactory(string connectionString, IReadOnlyDictionary<stri
             ["RateLimiting:Register:PermitLimit"] = "100000",
             ["RateLimiting:Refresh:PermitLimit"] = "100000",
             ["RateLimiting:Sensitive:PermitLimit"] = "100000",
+            ["RateLimiting:LoginPerEmail:PermitLimit"] = "100000",
+            ["RateLimiting:UseSqlServerStore"] = "false",
             ["Serilog:MinimumLevel:Default"] = "Warning",
         };
         foreach (var (key, value) in overrides)

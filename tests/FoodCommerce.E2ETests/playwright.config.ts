@@ -6,6 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './tests',
+  testIgnore: process.env['CI'] ? ['**/*-screenshots.spec.ts', '**/screenshots.spec.ts'] : [],
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env['CI'],

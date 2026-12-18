@@ -1,11 +1,10 @@
 # Security review
 
-Scope: **Phase 1**, covering authentication, session management, account APIs, persistence
-foundations and the Angular auth screens. This is a self-review by the implementing engineer against
-OWASP ASVS 4.0 (levels 1–2) and the OWASP Top 10 (2021). It is not an independent penetration test.
-That review is planned for Phase 9.
+Scope: **Phases 1–8** (authentication through payments, admin catalog URLs, SSR headers, rate
+limiting and lockout hardening). This is a self-review against OWASP ASVS 4.0 (levels 1–2) and the
+OWASP Top 10 (2021). It is **not** an independent penetration test (Phase 9).
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-18.
 
 ## Summary
 
@@ -13,7 +12,7 @@ Last updated: 2026-12-17.
 |---|---|---|
 | Critical | 0 | |
 | High | 0 | One high finding (reset links could be logged in production) was found and fixed during this review. |
-| Medium | 2 | Account lockout can be abused to block a known user; rate limits are per instance. |
+| Medium | 0 | Former F3/F4 mitigated in Phase 8 (see findings table). Residual abuse risk is accepted with monitoring. |
 | Low / accepted | 5 | See [Accepted risks](#accepted-risks). |
 
 ## Controls implemented
@@ -122,8 +121,8 @@ All packages are pinned via central package management. Transitive pinning lifts
 |---|---|---|---|
 | F1 | Without an email provider, the fallback `LoggingEmailSender` would have written verification and **password-reset links** (bearer credentials) to production logs. | High | **Fixed**: links are logged only in Development; elsewhere a warning without the link is logged. Unit tests cover both modes. |
 | F2 | Server-rendered auth pages: typing before hydration finished could leave the form model empty, so a submit was rejected as "required" even though text was visible. Usability, not security. | Low | Open, tracked in [Implementation status](../IMPLEMENTATION_STATUS.md). |
-| F3 | An attacker who knows a customer's email can lock the account for 15 minutes by failing 5 sign-ins (lockout denial of service). | Medium | Open. Mitigated by the per-IP login limit (10/min) and the short lockout. Planned: progressive delays or CAPTCHA after repeated lockouts, and alerting on lockout spikes (Phase 8). |
-| F4 | Rate limits are held in memory per API instance. With N instances the effective limit is N×. | Medium | Open. Acceptable for a single instance. Before scaling out, add limits at the gateway/CDN or a distributed limiter (Phase 8). |
+| F3 | Account lockout denial of service (known email). | Medium | **Mitigated (Phase 8)**: progressive lockout length, exponential failure delays, per-email login rate limit, and lockout suppression after `MaxLockoutsPerRollingDay` (audit `lockoutSuppressed`). *Tested:* `SecurityHardeningTests.Login_is_rate_limited_per_email_across_requests`. CAPTCHA/email unlock remain future options. |
+| F4 | Per-instance rate limits. | Medium | **Mitigated (Phase 8)**: SQL-backed auth limits when `RateLimiting:UseSqlServerStore=true` (Production default). Gateway/CDN limits still **required** for global traffic and non-auth routes — see [Deployment guide](../deployment/DEPLOYMENT_GUIDE.md). |
 
 ## Accepted risks
 
@@ -144,13 +143,17 @@ All packages are pinned via central package management. Transitive pinning lifts
    Protection (no cookie authentication or antiforgery tokens), so this has no effect today. Persist
    the keys before adding any feature that uses it.
 
-## Not yet in scope (later phases)
+## Phase 8 additions
 
-The following are designed but not yet implemented, so they have not been reviewed:
+- **Distributed auth rate limits**: `platform.RateLimitCounters` + optional SQL store; per-email login partition.
+- **Lockout abuse controls**: progressive duration, failure delays, rolling lockout budget.
+- **Admin URL validation**: blocks dangerous schemes on catalogue media and banner links.
+- **SSR CSP** and companion headers on the Angular server.
+- **CI dependency checks**: `dotnet list package --vulnerable`, `npm audit --audit-level=high`.
 
-- Secure file uploads (Phase 3).
-- Admin audit trails for catalogue and price changes (Phase 3/4).
-- Razorpay signature and webhook verification (Phase 5).
-- Customer data isolation on orders (Phase 6).
-- Full CSP for the web app (Phase 7/8).
-- Dependency scanning in CI and the independent review (Phase 8/9).
+## Still not production-grade without deployment evidence
+
+- Binary **file uploads** (images are URL references only).
+- **CAPTCHA** on auth (not implemented; email rate limits and delays used instead).
+- **Independent penetration test** (Phase 9).
+- Hosted **WAF/gateway** rate limits and SignalR backplane when horizontally scaled.

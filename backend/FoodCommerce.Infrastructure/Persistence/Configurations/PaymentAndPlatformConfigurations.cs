@@ -103,6 +103,20 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
     }
 }
 
+internal sealed class RateLimitCounterConfiguration : IEntityTypeConfiguration<RateLimitCounter>
+{
+    public void Configure(EntityTypeBuilder<RateLimitCounter> builder)
+    {
+        builder.ToTable("RateLimitCounters", Schemas.Platform, t =>
+            t.HasCheckConstraint("CK_RateLimitCounters_PermitCount", "[PermitCount] >= 0"));
+        builder.HasKey(r => r.PartitionKey);
+        builder.Property(r => r.PartitionKey).HasMaxLength(256).IsUnicode(false);
+        builder.Property(r => r.WindowSeconds).IsRequired();
+        builder.Property(r => r.PermitCount).IsRequired();
+        builder.Property(r => r.WindowStartUtc).IsRequired();
+    }
+}
+
 internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<OutboxMessage>
 {
     public void Configure(EntityTypeBuilder<OutboxMessage> builder)

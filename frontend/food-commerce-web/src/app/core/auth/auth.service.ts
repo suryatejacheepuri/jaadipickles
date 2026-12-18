@@ -57,7 +57,14 @@ export class AuthService {
     }
 
     if (!this.hasSessionHint()) {
-      this.state.set(ANONYMOUS);
+      if (this.state().status === 'unknown') {
+        this.state.set(ANONYMOUS);
+      }
+      this.initialized ??= Promise.resolve();
+      return this.initialized;
+    }
+
+    if (this.state().status === 'authenticated' && this.state().accessToken) {
       this.initialized ??= Promise.resolve();
       return this.initialized;
     }
@@ -138,6 +145,8 @@ export class AuthService {
 
   private applySession(response: AuthResponse): UserProfile {
     const expiresAt = Date.parse(response.accessTokenExpiresAt);
+    this.initialized = null;
+    this.refreshInFlight = null;
     this.state.set({ status: 'authenticated', user: response.user, accessToken: response.accessToken, expiresAt });
     this.scheduleRefresh(expiresAt);
     return response.user;

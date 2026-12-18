@@ -37,11 +37,11 @@ public sealed class UserTests
 
         for (var i = 0; i < 4; i++)
         {
-            Assert.False(user.RecordFailedSignIn(Now, maxFailedAttempts: 5, TimeSpan.FromMinutes(15)));
+            Assert.False(user.RecordFailedSignIn(Now, maxFailedAttempts: 5, TimeSpan.FromMinutes(15), TimeSpan.FromHours(2)));
         }
 
         Assert.False(user.IsLockedOut(Now));
-        Assert.True(user.RecordFailedSignIn(Now, 5, TimeSpan.FromMinutes(15)));
+        Assert.True(user.RecordFailedSignIn(Now, 5, TimeSpan.FromMinutes(15), TimeSpan.FromHours(2)));
         Assert.True(user.IsLockedOut(Now.AddMinutes(14)));
         Assert.False(user.IsLockedOut(Now.AddMinutes(15)));
     }
@@ -52,12 +52,12 @@ public sealed class UserTests
         var user = NewUser();
         for (var i = 0; i < 3; i++)
         {
-            user.RecordFailedSignIn(Now, 3, TimeSpan.FromMinutes(1));
+            user.RecordFailedSignIn(Now, 3, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(30));
         }
 
         var later = Now.AddMinutes(2);
         Assert.False(user.IsLockedOut(later));
-        Assert.False(user.RecordFailedSignIn(later, 3, TimeSpan.FromMinutes(1)));
+        Assert.False(user.RecordFailedSignIn(later, 3, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(30)));
         Assert.Equal(1, user.AccessFailedCount);
     }
 
@@ -65,7 +65,7 @@ public sealed class UserTests
     public void Successful_sign_in_clears_failures_and_records_time()
     {
         var user = NewUser();
-        user.RecordFailedSignIn(Now, 5, TimeSpan.FromMinutes(15));
+        user.RecordFailedSignIn(Now, 5, TimeSpan.FromMinutes(15), TimeSpan.FromHours(2));
 
         user.RecordSuccessfulSignIn(Now);
 
@@ -81,7 +81,7 @@ public sealed class UserTests
         var stamp = user.SecurityStamp;
         for (var i = 0; i < 5; i++)
         {
-            user.RecordFailedSignIn(Now, 5, TimeSpan.FromMinutes(15));
+            user.RecordFailedSignIn(Now, 5, TimeSpan.FromMinutes(15), TimeSpan.FromHours(2));
         }
 
         user.ChangePasswordHash("new-hash", Now.AddMinutes(1));

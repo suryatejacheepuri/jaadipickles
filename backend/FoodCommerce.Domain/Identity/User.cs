@@ -45,6 +45,9 @@ public sealed class User : AuditableEntity, IConcurrencyAware
 
     public int AccessFailedCount { get; private set; }
 
+    /// <summary>How many times this account has been locked; drives progressive lockout length.</summary>
+    public int LockoutStreak { get; private set; }
+
     public DateTimeOffset? LockoutEndUtc { get; private set; }
 
     public DateTimeOffset? LastLoginAtUtc { get; private set; }
@@ -112,7 +115,11 @@ public sealed class User : AuditableEntity, IConcurrencyAware
     /// <paramref name="maxFailedAttempts"/> consecutive failures are reached.
     /// </summary>
     /// <returns><c>true</c> when this failure caused a lockout.</returns>
-    public bool RecordFailedSignIn(DateTimeOffset now, int maxFailedAttempts, TimeSpan lockoutDuration)
+    public bool RecordFailedSignIn(
+        DateTimeOffset now,
+        int maxFailedAttempts,
+        TimeSpan baseLockoutDuration,
+        TimeSpan maxLockoutDuration)
     {
         if (maxFailedAttempts <= 0)
         {
@@ -132,15 +139,39 @@ public sealed class User : AuditableEntity, IConcurrencyAware
             return false;
         }
 
-        LockoutEndUtc = now.Add(lockoutDuration);
+        LockoutStreak++;
+        var multiplier = Math.Pow(2, Math.Min(LockoutStreak - 1, 4));
+        var durationTicks = (long)Math.Min(baseLockoutDuration.Ticks * multiplier, maxLockoutDuration.Ticks);
+        LockoutEndUtc = now.Add(TimeSpan.FromTicks(durationTicks));
         AccessFailedCount = 0;
         return true;
+    }
+
+    /// <summary>
+    /// Increments failed attempts but never locks the account. Used when lockout would exceed the daily
+    /// lockout budget for abuse protection.
+    /// </summary>
+    public void RecordFailedSignInWithoutLockout(DateTimeOffset now, int maxFailedAttempts)
+    {
+        if (maxFailedAttempts <= 0)
+        {
+            throw new DomainException("Max failed attempts must be positive.");
+        }
+
+        if (LockoutEndUtc is { } end && end <= now)
+        {
+            LockoutEndUtc = null;
+            AccessFailedCount = 0;
+        }
+
+        AccessFailedCount = Math.Min(AccessFailedCount + 1, maxFailedAttempts - 1);
     }
 
     public void RecordSuccessfulSignIn(DateTimeOffset now)
     {
         AccessFailedCount = 0;
         LockoutEndUtc = null;
+        LockoutStreak = 0;
         LastLoginAtUtc = now;
     }
 
