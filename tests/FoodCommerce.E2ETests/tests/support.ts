@@ -23,6 +23,12 @@ export async function open(page: Page, url: string): Promise<void> {
   await page.waitForLoadState('networkidle');
 }
 
+/** Admin routes keep SignalR open; networkidle may never settle. */
+export async function openAdmin(page: Page, url: string): Promise<void> {
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForLoadState('load');
+}
+
 /**
  * Lands on login (light SSR) then client-navigates so API calls happen in the browser and honor
  * Playwright route stubs; full page.goto to data routes would SSR-fetch through the proxy.
@@ -31,7 +37,7 @@ export async function open(page: Page, url: string): Promise<void> {
 export async function openClient(page: Page, target: '/' | '/shop'): Promise<void> {
   await open(page, '/shop');
   if (target === '/') {
-    await page.locator('nav.header__nav').getByRole('link', { name: 'Home', exact: true }).click();
+    await page.locator('a.header__brand').click();
     await expect(page.locator('jp-home-page')).toBeVisible();
   } else {
     await expect(page.getByTestId('shop-filters')).toBeVisible();

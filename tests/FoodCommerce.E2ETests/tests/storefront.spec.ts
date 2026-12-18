@@ -64,12 +64,13 @@ test.describe('Storefront edge cases', () => {
 
   test('invalid client price range shows alert', async ({ page }) => {
     await open(page, '/shop');
-    const min = page.locator('input[formcontrolname="minPrice"]');
-    const max = page.locator('input[formcontrolname="maxPrice"]');
-    await min.fill('900');
-    await max.fill('100');
-    await expect(min).toHaveValue('900');
-    await expect(max).toHaveValue('100');
+    const min = page.getByLabel('Min price (₹)');
+    const max = page.getByLabel('Max price (₹)');
+    await min.click();
+    await min.pressSequentially('900', { delay: 30 });
+    await max.click();
+    await max.pressSequentially('100', { delay: 30 });
+    await max.press('Tab');
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page.getByText(/Minimum price cannot be greater than maximum price/i)).toBeVisible();
   });
