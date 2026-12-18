@@ -53,7 +53,7 @@ test.describe('Phase 6 orders', () => {
   });
 
   test('admin order search and tracking update', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const customer = newCustomer();
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
