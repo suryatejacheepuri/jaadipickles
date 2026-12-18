@@ -102,7 +102,10 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
         var ribbonPakoda = products.First(p => p.Slug == "ribbon-pakoda");
         foreach (var variant in ribbonPakoda.Variants)
         {
-            variant.Inventory.QuantityOnHand = 0;
+            if (variant.Inventory is not null)
+            {
+                variant.Inventory.QuantityOnHand = 0;
+            }
         }
 
         EnrichAvakayaVariants(products[0], now);
