@@ -1,15 +1,44 @@
 import { expect, test, type Page } from '@playwright/test';
 import { open } from './support';
 
-async function stubJsonRoute(page: Page, pathSuffix: string, body: unknown, status = 200) {
-  const pattern = `**/api/v1${pathSuffix.startsWith('/') ? pathSuffix : `/${pathSuffix}`}`;
-  await page.route(pattern, (route) =>
-    route.fulfill({
-      status,
-      contentType: 'application/json',
-      body: JSON.stringify(body),
-    }),
-  );
+const emptyHomepage = {
+  heroBanners: [],
+  promoBanners: [],
+  featuredCategories: [],
+  bestsellers: [],
+  newArrivals: [],
+  trending: [],
+  recommended: [],
+  specialOffers: [],
+  regionalCollections: [],
+  brandStory: { eyebrow: 'Our story', heading: 'Test', body: 'Body', imageUrl: null, imageAlt: 'Alt' },
+  testimonials: [],
+};
+
+/** Angular uses `withFetch()`; stub storefront calls before the app bootstraps. */
+async function mockStorefrontFetch(
+  page: Page,
+  options: { homepage?: unknown; navigation?: readonly unknown[]; homepageStatus?: number },
+) {
+  await page.addInitScript((opts) => {
+    const realFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (opts.homepage !== undefined && url.includes('/storefront/homepage')) {
+        return new Response(JSON.stringify(opts.homepage), {
+          status: opts.homepageStatus ?? 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (opts.navigation !== undefined && url.includes('/storefront/navigation')) {
+        return new Response(JSON.stringify(opts.navigation), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return realFetch(input, init);
+    };
+  }, options);
 }
 
 test.describe('Storefront happy paths', () => {
@@ -37,20 +66,7 @@ test.describe('Storefront happy paths', () => {
 
 test.describe('Storefront edge cases', () => {
   test('empty catalog homepage still renders shell', async ({ page }) => {
-    await stubJsonRoute(page, '/storefront/navigation', []);
-    await stubJsonRoute(page, '/storefront/homepage', {
-      heroBanners: [],
-      promoBanners: [],
-      featuredCategories: [],
-      bestsellers: [],
-      newArrivals: [],
-      trending: [],
-      recommended: [],
-      specialOffers: [],
-      regionalCollections: [],
-      brandStory: { eyebrow: 'Our story', heading: 'Test', body: 'Body', imageUrl: null, imageAlt: 'Alt' },
-      testimonials: [],
-    });
+    await mockStorefrontFetch(page, { homepage: emptyHomepage, navigation: [] });
     await open(page, '/');
     await expect(page.locator('jp-site-shell')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Test' })).toBeVisible();
@@ -97,7 +113,7 @@ test.describe('Storefront edge cases', () => {
   });
 
   test('homepage server error shows retry', async ({ page }) => {
-    await stubJsonRoute(page, '/storefront/homepage', { title: 'Server error' }, 500);
+    await mockStorefrontFetch(page, { homepage: { title: 'Server error' }, homepageStatus: 500 });
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { name: 'We could not load the storefront' })).toBeVisible();
