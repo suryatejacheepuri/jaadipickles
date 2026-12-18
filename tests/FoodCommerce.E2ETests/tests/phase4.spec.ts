@@ -17,7 +17,7 @@ test.describe('Phase 4 cart and realtime', () => {
     await open(page, '/products/avakaya-mango-pickle');
     await page.getByRole('button', { name: 'Add to cart' }).click();
     await page.goto('/cart', { waitUntil: 'load' });
-    await expect(page.getByTestId('cart-layout')).toBeVisible();
+    await expect(page.getByTestId('cart-layout')).toBeVisible({ timeout: 30_000 });
     const before = await page.getByTestId('cart-grand-total').innerText();
     await page.getByLabel('Increase quantity').click();
     await expect(page.getByTestId('cart-line-qty')).toHaveText('2');

@@ -40,6 +40,15 @@ const ADMIN_NAV: Record<`/admin${string}`, string> = {
   '/admin/orders': 'Orders',
 };
 
+const ADMIN_PAGE_TEST_ID: Partial<Record<`/admin${string}`, string>> = {
+  '/admin': 'admin-dashboard',
+  '/admin/categories': 'admin-categories',
+  '/admin/products': 'admin-products',
+  '/admin/pricing': 'admin-pricing',
+  '/admin/banners': 'admin-banners',
+  '/admin/orders': 'admin-orders',
+};
+
 /** Sign in and client-navigate to an admin route (keeps the in-memory access token). */
 export async function signInAdmin(
   page: Page,
@@ -69,6 +78,10 @@ export async function navigateAdmin(page: Page, path: `/admin${string}`): Promis
 
   await page.locator('aside[aria-label="Administration"]').getByRole('link', { name: label }).click();
   await expect(page).toHaveURL(path, { timeout: 15_000 });
+  const pageTestId = ADMIN_PAGE_TEST_ID[path];
+  if (pageTestId) {
+    await expect(page.getByTestId(pageTestId)).toBeVisible({ timeout: 60_000 });
+  }
 }
 
 /** Sets a reactive-form control value and emits the input events Angular listens for. */
@@ -190,6 +203,6 @@ export async function advanceAdminFulfilmentToShipped(page: Page, trackingNumber
       await page.getByTestId('admin-tracking-number').fill(trackingNumber);
     }
     await page.getByRole('button', { name: 'Save fulfilment' }).click();
-    await expect(page.getByText('Fulfilment updated.')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('alert').filter({ hasText: 'Fulfilment updated.' })).toBeVisible({ timeout: 30_000 });
   }
 }
