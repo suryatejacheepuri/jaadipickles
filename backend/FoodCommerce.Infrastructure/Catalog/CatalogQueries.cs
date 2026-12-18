@@ -74,7 +74,29 @@ internal sealed partial class CatalogQueries(
 
     public async Task<Result<ProductListPageDto>> ListProductsAsync(ProductListRequest request, CancellationToken cancellationToken)
     {
-        var pageSize = request.PageSize is > 0 and <= MaxPageSize ? request.PageSize : 24;
+        if (request.PageSize is <= 0 or > MaxPageSize)
+        {
+            return new Error(
+                CatalogErrorCodes.InvalidPageSize,
+                $"Page size must be between 1 and {MaxPageSize}.",
+                ErrorType.Validation,
+                new Dictionary<string, string[]> { ["pageSize"] = [$"Page size must be between 1 and {MaxPageSize}."] });
+        }
+
+        if (request.MinPrice is not null && request.MaxPrice is not null && request.MinPrice > request.MaxPrice)
+        {
+            return new Error(
+                CatalogErrorCodes.InvalidPriceRange,
+                "Minimum price cannot be greater than maximum price.",
+                ErrorType.Validation,
+                new Dictionary<string, string[]>
+                {
+                    ["minPrice"] = ["Adjust the minimum price."],
+                    ["maxPrice"] = ["Adjust the maximum price."],
+                });
+        }
+
+        var pageSize = request.PageSize;
 
         if (request.MinPrice is not null && request.MaxPrice is not null && request.MinPrice > request.MaxPrice)
         {
