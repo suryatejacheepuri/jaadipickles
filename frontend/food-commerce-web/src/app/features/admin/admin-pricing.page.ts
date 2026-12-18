@@ -15,6 +15,7 @@ import { ToastService } from '../../shared/ui/toast';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, Field, Input, Button, CurrencyPipe, DatePipe, Skeleton, ErrorState, Alert],
   template: `
+    <section data-testid="admin-pricing">
     <h1 class="jp-h1">Pricing</h1>
     @if (!productId()) {
       <jp-alert tone="info" heading="Choose a product from the Products screen to edit variant prices and audit history." />
@@ -24,7 +25,7 @@ import { ToastService } from '../../shared/ui/toast';
       <jp-error-state heading="Could not load product" (retry)="load()" />
     } @else if (product(); as p) {
       <p class="jp-lead">{{ p.name }}</p>
-      <div class="admin-table-wrap" data-testid="admin-pricing">
+      <div class="admin-table-wrap">
         @for (v of p.variants; track v.id) {
           <section style="margin-block: var(--jp-space-8); padding-bottom: var(--jp-space-8); border-bottom: 1px solid var(--jp-color-border)">
             <h2 class="jp-h3">{{ v.name }} <span class="jp-small jp-muted">({{ v.sku }})</span></h2>
@@ -61,6 +62,7 @@ import { ToastService } from '../../shared/ui/toast';
         }
       </div>
     }
+    </section>
   `,
   styleUrl: './admin-layout.scss',
 })
