@@ -286,7 +286,7 @@ internal sealed class OrderService(
         var refunds = await db.Set<Refund>().AsNoTracking()
             .Where(r => r.OrderId == order.Id)
             .OrderByDescending(r => r.ProcessedAtUtc)
-            .Select(r => new OrderRefundDto(r.Id, r.Amount, r.Status.ToString(), r.Reason, r.ProcessedAtUtc))
+            .Select(r => new OrderRefundDto(r.Id, r.Amount, r.Status.ToString(), r.Reason ?? string.Empty, r.ProcessedAtUtc))
             .ToListAsync(cancellationToken);
 
         var timeline = order.StatusHistory
