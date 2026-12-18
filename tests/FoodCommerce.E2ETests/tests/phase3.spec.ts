@@ -21,14 +21,15 @@ test.describe('Phase 3 product detail and admin', () => {
     await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
     await expectSignedInHome(page);
     await openAdmin(page, '/admin');
+    await expect(page).toHaveURL(/\/admin/);
     await waitForAdminDashboard(page);
-    await open(page, '/admin/products');
+    await openAdmin(page, '/admin/products');
     await expect(page.getByTestId('admin-products')).toBeVisible();
     await page.getByRole('link', { name: 'Pricing' }).first().click();
     await expect(page.getByTestId('admin-pricing')).toBeVisible();
-    await open(page, '/admin/categories');
+    await openAdmin(page, '/admin/categories');
     await expect(page.getByTestId('admin-categories')).toBeVisible();
-    await open(page, '/admin/banners');
+    await openAdmin(page, '/admin/banners');
     await expect(page.getByTestId('admin-banners')).toBeVisible();
   });
 });
