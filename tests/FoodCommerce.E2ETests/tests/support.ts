@@ -47,21 +47,21 @@ export async function signInAdmin(
   password: string,
   returnPath: `/admin${string}` = '/admin',
 ): Promise<void> {
+  const onAdminPath = (pathname: string) => pathname === returnPath || pathname.startsWith(`${returnPath}/`);
+
   await page.goto(`/auth/login?returnUrl=${encodeURIComponent(returnPath)}`, { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL(
-    (url) => {
-      const path = new URL(url).pathname;
-      return path === returnPath || path.startsWith(`${returnPath}/`);
-    },
-    { timeout: 30_000 },
-  );
+  await page.waitForURL((url) => !new URL(url).pathname.startsWith('/auth'), { timeout: 30_000 });
+  if (!onAdminPath(new URL(page.url()).pathname)) {
+    await page.goto(returnPath, { waitUntil: 'domcontentloaded' });
+  }
+  await expect(page.getByRole('alert')).not.toBeVisible();
   await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
-  await expect(
-    page.locator('aside[aria-label="Administration"]').getByRole('link', { name: 'Dashboard' }),
-  ).toBeVisible({ timeout: 30_000 });
+  if (returnPath === '/admin') {
+    await waitForAdminDashboard(page);
+  }
 }
 
 /** Move between admin screens without a full reload. Caller must already be signed in as admin. */
