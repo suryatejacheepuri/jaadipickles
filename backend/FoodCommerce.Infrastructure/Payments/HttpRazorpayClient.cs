@@ -30,8 +30,11 @@ internal sealed class HttpRazorpayClient(
             notes = request.NotesOrderId is null ? null : new { orderId = request.NotesOrderId },
         };
         using var response = await PostAsync("/orders", payload, cancellationToken);
-        var doc = await response.Content.ReadFromJsonAsync<JsonElement>(Json, cancellationToken)
-            ?? throw new InvalidOperationException("Empty Razorpay order response.");
+        var doc = await response.Content.ReadFromJsonAsync<JsonElement>(Json, cancellationToken);
+        if (doc.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
+        {
+            throw new InvalidOperationException("Empty Razorpay order response.");
+        }
         return new RazorpayOrderResponse(
             doc.GetProperty("id").GetString()!,
             doc.GetProperty("amount").GetInt32(),

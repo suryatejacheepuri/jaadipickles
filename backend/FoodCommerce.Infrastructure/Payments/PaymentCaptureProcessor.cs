@@ -5,6 +5,7 @@ using FoodCommerce.Application.Payments;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Payments;
+using FoodCommerce.Infrastructure.Checkout;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoodCommerce.Infrastructure.Payments;
@@ -39,7 +40,7 @@ internal sealed class PaymentCaptureProcessor(
 
         if (!string.IsNullOrEmpty(eventId))
         {
-            var duplicate = await db.Set<PaymentTransaction>().AnyAsync(t => t.ProviderEventId == eventId, cancellationToken);
+            var duplicate = await db.PaymentTransactions.AnyAsync(t => t.ProviderEventId == eventId, cancellationToken);
             if (duplicate)
             {
                 var payment = await db.Payments.AsNoTracking().Where(p => p.OrderId == orderId).OrderByDescending(p => p.AttemptNumber).FirstAsync(cancellationToken);
@@ -63,8 +64,6 @@ internal sealed class PaymentCaptureProcessor(
         var now = timeProvider.GetUtcNow();
         attempt.Transactions.Add(new PaymentTransaction
         {
-            Id = Guid.NewGuid(),
-            PaymentId = attempt.Id,
             Type = source switch
             {
                 "webhook" => PaymentTransactionType.Webhook,
@@ -111,7 +110,7 @@ internal sealed class PaymentCaptureProcessor(
     {
         if (!string.IsNullOrEmpty(eventId))
         {
-            var duplicate = await db.Set<PaymentTransaction>().AnyAsync(t => t.ProviderEventId == eventId, cancellationToken);
+            var duplicate = await db.PaymentTransactions.AnyAsync(t => t.ProviderEventId == eventId, cancellationToken);
             if (duplicate)
             {
                 return;
@@ -142,8 +141,6 @@ internal sealed class PaymentCaptureProcessor(
 
         attempt.Transactions.Add(new PaymentTransaction
         {
-            Id = Guid.NewGuid(),
-            PaymentId = attempt.Id,
             Type = PaymentTransactionType.Webhook,
             ProviderEventId = eventId,
             EventName = eventName,

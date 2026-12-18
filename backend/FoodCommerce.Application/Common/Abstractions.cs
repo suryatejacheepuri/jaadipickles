@@ -5,6 +5,7 @@ using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Payments;
 using FoodCommerce.Domain.Platform;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace FoodCommerce.Application.Common;
 
@@ -42,11 +43,17 @@ public interface IApplicationDbContext
 
     DbSet<global::FoodCommerce.Domain.Commerce.Cart> Carts { get; }
 
+    DbSet<Coupon> Coupons { get; }
+
     DbSet<Address> Addresses { get; }
 
     DbSet<Order> Orders { get; }
 
     DbSet<Payment> Payments { get; }
+
+    DbSet<PaymentTransaction> PaymentTransactions { get; }
+
+    DbSet<Refund> Refunds { get; }
 
     DbSet<Banner> Banners { get; }
 
@@ -55,6 +62,9 @@ public interface IApplicationDbContext
     DbSet<OutboxMessage> OutboxMessages { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    EntityEntry<TEntity> Entry<TEntity>(TEntity entity)
+        where TEntity : class;
 
     /// <summary>Discards all tracked entities, e.g. before retrying after an optimistic concurrency conflict.</summary>
     void ResetTracking();

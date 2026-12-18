@@ -1,4 +1,6 @@
+using System.Globalization;
 using FluentValidation;
+using FoodCommerce.Application.Auth;
 using FoodCommerce.Application.Cart;
 using FoodCommerce.Application.Checkout;
 using FoodCommerce.Application.Commerce;
@@ -85,7 +87,6 @@ internal sealed class CheckoutService(
         var orderNumber = await GenerateOrderNumberAsync(cancellationToken);
         var order = new Order
         {
-            Id = Guid.NewGuid(),
             OrderNumber = orderNumber,
             UserId = userId,
             Status = OrderStatus.PendingPayment,
@@ -113,8 +114,6 @@ internal sealed class CheckoutService(
             var variant = cartItem.Variant;
             order.Items.Add(new OrderItem
             {
-                Id = Guid.NewGuid(),
-                OrderId = order.Id,
                 ProductId = line.Line.ProductId,
                 VariantId = line.Line.VariantId,
                 ProductName = line.Line.ProductName,
@@ -136,7 +135,7 @@ internal sealed class CheckoutService(
 
         if (eval.Cart.CouponId is { } couponId)
         {
-            var coupon = await db.Set<Coupon>().SingleAsync(c => c.Id == couponId, cancellationToken);
+            var coupon = await db.Coupons.SingleAsync(c => c.Id == couponId, cancellationToken);
             coupon.UsageCount += 1;
         }
 
@@ -146,8 +145,7 @@ internal sealed class CheckoutService(
 
         var payment = new Payment
         {
-            Id = Guid.NewGuid(),
-            OrderId = order.Id,
+            Order = order,
             Amount = order.GrandTotal,
             Currency = order.Currency,
             Status = PaymentAttemptStatus.Created,
@@ -188,8 +186,7 @@ internal sealed class CheckoutService(
 
         var payment = new Payment
         {
-            Id = Guid.NewGuid(),
-            OrderId = order.Id,
+            Order = order,
             Amount = order.GrandTotal,
             Currency = order.Currency,
             Status = PaymentAttemptStatus.Created,
@@ -248,8 +245,6 @@ internal sealed class CheckoutService(
         payment.Status = PaymentAttemptStatus.Attempted;
         payment.Transactions.Add(new PaymentTransaction
         {
-            Id = Guid.NewGuid(),
-            PaymentId = payment.Id,
             Type = PaymentTransactionType.ProviderOrderCreated,
             ProviderEventId = $"order:{rpOrder.Id}",
             EventName = "order.created",
@@ -313,7 +308,7 @@ internal sealed class CheckoutService(
         }
 
         var req = selection.NewAddress!;
-        var mobile = Auth.MobileNumbers.NormalizeIndian(req.MobileNumber)!;
+        var mobile = MobileNumbers.NormalizeIndian(req.MobileNumber)!;
         if (selection.SaveNewAddress)
         {
             var created = await addresses.CreateAsync(userId, req, cancellationToken);
@@ -355,7 +350,7 @@ internal sealed class CheckoutService(
     {
         for (var attempt = 0; attempt < 8; attempt++)
         {
-            var suffix = Random.Shared.Next(0, 1_000_000).ToString("D6");
+            var suffix = Random.Shared.Next(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
             var number = $"JP-{timeProvider.GetUtcNow():yyyyMMdd}-{suffix}";
             if (!await db.Orders.AnyAsync(o => o.OrderNumber == number, cancellationToken))
             {
@@ -378,7 +373,7 @@ internal sealed class CheckoutService(
         return Error.Validation(errors);
     }
 
-    private CartDto ToCartDto(CheckoutCartEvaluator.EvaluatedCart eval) =>
+    private static CartDto ToCartDto(CheckoutCartEvaluator.EvaluatedCart eval) =>
         new(
             eval.Cart.Id,
             eval.Cart.RowVersion,
