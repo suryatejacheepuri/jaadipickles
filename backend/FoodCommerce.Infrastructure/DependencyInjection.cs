@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using FoodCommerce.Application.Common;
+using FoodCommerce.Application.Catalog;
+using FoodCommerce.Infrastructure.Catalog;
 using FoodCommerce.Infrastructure.Email;
 using FoodCommerce.Infrastructure.Persistence;
 using FoodCommerce.Infrastructure.Security;
@@ -59,7 +61,10 @@ public static class DependencyInjection
         var logEmailLinks = environment.IsDevelopment();
         services.AddSingleton<IEmailSender>(sp =>
             new LoggingEmailSender(sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<LoggingEmailSender>>(), logEmailLinks));
+        services.AddMemoryCache();
         services.AddScoped<DatabaseInitializer>();
+        services.AddScoped<CatalogSeeder>();
+        services.AddScoped<ICatalogQueries, CatalogQueries>();
 
         return services;
     }

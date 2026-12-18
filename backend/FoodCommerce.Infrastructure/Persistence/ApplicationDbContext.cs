@@ -24,6 +24,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Category> Categories => Set<Category>();
 
+    public DbSet<TaxClass> TaxClasses => Set<TaxClass>();
+
     public DbSet<Product> Products => Set<Product>();
 
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();

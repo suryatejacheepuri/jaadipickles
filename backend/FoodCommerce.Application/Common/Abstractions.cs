@@ -24,6 +24,8 @@ public interface IApplicationDbContext
 
     DbSet<Category> Categories { get; }
 
+    DbSet<TaxClass> TaxClasses { get; }
+
     DbSet<Product> Products { get; }
 
     DbSet<ProductVariant> ProductVariants { get; }

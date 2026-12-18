@@ -1,5 +1,6 @@
 using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Identity;
+using FoodCommerce.Infrastructure.Catalog;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,7 @@ namespace FoodCommerce.Infrastructure.Persistence;
 public sealed partial class DatabaseInitializer(
     ApplicationDbContext db,
     Application.Common.IPasswordHasher passwordHasher,
+    CatalogSeeder catalogSeeder,
     IConfiguration configuration,
     TimeProvider timeProvider,
     ILogger<DatabaseInitializer> logger)
@@ -23,6 +25,11 @@ public sealed partial class DatabaseInitializer(
         {
             await db.Database.MigrateAsync(cancellationToken);
             LogMigrated(logger);
+        }
+
+        if (configuration.GetValue("Database:SeedCatalogOnStartup", false))
+        {
+            await catalogSeeder.SeedAsync(cancellationToken);
         }
 
         await BootstrapAdminAsync(cancellationToken);
