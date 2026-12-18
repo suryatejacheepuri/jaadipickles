@@ -385,8 +385,8 @@ internal sealed class CartService(
             .AsQueryable();
 
         var cart = owner.UserId is { } uid
-            ? await query.SingleOrDefaultAsync(c => c.UserId == uid, cancellationToken)
-            : await query.SingleOrDefaultAsync(c => c.GuestId == owner.GuestId, cancellationToken);
+            ? await query.Where(c => c.UserId == uid).OrderByDescending(c => c.UpdatedAtUtc).FirstOrDefaultAsync(cancellationToken)
+            : await query.Where(c => c.GuestId == owner.GuestId).OrderByDescending(c => c.UpdatedAtUtc).FirstOrDefaultAsync(cancellationToken);
 
         if (cart is null)
         {

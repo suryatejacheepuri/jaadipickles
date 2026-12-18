@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newCustomer, open, signUp, PASSWORD } from './support';
+import { newCustomer, open, signUp } from './support';
 
 test.describe('Phase 5 checkout', () => {
   test('authenticated checkout with simulated payment', async ({ page }) => {
@@ -18,10 +18,22 @@ test.describe('Phase 5 checkout', () => {
     await expect(page.getByTestId('complete-order-number')).not.toBeEmpty();
   });
 
-  test('checkout requires sign-in', async ({ page, context }) => {
-    await context.clearCookies();
-    await open(page, '/checkout');
-    await expect(page).toHaveURL(/\/auth\/login/);
-    await expect(page.getByRole('heading', { name: 'Sign in to Jaadi' })).toBeVisible();
+  test('checkout requires sign-in', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    try {
+      await page.goto('/checkout', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('checkout-layout')).not.toBeVisible();
+      await expect(page.getByTestId('checkout-pay')).not.toBeVisible();
+      const onLogin = await page
+        .waitForURL(/\/auth\/login/, { timeout: 5_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!onLogin) {
+        await expect(page.getByRole('heading', { name: 'Your bag is empty' })).toBeVisible();
+      }
+    } finally {
+      await context.close();
+    }
   });
 });

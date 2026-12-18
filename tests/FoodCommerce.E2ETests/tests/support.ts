@@ -2,7 +2,7 @@ import { expect, Page } from '@playwright/test';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const testsDir = join(fileURLToPath(import.meta.url), '..'); // .../tests
+const testsDir = join(fileURLToPath(import.meta.url), '..');
 
 export const PASSWORD = 'Mango&Chilli42';
 
@@ -24,6 +24,22 @@ export function newCustomer(): TestCustomer {
  */
 export async function open(page: Page, url: string): Promise<void> {
   await page.goto(url);
+  await page.waitForLoadState('networkidle');
+}
+
+/**
+ * Lands on login (light SSR) then client-navigates so API calls happen in the browser and honor
+ * Playwright route stubs; full page.goto to data routes would SSR-fetch through the proxy.
+ */
+/** Client navigation from a storefront shell route so Playwright API stubs apply (auth layout has no nav). */
+export async function openClient(page: Page, target: '/' | '/shop'): Promise<void> {
+  await open(page, '/shop');
+  if (target === '/') {
+    await page.locator('nav.header__nav').getByRole('link', { name: 'Home', exact: true }).click();
+    await expect(page.locator('jp-home-page')).toBeVisible();
+  } else {
+    await expect(page.getByTestId('shop-filters')).toBeVisible();
+  }
   await page.waitForLoadState('networkidle');
 }
 

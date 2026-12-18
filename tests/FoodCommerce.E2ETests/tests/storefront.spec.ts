@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './support';
+import { open, openClient } from './support';
 
 async function stubJson(page: Page, urlPart: string, body: unknown, status = 200) {
   await page.route(`**${urlPart}**`, (route) =>
@@ -50,7 +50,7 @@ test.describe('Storefront edge cases', () => {
       brandStory: { eyebrow: 'Our story', heading: 'Test', body: 'Body', imageUrl: null, imageAlt: 'Alt' },
       testimonials: [],
     });
-    await open(page, '/');
+    await openClient(page, '/');
     await expect(page.locator('jp-site-shell')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Test' })).toBeVisible();
   });
@@ -64,11 +64,14 @@ test.describe('Storefront edge cases', () => {
 
   test('invalid client price range shows alert', async ({ page }) => {
     await open(page, '/shop');
-    await expect(page.getByTestId('shop-filters')).toBeVisible();
-    await page.locator('input[formcontrolname="minPrice"]').fill('900');
-    await page.locator('input[formcontrolname="maxPrice"]').fill('100');
+    const min = page.locator('input[formcontrolname="minPrice"]');
+    const max = page.locator('input[formcontrolname="maxPrice"]');
+    await min.fill('900');
+    await max.fill('100');
+    await expect(min).toHaveValue('900');
+    await expect(max).toHaveValue('100');
     await page.getByRole('button', { name: 'Apply filters' }).click();
-    await expect(page.getByRole('alert')).toContainText(/Minimum price cannot be greater/i);
+    await expect(page.getByText(/Minimum price cannot be greater than maximum price/i)).toBeVisible();
   });
 
   test('out of stock filter hides ribbon pakoda', async ({ page }) => {
@@ -104,8 +107,7 @@ test.describe('Storefront edge cases', () => {
   test('homepage server error shows retry', async ({ page }) => {
     await stubJson(page, '/api/v1/storefront/navigation', []);
     await stubJson(page, '/api/v1/storefront/homepage', { title: 'Server error' }, 500);
-    await page.goto('/');
-    await page.reload({ waitUntil: 'networkidle' });
+    await openClient(page, '/');
     await expect(page.getByRole('button', { name: /Try again/i })).toBeVisible();
   });
 });
