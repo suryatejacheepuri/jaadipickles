@@ -40,25 +40,52 @@ const ADMIN_NAV: Record<`/admin${string}`, string> = {
   '/admin/orders': 'Orders',
 };
 
-/** Sign in and client-navigate to an admin route (keeps the in-memory access token). */
+const API_CSRF_HEADER = { 'X-Requested-With': 'JaadiPickles' };
+
+/** Establish an admin session via the API, then load the client-only admin shell in the browser. */
 export async function signInAdmin(
   page: Page,
   email: string,
   password: string,
   returnPath: `/admin${string}` = '/admin',
 ): Promise<void> {
-  await page.goto(`/auth/login?returnUrl=${encodeURIComponent(returnPath)}`, { waitUntil: 'domcontentloaded' });
-  await page.getByLabel('Email address').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL(
+  await page.goto('/auth/login', { waitUntil: 'domcontentloaded' });
+  const origin = new URL(page.url()).origin;
+  const loginRes = await page.request.post(`${origin}/api/v1/auth/login`, {
+    data: { email, password },
+    headers: { ...API_CSRF_HEADER, 'Content-Type': 'application/json' },
+  });
+  if (!loginRes.ok()) {
+    throw new Error(`Admin login API failed (${loginRes.status()}): ${await loginRes.text()}`);
+  }
+  const session = (await loginRes.json()) as { user?: { roles?: string[] } };
+  const roles = session.user?.roles ?? [];
+  if (!roles.some((r) => r === 'Admin' || r === 'CatalogManager' || r === 'OrderManager')) {
+    throw new Error(`Admin login missing admin roles: ${JSON.stringify(roles)}`);
+  }
+
+  const dashboardLoad =
+    returnPath === '/admin'
+      ? page.waitForResponse(
+          (r) => r.url().includes('/api/v1/admin/catalog/dashboard') && r.request().method() === 'GET',
+          { timeout: 60_000 },
+        )
+      : null;
+
+  await page.goto(returnPath, { waitUntil: 'load' });
+  await expect(page).toHaveURL(
     (url) => {
-      const path = new URL(url).pathname;
+      const path = url.pathname;
       return path === returnPath || path.startsWith(`${returnPath}/`);
     },
     { timeout: 30_000 },
   );
   await expect(page.getByRole('navigation', { name: 'Administration' })).toBeVisible({ timeout: 60_000 });
+
+  if (dashboardLoad) {
+    const dashboardResponse = await dashboardLoad;
+    expect(dashboardResponse.ok()).toBeTruthy();
+  }
 }
 
 /** Move between admin screens without a full reload. Caller must already be signed in as admin. */
