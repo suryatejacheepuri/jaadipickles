@@ -64,13 +64,13 @@ export async function signInAdmin(
     throw new Error(`Admin login missing admin roles: ${JSON.stringify(roles)}`);
   }
 
-  const dashboardLoad =
-    returnPath === '/admin'
-      ? page.waitForResponse(
-          (r) => r.url().includes('/api/v1/admin/catalog/dashboard') && r.request().method() === 'GET',
-          { timeout: 60_000 },
-        )
-      : null;
+  const onDashboard = returnPath === '/admin';
+  const dashboardLoad = onDashboard
+    ? page.waitForResponse(
+        (r) => r.url().includes('/admin/catalog/dashboard') && r.request().method() === 'GET',
+        { timeout: 60_000 },
+      )
+    : null;
 
   await page.goto(returnPath, { waitUntil: 'load' });
   await expect(page).toHaveURL(
@@ -82,7 +82,8 @@ export async function signInAdmin(
   );
   await expect(page.getByRole('navigation', { name: 'Administration' })).toBeVisible({ timeout: 60_000 });
 
-  if (dashboardLoad) {
+  if (onDashboard && dashboardLoad) {
+    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible({ timeout: 30_000 });
     const dashboardResponse = await dashboardLoad;
     expect(dashboardResponse.ok()).toBeTruthy();
   }
