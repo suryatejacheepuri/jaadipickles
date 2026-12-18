@@ -18,8 +18,9 @@ test.describe('Phase 3 product detail and admin', () => {
   test('admin dashboard and pricing screens', async ({ page }) => {
     await open(page, '/auth/login');
     await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await expect(page.getByRole('alert')).not.toBeVisible();
-    await open(page, '/admin');
+    await expect(page.getByText(/Welcome back, Jaadi/i)).toBeVisible({ timeout: 15_000 });
+    await page.goto('/admin', { waitUntil: 'networkidle' });
+    await expect(page).toHaveURL(/\/admin/);
     await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 30_000 });
     await open(page, '/admin/products');
     await expect(page.getByTestId('admin-products')).toBeVisible();
