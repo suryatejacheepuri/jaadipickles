@@ -1,6 +1,7 @@
 using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
+using CommerceCart = FoodCommerce.Domain.Commerce.Cart;
 using FoodCommerce.Domain.Common;
 using FoodCommerce.Domain.Identity;
 using FoodCommerce.Domain.Ordering;
@@ -41,7 +42,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
 
-    public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<CommerceCart> Carts => Set<CommerceCart>();
 
     public DbSet<Coupon> Coupons => Set<Coupon>();
 
@@ -60,6 +61,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    public DbSet<RateLimitCounter> RateLimitCounters => Set<RateLimitCounter>();
 
     public void ResetTracking() => ChangeTracker.Clear();
 

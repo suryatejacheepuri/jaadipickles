@@ -124,6 +124,8 @@ app.UseWhen(
 
 app.UseCors();
 app.UseResponseCaching();
+app.UseMiddleware<SqlRateLimitScopeMiddleware>();
+app.UseMiddleware<LoginEmailRateLimitMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

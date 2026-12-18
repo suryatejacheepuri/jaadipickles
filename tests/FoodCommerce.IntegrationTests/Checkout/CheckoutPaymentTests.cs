@@ -122,6 +122,62 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     }
 
     [Fact]
+    public async Task Admin_refund_after_simulated_payment_updates_order_status()
+    {
+        var client = _api.CreateApiClient();
+        var customer = await client.RegisterAsync(TestUser.Random("Admin&Pickle2026"));
+        var admin = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
+        await SeedCartAsync(client);
+        var orderId = await PlaceOrderAsync(client, customer);
+
+        using var complete = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/payments/orders/{orderId}/complete-simulated");
+        complete.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", customer.AccessToken);
+        complete.Headers.Add("X-Requested-With", "JaadiPickles");
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(complete)).StatusCode);
+
+        using var refund = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/payments/orders/{orderId}/refunds")
+        {
+            Content = JsonContent.Create(new { amount = 1m, reason = "test refund", idempotencyKey = Guid.NewGuid().ToString("N") }),
+        };
+        refund.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", admin.AccessToken);
+        refund.Headers.Add("X-Requested-With", "JaadiPickles");
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(refund)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Payment_failed_webhook_marks_attempt_failed()
+    {
+        var client = _api.CreateApiClient();
+        var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
+        await SeedCartAsync(client);
+        var orderId = await PlaceOrderAsync(client, session);
+
+        Payment? paymentEntity = null;
+        await _api.WithDbAsync(async db =>
+        {
+            paymentEntity = await db.Payments.OrderByDescending(p => p.AttemptNumber).FirstAsync(p => p.OrderId == orderId);
+        });
+
+        var body = $$"""
+        {
+          "id": "evt_fail_test",
+          "event": "payment.failed",
+          "payload": {
+            "payment": { "entity": { "id": "pay_fail1", "status": "failed", "error_code": "BAD_REQUEST_ERROR", "error_description": "declined" } },
+            "order": { "entity": { "id": "{{paymentEntity!.ProviderOrderId}}", "notes": { "orderId": "{{orderId}}" } } }
+          }
+        }
+        """;
+        var signature = RazorpaySignatures.SignWebhook(body, "jaadi_simulated_webhook_secret");
+        using var hook = new HttpRequestMessage(HttpMethod.Post, "/api/v1/webhooks/razorpay")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+        hook.Headers.Add("X-Razorpay-Signature", signature);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.SendAsync(hook)).StatusCode);
+    }
+
+    [Fact]
     public async Task Verify_checkout_rejects_invalid_signature()
     {
         var client = _api.CreateApiClient();

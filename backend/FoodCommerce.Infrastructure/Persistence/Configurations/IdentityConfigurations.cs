@@ -11,6 +11,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.ToTable("Users", Schemas.Identity, t =>
         {
             t.HasCheckConstraint("CK_Users_AccessFailedCount", "[AccessFailedCount] >= 0");
+            t.HasCheckConstraint("CK_Users_LockoutStreak", "[LockoutStreak] >= 0");
             t.HasCheckConstraint("CK_Users_MobileNumber_E164", "[MobileNumber] LIKE '+%'");
         });
 

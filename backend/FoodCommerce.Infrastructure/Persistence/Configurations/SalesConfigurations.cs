@@ -1,13 +1,14 @@
 using FoodCommerce.Domain.Commerce;
+using CommerceCart = FoodCommerce.Domain.Commerce.Cart;
 using FoodCommerce.Domain.Ordering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace FoodCommerce.Infrastructure.Persistence.Configurations;
 
-internal sealed class CartConfiguration : IEntityTypeConfiguration<Cart>
+internal sealed class CartConfiguration : IEntityTypeConfiguration<CommerceCart>
 {
-    public void Configure(EntityTypeBuilder<Cart> builder)
+    public void Configure(EntityTypeBuilder<CommerceCart> builder)
     {
         builder.ToTable("Carts", Schemas.Sales, t =>
             t.HasCheckConstraint("CK_Carts_Owner", "[UserId] IS NOT NULL OR [GuestId] IS NOT NULL"));

@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 18 Dec 2026 (IST), end of **Phase 7** (SEO, SSR performance, caching and sitemap).
+Last updated: 18 Dec 2026 (IST), end of **Phase 8** (security hardening and automated testing).
 
 **Nothing has been deployed, and the platform is not production-ready.**
 Phases 1–7 are implemented in code; evidence is in the test suites below and screenshots in the Project store
@@ -95,8 +95,8 @@ backend integration (real SQL Server), **F** is frontend unit and **E** is Playw
 | ID | Issue | Severity | Plan |
 |---|---|---|---|
 | F2 | Typing into a server-rendered auth form before hydration finishes can be lost, so submit says "required". | Low (usability) | Investigate with Angular event replay for input events, or disable inputs until hydrated. Tests currently wait for `networkidle`. |
-| F3 | Account lockout can be triggered by anyone who knows the email. | Medium | Progressive delay or CAPTCHA, and alerting (Phase 8). |
-| F4 | Rate limits are per instance. | Medium | Gateway or distributed limiter before scaling out (Phase 8). |
+| F3 | Account lockout abuse | Medium | **Mitigated** in Phase 8 (progressive lockout, delays, per-email limit, rolling lockout budget). |
+| F4 | Per-instance rate limits | Medium | **Mitigated** for auth policies via SQL store; gateway limits still required for scale-out. |
 | n/a | Access tokens stay valid for up to 15 minutes after logout or a password reset. | Accepted risk | Short lifetime limits the exposure. |
 | n/a | No tablet E2E project. | Resolved in Phase 2 | Playwright `tablet` project (768×1024). |
 
@@ -265,9 +265,24 @@ See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
 | Cursor pagination (no full-catalogue load) | Implemented | Phase 2 |
 | Measured performance report (no placeholders) | Implemented | PERFORMANCE_REPORT.md |
 
-## Later phases (not implemented)
+## Phase 8 scope
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Progressive lockout, failure delays, lockout budget | Implemented and tested | `AuthService`, `User.LockoutStreak`, I `SecurityHardeningTests` |
+| SQL distributed auth rate limits + per-email login limit | Implemented and tested | `RateLimitCounters`, `LoginEmailRateLimitMiddleware`, I |
+| Admin http(s) URL validation | Implemented and tested | `SafeHttpUrlRules`, U, I |
+| SSR CSP and security headers | Implemented and tested | `server.ts`, E `phase8.spec.ts` |
+| Payment failed webhook + admin refund | Implemented and tested | I `CheckoutPaymentTests` |
+| CI vulnerability scanning | Implemented | `.github/workflows/ci.yml` |
+| .NET 10 SDK namespace/build fixes | Implemented | `CommerceCart` aliases, `Directory.Build.props` |
+| Playwright mobile / tablet / desktop | Implemented | Existing projects + `phase8.spec.ts` |
+| Binary secure uploads | Designed, not implemented | URL-only media |
+| Independent penetration test | Designed, not implemented | Phase 9 |
+| Production deployment with secrets | **Requires deployment configuration** | [DEPLOYMENT_GUIDE.md](deployment/DEPLOYMENT_GUIDE.md) |
+
+## Later phases
 
 | Phase | Scope | Status |
 |---|---|---|
-| 8 | Security hardening, automated testing, production hardening | Partly done: security review and test suites for Phases 1–7 |
 | 9 | Final independent quality review and remediation | Not started |

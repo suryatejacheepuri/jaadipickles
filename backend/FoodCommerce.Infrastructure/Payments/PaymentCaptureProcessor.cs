@@ -1,6 +1,6 @@
 using System.Text.Json;
 using FoodCommerce.Application.Checkout;
-using FoodCommerce.Infrastructure.Checkout;
+using InfraCheckoutService = FoodCommerce.Infrastructure.Checkout.CheckoutService;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Payments;
 using FoodCommerce.Domain.Catalog;
@@ -35,7 +35,7 @@ internal sealed class PaymentCaptureProcessor(
         if (order.PaymentStatus == PaymentStatus.Paid)
         {
             var existingPayment = await db.Payments.AsNoTracking().Where(p => p.OrderId == orderId).OrderByDescending(p => p.AttemptNumber).FirstAsync(cancellationToken);
-            return CheckoutService.MapStatus(order, existingPayment);
+            return InfraCheckoutService.MapStatus(order, existingPayment);
         }
 
         if (!string.IsNullOrEmpty(eventId))
@@ -44,7 +44,7 @@ internal sealed class PaymentCaptureProcessor(
             if (duplicate)
             {
                 var payment = await db.Payments.AsNoTracking().Where(p => p.OrderId == orderId).OrderByDescending(p => p.AttemptNumber).FirstAsync(cancellationToken);
-                return CheckoutService.MapStatus(order, payment);
+                return InfraCheckoutService.MapStatus(order, payment);
             }
         }
 
@@ -58,7 +58,7 @@ internal sealed class PaymentCaptureProcessor(
 
         if (attempt.Status == PaymentAttemptStatus.Captured)
         {
-            return CheckoutService.MapStatus(order, attempt);
+            return InfraCheckoutService.MapStatus(order, attempt);
         }
 
         var now = timeProvider.GetUtcNow();
@@ -96,7 +96,7 @@ internal sealed class PaymentCaptureProcessor(
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return CheckoutService.MapStatus(order, attempt);
+        return InfraCheckoutService.MapStatus(order, attempt);
     }
 
     public async Task MarkFailedAsync(
