@@ -32,10 +32,24 @@ type ShopState = 'idle' | 'loading' | 'ready' | 'error';
         </jp-field>
         <div class="shop__filter-row">
           <jp-field label="Min price (₹)">
-            <input jpInput type="number" inputmode="numeric" formControlName="minPrice" min="0" />
+            <input
+              jpInput
+              type="number"
+              inputmode="numeric"
+              formControlName="minPrice"
+              min="0"
+              data-testid="shop-min-price"
+            />
           </jp-field>
           <jp-field label="Max price (₹)">
-            <input jpInput type="number" inputmode="numeric" formControlName="maxPrice" min="0" />
+            <input
+              jpInput
+              type="number"
+              inputmode="numeric"
+              formControlName="maxPrice"
+              min="0"
+              data-testid="shop-max-price"
+            />
           </jp-field>
         </div>
         <jp-field label="Sort">
