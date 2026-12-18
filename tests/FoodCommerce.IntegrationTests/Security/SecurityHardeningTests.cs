@@ -12,7 +12,7 @@ public sealed class SecurityHardeningTests(SqlServerFixture database)
     private readonly ApiFactory _api = database.GetApi("security", new Dictionary<string, string?>
     {
         ["Database:SeedCatalogOnStartup"] = "true",
-        ["BootstrapAdmin:Email"] = "sec.admin@test",
+        ["BootstrapAdmin:Email"] = "sec.admin@example.com",
         ["BootstrapAdmin:Password"] = "Admin&Pickle2026",
         ["BootstrapAdmin:MobileNumber"] = "+919555555555",
         ["Razorpay:Mode"] = "Simulated",
@@ -64,7 +64,9 @@ public sealed class SecurityHardeningTests(SqlServerFixture database)
     public async Task Admin_banner_rejects_javascript_image_url()
     {
         var client = _api.CreateApiClient();
-        var admin = await client.LoginAsync("sec.admin@test", "Admin&Pickle2026");
+        var admin = await client.LoginAsync("sec.admin@example.com", "Admin&Pickle2026");
+        Assert.True(admin.Response.IsSuccessStatusCode);
+        Assert.NotNull(admin.AccessToken);
         using var create = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/catalog/banners")
         {
             Content = JsonContent.Create(new
@@ -84,10 +86,8 @@ public sealed class SecurityHardeningTests(SqlServerFixture database)
                 isActive = true,
             }),
         };
-        Assert.NotNull(admin.AccessToken);
         create.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", admin.AccessToken);
         create.Headers.Add("X-Requested-With", "JaadiPickles");
-        Assert.Equal(HttpStatusCode.OK, admin.Response.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(create)).StatusCode);
     }
 }
