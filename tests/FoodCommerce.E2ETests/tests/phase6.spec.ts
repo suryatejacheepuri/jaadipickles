@@ -72,7 +72,9 @@ test.describe('Phase 6 orders', () => {
     await waitForAdminOrders(page);
     await page.getByTestId('admin-orders-search').fill(orderNumber.trim());
     await page.getByRole('button', { name: 'Apply' }).click();
-    await page.getByRole('link', { name: orderNumber.trim() }).click();
+    const orderLink = page.getByRole('link', { name: orderNumber.trim() });
+    await expect(orderLink).toBeVisible({ timeout: 30_000 });
+    await orderLink.click();
     await expect(page.getByTestId('admin-order-detail')).toBeVisible();
     await advanceAdminFulfilmentToShipped(page, 'JP-TRACK-99');
 
