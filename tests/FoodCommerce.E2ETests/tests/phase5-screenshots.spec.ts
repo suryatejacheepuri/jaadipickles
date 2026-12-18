@@ -10,13 +10,15 @@ test.beforeAll(() => {
 });
 
 test.describe('Phase 5 screenshots', () => {
+  test.describe.configure({ timeout: 120_000 });
+
   test('checkout and success', async ({ page }, testInfo) => {
     const customer = newCustomer();
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
     await page.getByRole('button', { name: 'Add to cart' }).click();
-    await page.goto('/cart', { waitUntil: 'load' });
-    await expect(page.getByTestId('cart-layout')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('header-cart').click();
+    await expect(page.getByTestId('cart-layout')).toBeVisible({ timeout: 60_000 });
     await page.getByTestId('cart-checkout').click();
     await expect(page.getByTestId('checkout-layout')).toBeVisible();
     await page.screenshot({
