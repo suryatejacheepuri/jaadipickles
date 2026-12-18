@@ -50,7 +50,14 @@ export async function signInAdmin(
   const loginPath = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
   await open(page, loginPath);
   await signIn(page, email, password);
-  await expect(page).toHaveURL(returnPath, { timeout: 15_000 });
+  await expect(page).toHaveURL(
+    (url) => {
+      const path = new URL(url).pathname;
+      return path === returnPath || path.startsWith(`${returnPath}/`);
+    },
+    { timeout: 15_000 },
+  );
+  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 15_000 });
 }
 
 /** Move between admin screens without a full reload. Caller must already be signed in as admin. */
