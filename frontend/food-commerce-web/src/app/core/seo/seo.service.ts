@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { absoluteUrl, SITE_BASE_URL } from './site-url';
+import { joinSiteUrl, SITE_BASE_URL } from './site-url';
 
 export interface PageMeta {
   readonly title: string;
@@ -41,7 +41,7 @@ export class SeoService {
 
     const canonicalPath = page.canonicalPath ?? this.guessPathFromLocation();
     if (canonicalPath) {
-      const canonical = absoluteUrl(canonicalPath);
+      const canonical = joinSiteUrl(this.siteBase, canonicalPath);
       this.setLinkTag('canonical', canonical);
       this.meta.updateTag({ property: 'og:url', content: canonical });
     }
@@ -52,7 +52,7 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:type', content: page.ogType ?? 'website' });
     this.meta.updateTag({ property: 'og:locale', content: 'en_IN' });
 
-    const ogImage = page.ogImage ? this.toAbsoluteMediaUrl(page.ogImage) : absoluteUrl(DEFAULT_OG_IMAGE);
+    const ogImage = page.ogImage ? this.toAbsoluteMediaUrl(page.ogImage) : joinSiteUrl(this.siteBase, DEFAULT_OG_IMAGE);
     this.meta.updateTag({ property: 'og:image', content: ogImage });
     if (page.ogImageAlt) {
       this.meta.updateTag({ property: 'og:image:alt', content: page.ogImageAlt });
@@ -90,7 +90,7 @@ export class SeoService {
       '@type': 'Organization',
       name: SITE_NAME,
       url: this.siteBase,
-      logo: absoluteUrl('/favicon.ico'),
+      logo: joinSiteUrl(this.siteBase, '/favicon.ico'),
       sameAs: [],
     });
   }
@@ -103,7 +103,7 @@ export class SeoService {
         '@type': 'ListItem',
         position: index + 1,
         name: item.name,
-        item: absoluteUrl(item.path),
+        item: joinSiteUrl(this.siteBase, item.path),
       })),
     });
   }
@@ -130,6 +130,6 @@ export class SeoService {
     if (url.startsWith('http://') || url.startsWith('https://')) {
       return url;
     }
-    return absoluteUrl(url.startsWith('/') ? url : `/${url}`);
+    return joinSiteUrl(this.siteBase, url.startsWith('/') ? url : `/${url}`);
   }
 }

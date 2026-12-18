@@ -6,6 +6,7 @@ import { ProductDetail, ProductVariantDetail } from '../../core/catalog/catalog.
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { CartService } from '../../core/cart/cart.service';
 import { CommerceRealtimeService } from '../../core/realtime/commerce-realtime.service';
+import { SITE_BASE_URL } from '../../core/seo/site-url';
 import { SeoService } from '../../core/seo/seo.service';
 import { productStructuredData } from '../../core/seo/structured-data';
 import { Button } from '../../shared/ui/button';
@@ -121,6 +122,7 @@ export class ProductPage implements OnInit {
   private readonly cart = inject(CartService);
   private readonly realtime = inject(CommerceRealtimeService);
   private readonly seo = inject(SeoService);
+  private readonly siteBase = inject(SITE_BASE_URL);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly state = signal<State>('loading');
@@ -192,7 +194,7 @@ export class ProductPage implements OnInit {
           if (variant) {
             this.seo.setJsonLd(
               'product',
-              productStructuredData({
+              productStructuredData(this.siteBase, {
                 name: detail.name,
                 description,
                 slug: detail.slug,

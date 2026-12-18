@@ -1,6 +1,8 @@
-import { absoluteUrl } from './site-url';
+import { joinSiteUrl } from './site-url';
 
-export function productStructuredData(input: {
+export function productStructuredData(
+  siteBase: string,
+  input: {
   readonly name: string;
   readonly description: string;
   readonly slug: string;
@@ -16,7 +18,7 @@ export function productStructuredData(input: {
     priceCurrency: input.currency,
     price: input.price.toFixed(2),
     availability: input.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-    url: absoluteUrl(`/products/${input.slug}`),
+    url: joinSiteUrl(siteBase, `/products/${input.slug}`),
   };
 
   return {

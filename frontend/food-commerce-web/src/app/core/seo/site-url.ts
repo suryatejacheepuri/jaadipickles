@@ -1,5 +1,4 @@
-import { inject, InjectionToken } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
+import { InjectionToken } from '@angular/core';
 
 /**
  * Canonical public origin (scheme + host, no trailing slash). Used for canonical links, Open Graph URLs
@@ -18,12 +17,8 @@ export const SITE_BASE_URL = new InjectionToken<string>('SITE_BASE_URL', {
   },
 });
 
-export function siteBaseUrl(): string {
-  return inject(SITE_BASE_URL).replace(/\/$/, '');
-}
-
-export function absoluteUrl(path: string): string {
-  const base = siteBaseUrl();
+export function joinSiteUrl(base: string, path: string): string {
+  const normalizedBase = base.replace(/\/$/, '');
   const normalized = path.startsWith('/') ? path : `/${path}`;
-  return `${base}${normalized}`;
+  return `${normalizedBase}${normalized}`;
 }
