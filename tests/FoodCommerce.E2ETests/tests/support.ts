@@ -59,12 +59,18 @@ export async function signIn(
   await expect(page.getByLabel('Email address')).toBeVisible();
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
+  const loginResponse = page.waitForResponse(
+    (r) => r.url().includes('/api/v1/auth/login') && r.request().method() === 'POST',
+    { timeout: 30_000 },
+  );
   await page.getByRole('button', { name: 'Sign in' }).click();
+  const response = await loginResponse;
+  if (!response.ok()) {
+    const body = await response.text();
+    throw new Error(`Sign-in API failed (${response.status()}): ${body}`);
+  }
   if (waitUntilSignedIn) {
-    await Promise.race([
-      page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 }),
-      page.getByRole('alert').waitFor({ state: 'visible', timeout: 30_000 }),
-    ]);
+    await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 });
   }
 }
 
