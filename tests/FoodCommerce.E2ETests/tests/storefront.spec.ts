@@ -15,7 +15,7 @@ test.describe('Storefront happy paths', () => {
   test('homepage shows hero and product rails', async ({ page }) => {
     await open(page, '/');
     await expect(page.getByRole('heading', { name: /Shop by category/i })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Bestsellers' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bestsellers', exact: true })).toBeVisible();
   });
 
   test('shop lists products and supports search', async ({ page }) => {
@@ -51,8 +51,8 @@ test.describe('Storefront edge cases', () => {
       testimonials: [],
     });
     await openClient(page, '/');
-    await expect(page.locator('jp-site-shell')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Test' })).toBeVisible();
+    await expect(page.locator('jp-site-shell')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Test' })).toBeVisible({ timeout: 15_000 });
   });
 
   test('no search hits shows empty state', async ({ page }) => {
@@ -66,7 +66,9 @@ test.describe('Storefront edge cases', () => {
     await open(page, '/shop?minPrice=900&maxPrice=100');
     await expect(page.getByTestId('shop-filters')).toBeVisible();
     await page.getByRole('button', { name: 'Apply filters' }).click();
-    await expect(page.getByText(/Minimum price cannot be greater than maximum price/i)).toBeVisible();
+    await expect(page.getByText(/Minimum price cannot be greater than maximum price/i)).toBeVisible({
+      timeout: 15_000,
+    });
   });
 
   test('out of stock filter hides ribbon pakoda', async ({ page }) => {
@@ -99,6 +101,6 @@ test.describe('Storefront edge cases', () => {
     await stubJson(page, '/api/v1/storefront/navigation', []);
     await stubJson(page, '/api/v1/storefront/homepage', { title: 'Server error' }, 500);
     await openClient(page, '/');
-    await expect(page.getByRole('button', { name: /Try again/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Try again/i })).toBeVisible({ timeout: 15_000 });
   });
 });

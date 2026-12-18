@@ -66,7 +66,14 @@ public sealed record CheckoutOrderSummaryDto(
     CartTotalsDto Totals,
     IReadOnlyList<CheckoutOrderLineDto> Lines,
     ShippingAddressDto ShippingAddress,
-    DateTimeOffset PlacedAtUtc);
+    DateTimeOffset PlacedAtUtc,
+    DateOnly? EstimatedDeliveryDate = null,
+    string? Carrier = null,
+    string? TrackingNumber = null,
+    string? TrackingUrl = null,
+    DateTimeOffset? DeliveredAtUtc = null,
+    DateTimeOffset? CancelledAtUtc = null,
+    string? CancellationReason = null);
 
 public sealed record CheckoutOrderLineDto(
     string ProductName,

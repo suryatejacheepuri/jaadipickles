@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newCustomer, open, signUp, PASSWORD } from './support';
+import { newCustomer, open, signUp } from './support';
 
 test.describe('Phase 5 checkout', () => {
   test('authenticated checkout with simulated payment', async ({ page }) => {

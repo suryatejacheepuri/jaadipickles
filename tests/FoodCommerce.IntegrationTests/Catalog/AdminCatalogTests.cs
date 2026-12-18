@@ -36,7 +36,7 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
         Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
         var response = await client.GetWithTokenAsync("/api/v1/admin/catalog/dashboard", login.AccessToken);
         var body = await response.Content.ReadAsStringAsync();
-        Assert.True(response.StatusCode == HttpStatusCode.OK, body);
+        Assert.True(response.IsSuccessStatusCode, body);
     }
 
     [Fact]

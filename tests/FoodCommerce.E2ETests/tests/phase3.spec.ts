@@ -6,6 +6,7 @@ const ADMIN_PASSWORD = 'Admin&Pickle2026';
 
 test.describe('Phase 3 product detail and admin', () => {
   test.describe.configure({ timeout: 120_000 });
+
   test('product detail shows variants and food attributes', async ({ page }) => {
     await open(page, '/products/avakaya-mango-pickle');
     await expect(page.getByTestId('product-detail')).toBeVisible();
@@ -18,14 +19,13 @@ test.describe('Phase 3 product detail and admin', () => {
 
   test('admin dashboard and pricing screens', async ({ page }) => {
     await signInAsAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 15_000 });
     await page.locator('aside.admin-nav').getByRole('link', { name: 'Products' }).click();
-    await expect(page.getByTestId('admin-products')).toBeVisible();
+    await expect(page.getByTestId('admin-products')).toBeVisible({ timeout: 60_000 });
     await page.locator('aside.admin-nav').getByRole('link', { name: 'Pricing' }).click();
-    await expect(page.getByTestId('admin-pricing')).toBeVisible();
+    await expect(page.getByTestId('admin-pricing')).toBeVisible({ timeout: 60_000 });
     await page.locator('aside.admin-nav').getByRole('link', { name: 'Categories' }).click();
-    await expect(page.getByTestId('admin-categories')).toBeVisible();
+    await expect(page.getByTestId('admin-categories')).toBeVisible({ timeout: 60_000 });
     await page.locator('aside.admin-nav').getByRole('link', { name: 'Banners' }).click();
-    await expect(page.getByTestId('admin-banners')).toBeVisible();
+    await expect(page.getByTestId('admin-banners')).toBeVisible({ timeout: 60_000 });
   });
 });

@@ -1,0 +1,63 @@
+using System.Security.Claims;
+using Asp.Versioning;
+using FoodCommerce.Api.Auth;
+using FoodCommerce.Api.Infrastructure;
+using FoodCommerce.Application.Checkout;
+using FoodCommerce.Application.Orders;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FoodCommerce.Api.Controllers;
+
+[ApiController]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/admin/orders")]
+[Authorize(Policy = AuthorizationPolicies.OrderManagement)]
+[RequireCsrfHeader]
+public sealed class AdminOrdersController(IOrderService orders) : ControllerBase
+{
+    [HttpGet]
+    [ProducesResponseType<AdminOrderListPageDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> List([FromQuery] OrderListQuery query, CancellationToken cancellationToken)
+    {
+        var result = await orders.ListForAdminAsync(query, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
+    [HttpGet("{orderId:guid}")]
+    [ProducesResponseType<AdminOrderDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Get(Guid orderId, CancellationToken cancellationToken)
+    {
+        var result = await orders.GetForAdminAsync(orderId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
+    [HttpPut("{orderId:guid}/fulfilment")]
+    [ProducesResponseType<AdminOrderDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateFulfilment(
+        Guid orderId,
+        [FromBody] UpdateOrderFulfilmentRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await orders.UpdateFulfilmentAsync(orderId, request, ActorId(), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
+    [HttpPost("{orderId:guid}/cancel")]
+    [ProducesResponseType<AdminOrderDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Cancel(Guid orderId, [FromBody] CancelOrderRequest request, CancellationToken cancellationToken)
+    {
+        var result = await orders.CancelForAdminAsync(orderId, request, ActorId(), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
+    [HttpPost("{orderId:guid}/refunds")]
+    [ProducesResponseType<RefundDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Refund(Guid orderId, [FromBody] RefundRequest request, CancellationToken cancellationToken)
+    {
+        var result = await orders.RefundForAdminAsync(orderId, request, ActorId(), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
+    private Guid ActorId() => Guid.Parse(User.FindFirstValue("sub")!);
+}

@@ -1,12 +1,9 @@
 import { test, expect } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { open } from './support';
+import { open, screenshotDir } from './support';
 
-const testsDir = path.dirname(fileURLToPath(import.meta.url));
-const OUT_DIR =
-  process.env['PHASE2_SCREENSHOT_DIR'] ?? path.join(testsDir, '..', 'screenshots', 'phase2');
+const OUT_DIR = screenshotDir('PHASE2_SCREENSHOT_DIR', 'phase2');
 
 test.describe('Phase 2 screenshots', () => {
   test.beforeAll(() => {
@@ -21,7 +18,7 @@ test.describe('Phase 2 screenshots', () => {
     test(`capture homepage ${name}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await open(page, '/');
-      await expect(page.getByRole('heading', { name: 'Bestsellers' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Bestsellers', exact: true })).toBeVisible();
       await page.screenshot({ path: path.join(OUT_DIR, `homepage-${name}.png`), fullPage: true });
     });
 

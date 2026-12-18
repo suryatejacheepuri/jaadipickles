@@ -68,7 +68,8 @@ type LoadState = 'loading' | 'ready' | 'error';
       }
 
       <div class="account__actions">
-        @if (canManageCatalog()) {
+        <a jpButton routerLink="/account/orders" data-testid="account-orders-link">My orders</a>
+        @if (canAccessAdmin()) {
           <a jpButton routerLink="/admin" data-testid="account-admin-link">Administration</a>
         }
         <button jpButton variant="secondary" type="button" [loading]="signingOut()" (click)="signOut()">
@@ -130,12 +131,12 @@ export class AccountPage implements OnInit {
   private readonly api = inject(API_BASE_URL);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-
-  protected readonly canManageCatalog = computed(() => {
-    const roles = this.auth.user()?.roles ?? [];
-    return roles.includes('Admin') || roles.includes('CatalogManager');
-  });
   private readonly toasts = inject(ToastService);
+
+  protected readonly canAccessAdmin = computed(() => {
+    const roles = this.profile()?.roles ?? this.auth.user()?.roles ?? [];
+    return roles.includes('Admin') || roles.includes('CatalogManager') || roles.includes('OrderManager');
+  });
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly profile = signal<UserProfile | null>(null);

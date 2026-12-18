@@ -4,4 +4,8 @@
     <RootNamespace>FoodCommerce.Domain</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="FoodCommerce.Infrastructure" />
+  </ItemGroup>
+
 </Project>

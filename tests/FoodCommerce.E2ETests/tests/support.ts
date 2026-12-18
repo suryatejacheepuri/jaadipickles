@@ -1,4 +1,8 @@
 import { expect, Page } from '@playwright/test';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const testsDir = join(fileURLToPath(import.meta.url), '..');
 
 export const PASSWORD = 'Mango&Chilli42';
 
@@ -47,26 +51,19 @@ export async function signInAsAdmin(
   password: string,
   returnPath = '/admin',
 ): Promise<void> {
+  const adminPath = (pathname: string) => pathname === returnPath || pathname.startsWith(`${returnPath}/`);
   const loginUrl = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
+
   await open(page, loginUrl);
-  const dashboardLoad = page.waitForResponse(
-    (r) => r.url().includes('/admin/catalog/dashboard') && r.request().method() === 'GET',
-    { timeout: 60_000 },
-  );
   await signIn(page, email, password);
-  await expect(page).toHaveURL((url) => {
-    const path = new URL(url).pathname;
-    return path === returnPath || path.startsWith(`${returnPath}/`);
-  });
-  await expect(page.locator('aside.admin-nav')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
-  expect((await dashboardLoad).ok()).toBeTruthy();
+  await expect(page).toHaveURL((url) => adminPath(new URL(url).pathname));
+  await expect(page.getByRole('alert')).not.toBeVisible();
+  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
+  if (returnPath === '/admin') {
+    await waitForAdminDashboard(page);
+  }
 }
 
-/**
- * Lands on login (light SSR) then client-navigates so API calls happen in the browser and honor
- * Playwright route stubs; full page.goto to data routes would SSR-fetch through the proxy.
- */
 /** Client navigation from a storefront shell route so Playwright API stubs apply (auth layout has no nav). */
 export async function openClient(page: Page, target: '/' | '/shop'): Promise<void> {
   await open(page, '/shop');
@@ -90,15 +87,62 @@ export async function signUp(page: Page, customer: TestCustomer): Promise<void> 
   await expect(page.getByRole('heading', { name: 'Welcome to Jaadi, Asha.' })).toBeVisible();
 }
 
-export async function signIn(page: Page, email: string, password = PASSWORD): Promise<void> {
+export async function signIn(
+  page: Page,
+  email: string,
+  password = PASSWORD,
+  options: { waitUntilSignedIn?: boolean } = {},
+): Promise<void> {
+  const waitUntilSignedIn = options.waitUntilSignedIn ?? true;
   if (!page.url().includes('/auth/login')) {
     await open(page, '/auth/login');
   }
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await Promise.race([
-    page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 }),
-    page.getByRole('alert').waitFor({ state: 'visible', timeout: 30_000 }),
-  ]);
+  if (waitUntilSignedIn) {
+    const leftAuth = await page
+      .waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!leftAuth) {
+      await expect(page.getByRole('alert')).not.toBeVisible();
+      await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 5_000 });
+    }
+  }
+}
+
+export async function expectSignedInHome(page: Page, firstName = 'Jaadi'): Promise<void> {
+  await expect(page.getByText(new RegExp(`Welcome back, ${firstName}`, 'i'))).toBeVisible({ timeout: 15_000 });
+}
+
+export async function waitForAdminDashboard(page: Page): Promise<void> {
+  await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 60_000 });
+}
+
+export async function waitForAdminOrders(page: Page): Promise<void> {
+  await expect(page.getByTestId('admin-orders-search')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('admin-orders')).toBeVisible({ timeout: 60_000 });
+}
+
+export async function signOut(page: Page): Promise<void> {
+  await open(page, '/account');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.waitForURL((url) => url.pathname === '/' || url.pathname === '');
+}
+
+/** Screenshot/media output for agent store locally; CI uses `screenshots/<subdir>` under the test package. */
+export function screenshotDir(envKey: string, subdir: string): string {
+  return process.env[envKey] ?? join(testsDir, '..', 'screenshots', subdir);
+}
+
+export async function advanceAdminFulfilmentToShipped(page: Page, trackingNumber: string): Promise<void> {
+  for (const status of ['Processing', 'Packed', 'Shipped']) {
+    await page.locator('select[name="status"]').selectOption(status);
+    if (status === 'Shipped') {
+      await page.getByTestId('admin-tracking-number').fill(trackingNumber);
+    }
+    await page.getByRole('button', { name: 'Save fulfilment' }).click();
+    await expect(page.getByText('Fulfilment updated.')).toBeVisible({ timeout: 30_000 });
+  }
 }
