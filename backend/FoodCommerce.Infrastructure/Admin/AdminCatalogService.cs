@@ -28,9 +28,7 @@ internal sealed partial class AdminCatalogService(
         var totalOrders = await db.Orders.CountAsync(cancellationToken);
         var revenue = await db.Orders
             .Where(o => o.PaymentStatus == PaymentStatus.Paid)
-            .Select(o => o.GrandTotal)
-            .DefaultIfEmpty(0)
-            .SumAsync(cancellationToken);
+            .SumAsync(o => o.GrandTotal, cancellationToken);
         var customers = await db.Users.CountAsync(u => u.Roles.Any(r => r.RoleId == Roles.CustomerId), cancellationToken);
         var products = await db.Products.CountAsync(p => p.Status != ProductStatus.Archived, cancellationToken);
         var pending = await db.Orders.CountAsync(o => o.Status == OrderStatus.PendingPayment, cancellationToken);
@@ -50,11 +48,20 @@ internal sealed partial class AdminCatalogService(
                 v.Inventory.LowStockThreshold))
             .ToListAsync(cancellationToken);
 
-        var recent = await db.Orders.AsNoTracking()
+        var recentRows = await db.Orders.AsNoTracking()
             .OrderByDescending(o => o.PlacedAtUtc)
             .Take(8)
-            .Select(o => new AdminRecentOrderDto(o.Id, o.OrderNumber, o.Status.ToString(), o.PaymentStatus.ToString(), o.GrandTotal, o.PlacedAtUtc))
+            .Select(o => new { o.Id, o.OrderNumber, o.Status, o.PaymentStatus, o.GrandTotal, o.PlacedAtUtc })
             .ToListAsync(cancellationToken);
+        var recent = recentRows
+            .Select(o => new AdminRecentOrderDto(
+                o.Id,
+                o.OrderNumber,
+                o.Status.ToString(),
+                o.PaymentStatus.ToString(),
+                o.GrandTotal,
+                o.PlacedAtUtc))
+            .ToList();
 
         var bestsellers = await db.Products.AsNoTracking()
             .Where(p => p.Status == ProductStatus.Published && p.IsBestseller)
