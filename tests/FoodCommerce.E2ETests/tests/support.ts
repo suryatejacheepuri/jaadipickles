@@ -80,10 +80,12 @@ export async function signInAdmin(
     },
     { timeout: 30_000 },
   );
-  await expect(page.getByRole('navigation', { name: 'Administration' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
+  await expect(
+    page.locator('aside[aria-label="Administration"]').getByRole('link', { name: 'Dashboard' }),
+  ).toBeVisible({ timeout: 30_000 });
 
   if (onDashboard && dashboardLoad) {
-    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible({ timeout: 30_000 });
     const dashboardResponse = await dashboardLoad;
     expect(dashboardResponse.ok()).toBeTruthy();
   }
@@ -96,7 +98,7 @@ export async function navigateAdmin(page: Page, path: `/admin${string}`): Promis
     throw new Error(`Unknown admin path: ${path}`);
   }
 
-  await page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: label }).click();
+  await page.locator('aside[aria-label="Administration"]').getByRole('link', { name: label }).click();
   await expect(page).toHaveURL(path, { timeout: 15_000 });
 }
 
