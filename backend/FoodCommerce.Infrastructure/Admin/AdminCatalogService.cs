@@ -28,9 +28,7 @@ internal sealed partial class AdminCatalogService(
         var totalOrders = await db.Orders.CountAsync(cancellationToken);
         var revenue = await db.Orders
             .Where(o => o.PaymentStatus == PaymentStatus.Paid)
-            .Select(o => o.GrandTotal)
-            .DefaultIfEmpty(0)
-            .SumAsync(cancellationToken);
+            .SumAsync(o => o.GrandTotal, cancellationToken);
         var customers = await db.Users.CountAsync(u => u.Roles.Any(r => r.RoleId == Roles.CustomerId), cancellationToken);
         var products = await db.Products.CountAsync(p => p.Status != ProductStatus.Archived, cancellationToken);
         var pending = await db.Orders.CountAsync(o => o.Status == OrderStatus.PendingPayment, cancellationToken);
