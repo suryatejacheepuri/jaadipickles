@@ -26,7 +26,8 @@ test.describe('Phase 3 screenshots', () => {
 
     await open(page, '/auth/login');
     await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await open(page, '/admin');
+    await expect(page.getByText(/Welcome back, Jaadi/i)).toBeVisible({ timeout: 15_000 });
+    await page.goto('/admin', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: shot('admin-dashboard') });
   });

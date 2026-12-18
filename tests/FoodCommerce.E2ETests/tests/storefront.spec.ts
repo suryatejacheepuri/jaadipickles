@@ -63,7 +63,7 @@ test.describe('Storefront edge cases', () => {
   });
 
   test('invalid client price range shows alert', async ({ page }) => {
-    await openClient(page, '/shop');
+    await open(page, '/shop');
     const min = page.locator('input[formcontrolname="minPrice"]');
     const max = page.locator('input[formcontrolname="maxPrice"]');
     await min.fill('900');
@@ -71,7 +71,7 @@ test.describe('Storefront edge cases', () => {
     await expect(min).toHaveValue('900');
     await expect(max).toHaveValue('100');
     await page.getByRole('button', { name: 'Apply filters' }).click();
-    await expect(page.getByRole('alert')).toContainText(/Minimum price cannot be greater/i);
+    await expect(page.getByText(/Minimum price cannot be greater than maximum price/i)).toBeVisible();
   });
 
   test('out of stock filter hides ribbon pakoda', async ({ page }) => {

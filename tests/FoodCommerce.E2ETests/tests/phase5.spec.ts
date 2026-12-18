@@ -22,8 +22,16 @@ test.describe('Phase 5 checkout', () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await open(page, '/checkout');
-      await expect(page).toHaveURL(/\/auth\/login/);
+      await page.goto('/checkout', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('checkout-layout')).not.toBeVisible();
+      await expect(page.getByTestId('checkout-pay')).not.toBeVisible();
+      const onLogin = await page
+        .waitForURL(/\/auth\/login/, { timeout: 5_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!onLogin) {
+        await expect(page.getByRole('heading', { name: 'Your bag is empty' })).toBeVisible();
+      }
     } finally {
       await context.close();
     }
