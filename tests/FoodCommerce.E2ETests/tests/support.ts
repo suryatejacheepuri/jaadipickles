@@ -1,4 +1,8 @@
 import { expect, Page } from '@playwright/test';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const testsDir = join(fileURLToPath(import.meta.url), '..'); // .../tests
 
 export const PASSWORD = 'Mango&Chilli42';
 
@@ -34,8 +38,55 @@ export async function signUp(page: Page, customer: TestCustomer): Promise<void> 
   await expect(page.getByRole('heading', { name: 'Welcome to Jaadi, Asha.' })).toBeVisible();
 }
 
-export async function signIn(page: Page, email: string, password = PASSWORD): Promise<void> {
+export async function signIn(
+  page: Page,
+  email: string,
+  password = PASSWORD,
+  options: { waitUntilSignedIn?: boolean } = {},
+): Promise<void> {
+  const waitUntilSignedIn = options.waitUntilSignedIn ?? true;
+  await page.context().clearCookies();
+  await page.goto('about:blank');
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await open(page, '/auth/login');
+  await expect(page.getByLabel('Email address')).toBeVisible();
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  if (waitUntilSignedIn) {
+    await Promise.race([
+      page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 }),
+      page.getByRole('alert').waitFor({ state: 'visible', timeout: 30_000 }),
+    ]);
+  }
+}
+
+export async function signOut(page: Page): Promise<void> {
+  await open(page, '/account');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.waitForURL((url) => url.pathname === '/' || url.pathname === '');
+}
+
+/** Screenshot/media output; CI sets `SCREENSHOT_DIR` (per-phase subdirs under it). */
+export function screenshotDir(envKey: string, subdir: string): string {
+  const override = process.env[envKey];
+  if (override) {
+    return override;
+  }
+  const base = process.env['SCREENSHOT_DIR'] ?? join(testsDir, '..', 'screenshots');
+  return join(base, subdir);
+}
+
+export async function advanceAdminFulfilmentToShipped(page: Page, trackingNumber: string): Promise<void> {
+  for (const status of ['Processing', 'Packed', 'Shipped']) {
+    await page.locator('select[name="status"]').selectOption(status);
+    if (status === 'Shipped') {
+      await page.getByTestId('admin-tracking-number').fill(trackingNumber);
+    }
+    await page.getByRole('button', { name: 'Save fulfilment' }).click();
+    await expect(page.getByText('Fulfilment updated.')).toBeVisible({ timeout: 15_000 });
+  }
 }

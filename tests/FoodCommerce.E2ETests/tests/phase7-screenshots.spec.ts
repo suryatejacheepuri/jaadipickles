@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { open } from './support';
+import { open, screenshotDir } from './support';
 
-const MEDIA_DIR =
-  process.env['PHASE7_MEDIA_DIR'] ??
-  '/cursor/stores/bc-8a01f8e1-de6d-4dec-8da4-f66619edb924/media/phase7';
+const MEDIA_DIR = screenshotDir('PHASE7_MEDIA_DIR', 'phase7');
 
 test.beforeAll(() => {
   fs.mkdirSync(MEDIA_DIR, { recursive: true });
