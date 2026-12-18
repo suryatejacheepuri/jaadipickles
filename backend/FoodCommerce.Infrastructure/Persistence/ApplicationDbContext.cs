@@ -42,6 +42,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Cart> Carts => Set<Cart>();
 
+    public DbSet<Coupon> Coupons => Set<Coupon>();
+
     public DbSet<Address> Addresses => Set<Address>();
 
     public DbSet<Order> Orders => Set<Order>();
@@ -55,6 +57,10 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     public void ResetTracking() => ChangeTracker.Clear();
+
+    public DbSet<TEntity> Set<TEntity>() where TEntity : class => base.Set<TEntity>();
+
+    public EntityEntry<TEntity> Entry<TEntity>(TEntity entity) where TEntity : class => base.Entry(entity);
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

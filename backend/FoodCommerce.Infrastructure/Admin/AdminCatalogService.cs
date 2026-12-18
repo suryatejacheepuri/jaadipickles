@@ -10,8 +10,6 @@ using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Platform;
 using FoodCommerce.Infrastructure.Catalog;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-
 namespace FoodCommerce.Infrastructure.Admin;
 
 internal sealed partial class AdminCatalogService(
@@ -22,8 +20,7 @@ internal sealed partial class AdminCatalogService(
     IValidator<UpsertAdminProductRequest> productValidator,
     IValidator<UpdateVariantPriceRequest> priceValidator,
     IValidator<UpsertAdminBannerRequest> bannerValidator,
-    TimeProvider timeProvider,
-    ILogger<AdminCatalogService> logger) : IAdminCatalogService
+    TimeProvider timeProvider) : IAdminCatalogService
 {
     public async Task<AdminDashboardDto> GetDashboardAsync(CancellationToken cancellationToken)
     {

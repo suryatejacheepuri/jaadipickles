@@ -1,4 +1,5 @@
 using FluentValidation;
+using FoodCommerce.Application.Auth;
 using FoodCommerce.Application.Cart;
 using FoodCommerce.Application.Checkout;
 using FoodCommerce.Application.Commerce;
@@ -313,7 +314,7 @@ internal sealed class CheckoutService(
         }
 
         var req = selection.NewAddress!;
-        var mobile = Auth.MobileNumbers.NormalizeIndian(req.MobileNumber)!;
+        var mobile = MobileNumbers.NormalizeIndian(req.MobileNumber)!;
         if (selection.SaveNewAddress)
         {
             var created = await addresses.CreateAsync(userId, req, cancellationToken);

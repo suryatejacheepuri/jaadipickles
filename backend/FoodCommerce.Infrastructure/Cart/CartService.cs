@@ -396,6 +396,7 @@ internal sealed class CartService(
             return new CartDto(
                 Guid.Empty,
                 [],
+                [],
                 new CartTotalsDto(0, 0, 0, 0, 0, "INR", null, false),
                 [],
                 0);

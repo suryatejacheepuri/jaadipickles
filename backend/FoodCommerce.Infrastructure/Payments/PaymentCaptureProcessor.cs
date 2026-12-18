@@ -5,6 +5,7 @@ using FoodCommerce.Application.Payments;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Payments;
+using FoodCommerce.Infrastructure.Checkout;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoodCommerce.Infrastructure.Payments;
