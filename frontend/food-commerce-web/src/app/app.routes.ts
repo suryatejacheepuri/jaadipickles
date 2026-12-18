@@ -33,6 +33,18 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'admin',
+    canActivate: [roleGuard('Admin', 'CatalogManager')],
+    loadComponent: () => import('./features/admin/admin-layout').then((m) => m.AdminLayout),
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./features/admin/admin-dashboard.page').then((m) => m.AdminDashboardPage) },
+      { path: 'categories', loadComponent: () => import('./features/admin/admin-categories.page').then((m) => m.AdminCategoriesPage) },
+      { path: 'products', loadComponent: () => import('./features/admin/admin-products.page').then((m) => m.AdminProductsPage) },
+      { path: 'pricing', loadComponent: () => import('./features/admin/admin-pricing.page').then((m) => m.AdminPricingPage) },
+      { path: 'banners', loadComponent: () => import('./features/admin/admin-banners.page').then((m) => m.AdminBannersPage) },
+    ],
+  },
+  {
     path: '',
     component: SiteShell,
     children: [
@@ -74,18 +86,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/design-system/design-system.page').then((m) => m.DesignSystemPage),
       },
       { path: '**', loadComponent: () => import('./features/not-found/not-found.page').then((m) => m.NotFoundPage) },
-    ],
-  },
-  {
-    path: 'admin',
-    canActivate: [roleGuard('Admin', 'CatalogManager')],
-    loadComponent: () => import('./features/admin/admin-layout').then((m) => m.AdminLayout),
-    children: [
-      { path: '', pathMatch: 'full', loadComponent: () => import('./features/admin/admin-dashboard.page').then((m) => m.AdminDashboardPage) },
-      { path: 'categories', loadComponent: () => import('./features/admin/admin-categories.page').then((m) => m.AdminCategoriesPage) },
-      { path: 'products', loadComponent: () => import('./features/admin/admin-products.page').then((m) => m.AdminProductsPage) },
-      { path: 'pricing', loadComponent: () => import('./features/admin/admin-pricing.page').then((m) => m.AdminPricingPage) },
-      { path: 'banners', loadComponent: () => import('./features/admin/admin-banners.page').then((m) => m.AdminBannersPage) },
     ],
   },
 ];
