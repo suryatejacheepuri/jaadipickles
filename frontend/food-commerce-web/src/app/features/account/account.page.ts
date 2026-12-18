@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { API_BASE_URL } from '../../core/api/api';
 import { UserProfile } from '../../core/auth/auth.models';
@@ -69,6 +69,9 @@ type LoadState = 'loading' | 'ready' | 'error';
 
       <div class="account__actions">
         <a jpButton routerLink="/account/orders" data-testid="account-orders-link">My orders</a>
+        @if (canAccessAdmin()) {
+          <a jpButton routerLink="/admin" data-testid="account-admin-link">Administration</a>
+        }
         <button jpButton variant="secondary" type="button" [loading]="signingOut()" (click)="signOut()">
           <jp-icon name="log-out" [size]="18" /> Sign out
         </button>
@@ -129,6 +132,11 @@ export class AccountPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
+
+  protected readonly canAccessAdmin = computed(() => {
+    const roles = this.auth.user()?.roles ?? [];
+    return roles.includes('Admin') || roles.includes('CatalogManager') || roles.includes('OrderManager');
+  });
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly profile = signal<UserProfile | null>(null);
