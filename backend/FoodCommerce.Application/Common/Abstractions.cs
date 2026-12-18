@@ -40,11 +40,7 @@ public interface IApplicationDbContext
 
     DbSet<ProductImage> ProductImages { get; }
 
-<<<<<<< HEAD
-    DbSet<CommerceCart> Carts { get; }
-=======
     DbSet<global::FoodCommerce.Domain.Commerce.Cart> Carts { get; }
->>>>>>> origin/cursor/phase5-checkout-razorpay
 
     DbSet<Address> Addresses { get; }
 
