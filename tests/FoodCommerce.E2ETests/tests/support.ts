@@ -31,16 +31,39 @@ export async function open(page: Page, url: string): Promise<void> {
   }
 }
 
-/** Admin routes are client-rendered; avoid strict networkidle after navigation. */
-export async function openAdmin(page: Page, path: `/admin${string}`): Promise<void> {
-  await page.goto(path, { waitUntil: 'load' });
+const ADMIN_NAV: Record<`/admin${string}`, string> = {
+  '/admin': 'Dashboard',
+  '/admin/categories': 'Categories',
+  '/admin/products': 'Products',
+  '/admin/pricing': 'Pricing',
+  '/admin/banners': 'Banners',
+  '/admin/orders': 'Orders',
+};
+
+/** Sign in and client-navigate to an admin route (keeps the in-memory access token). */
+export async function signInAdmin(
+  page: Page,
+  email: string,
+  password: string,
+  returnPath: `/admin${string}` = '/admin',
+): Promise<void> {
+  const loginPath = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
+  await open(page, loginPath);
+  await signIn(page, email, password);
+  await expect(page).toHaveURL(returnPath, { timeout: 15_000 });
+}
+
+/** Move between admin screens without a full reload. Caller must already be signed in as admin. */
+export async function navigateAdmin(page: Page, path: `/admin${string}`): Promise<void> {
+  const label = ADMIN_NAV[path];
+  if (!label) {
+    throw new Error(`Unknown admin path: ${path}`);
+  }
+
+  await page.locator('aside[aria-label="Administration"]').getByRole('link', { name: label }).click();
   await expect(page).toHaveURL(path, { timeout: 15_000 });
 }
 
-/**
- * Lands on login (light SSR) then client-navigates so API calls happen in the browser and honor
- * Playwright route stubs; full page.goto to data routes would SSR-fetch through the proxy.
- */
 /** Client navigation from a storefront shell route so Playwright API stubs apply (auth layout has no nav). */
 export async function openClient(page: Page, target: '/' | '/shop'): Promise<void> {
   await open(page, '/shop');
@@ -84,7 +107,7 @@ export async function signIn(
   const loginUrl = page.url().includes('/auth/login') ? page.url() : null;
   await page.context().clearCookies();
   if (loginUrl) {
-    await page.goto(loginUrl, { waitUntil: 'networkidle' });
+    await page.goto(loginUrl, { waitUntil: 'load' });
   } else {
     await open(page, '/auth/login');
   }

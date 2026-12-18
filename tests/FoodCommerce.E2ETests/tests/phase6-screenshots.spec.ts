@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { newCustomer, open, openAdmin, signOut, signUp, signIn, PASSWORD, screenshotDir } from './support';
+import { newCustomer, open, signOut, signUp, signInAdmin, PASSWORD, screenshotDir } from './support';
 
 const MEDIA_DIR = screenshotDir('PHASE6_MEDIA_DIR', 'phase6');
 
@@ -45,10 +45,7 @@ test.describe('Phase 6 screenshots', () => {
     });
 
     await signOut(page);
-    await open(page, '/auth/login');
-    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await expect(page.getByText(/Welcome back, Jaadi/i)).toBeVisible({ timeout: 15_000 });
-    await openAdmin(page, '/admin/orders');
+    await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
     await expect(page.getByTestId('admin-orders')).toBeVisible({ timeout: 30_000 });
     await page.screenshot({
       path: path.join(MEDIA_DIR, `admin-orders-${testInfo.project.name}.png`),

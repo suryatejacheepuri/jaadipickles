@@ -3,10 +3,10 @@ import {
   advanceAdminFulfilmentToShipped,
   newCustomer,
   open,
-  openAdmin,
   signOut,
   signUp,
   signIn,
+  signInAdmin,
   PASSWORD,
 } from './support';
 
@@ -66,10 +66,7 @@ test.describe('Phase 6 orders', () => {
     const orderNumber = await page.getByTestId('complete-order-number').innerText();
 
     await signOut(page);
-    await open(page, '/auth/login');
-    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await expect(page.getByText(/Welcome back, Jaadi/i)).toBeVisible({ timeout: 15_000 });
-    await openAdmin(page, '/admin/orders');
+    await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
     await expect(page.getByTestId('admin-orders')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('admin-orders-search').fill(orderNumber.trim());
     await page.getByRole('button', { name: 'Apply' }).click();
