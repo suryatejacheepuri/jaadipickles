@@ -48,15 +48,11 @@ export async function signInAdmin(
   returnPath: `/admin${string}` = '/admin',
 ): Promise<void> {
   const onAdminPath = (pathname: string) => pathname === returnPath || pathname.startsWith(`${returnPath}/`);
+  const loginUrl = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
 
-  await page.goto(`/auth/login?returnUrl=${encodeURIComponent(returnPath)}`, { waitUntil: 'domcontentloaded' });
-  await page.getByLabel('Email address').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL((url) => !new URL(url).pathname.startsWith('/auth'), { timeout: 30_000 });
-  if (!onAdminPath(new URL(page.url()).pathname)) {
-    await page.goto(returnPath, { waitUntil: 'domcontentloaded' });
-  }
+  await open(page, loginUrl);
+  await signIn(page, email, password);
+  await expect(page).toHaveURL((url) => onAdminPath(new URL(url).pathname), { timeout: 60_000 });
   await expect(page.getByRole('alert')).not.toBeVisible();
   await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
   if (returnPath === '/admin') {
@@ -127,17 +123,9 @@ export async function signIn(
   options: { waitUntilSignedIn?: boolean } = {},
 ): Promise<void> {
   const waitUntilSignedIn = options.waitUntilSignedIn ?? true;
-  const loginUrl = page.url().includes('/auth/login') ? page.url() : null;
-  await page.context().clearCookies();
-  if (loginUrl) {
-    await page.goto(loginUrl, { waitUntil: 'load' });
-  } else {
+  if (!page.url().includes('/auth/login')) {
     await open(page, '/auth/login');
   }
-  await page.evaluate(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
   await expect(page.getByLabel('Email address')).toBeVisible();
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
