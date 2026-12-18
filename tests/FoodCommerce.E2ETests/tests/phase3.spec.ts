@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { expectSignedInHome, open, openAdmin, signIn, waitForAdminDashboard } from './support';
+import { open, signInAsAdmin } from './support';
 
 const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
 
 test.describe('Phase 3 product detail and admin', () => {
+  test.describe.configure({ timeout: 120_000 });
+
   test('product detail shows variants and food attributes', async ({ page }) => {
     await open(page, '/products/avakaya-mango-pickle');
     await expect(page.getByTestId('product-detail')).toBeVisible();
@@ -16,20 +18,16 @@ test.describe('Phase 3 product detail and admin', () => {
   });
 
   test('admin dashboard and pricing screens', async ({ page }) => {
-    test.setTimeout(120_000);
-    await open(page, '/auth/login');
-    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await expectSignedInHome(page);
-    await openAdmin(page, '/admin');
-    await expect(page).toHaveURL(/\/admin/);
-    await waitForAdminDashboard(page);
-    await openAdmin(page, '/admin/products');
+    await signInAsAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 60_000 });
+    await page.getByRole('link', { name: 'Products' }).click();
     await expect(page.getByTestId('admin-products')).toBeVisible();
-    await page.getByRole('link', { name: 'Pricing' }).first().click();
+    await page.getByRole('link', { name: 'Pricing' }).click();
     await expect(page.getByTestId('admin-pricing')).toBeVisible();
-    await openAdmin(page, '/admin/categories');
+    await page.getByRole('link', { name: 'Categories' }).click();
     await expect(page.getByTestId('admin-categories')).toBeVisible();
-    await openAdmin(page, '/admin/banners');
+    await page.getByRole('link', { name: 'Banners' }).click();
     await expect(page.getByTestId('admin-banners')).toBeVisible();
   });
 });

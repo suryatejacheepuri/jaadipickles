@@ -1,13 +1,12 @@
 import { expect, test } from '@playwright/test';
 import {
   advanceAdminFulfilmentToShipped,
-  expectSignedInHome,
   newCustomer,
   open,
-  openAdmin,
   signOut,
   signUp,
   signIn,
+  signInAsAdmin,
   waitForAdminOrders,
   PASSWORD,
 } from './support';
@@ -69,10 +68,7 @@ test.describe('Phase 6 orders', () => {
     const orderNumber = await page.getByTestId('complete-order-number').innerText();
 
     await signOut(page);
-    await open(page, '/auth/login');
-    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await expectSignedInHome(page);
-    await openAdmin(page, '/admin/orders');
+    await signInAsAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
     await waitForAdminOrders(page);
     await page.getByTestId('admin-orders-search').fill(orderNumber.trim());
     await page.getByRole('button', { name: 'Apply' }).click();
