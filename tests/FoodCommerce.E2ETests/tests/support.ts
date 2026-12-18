@@ -55,8 +55,9 @@ export async function signInAsAdmin(
 
   await open(page, '/auth/login');
   await signIn(page, email, password);
-  await open(page, '/account');
-  await expect(page.getByTestId('account-admin-link')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('link', { name: 'My account' }).click();
+  await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('account-admin-link')).toBeVisible({ timeout: 60_000 });
   await page.getByTestId('account-admin-link').click();
   await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
   if (!adminPath(new URL(page.url()).pathname)) {

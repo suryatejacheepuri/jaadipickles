@@ -134,7 +134,7 @@ export class AccountPage implements OnInit {
   private readonly toasts = inject(ToastService);
 
   protected readonly canAccessAdmin = computed(() => {
-    const roles = this.auth.user()?.roles ?? [];
+    const roles = this.profile()?.roles ?? this.auth.user()?.roles ?? [];
     return roles.includes('Admin') || roles.includes('CatalogManager') || roles.includes('OrderManager');
   });
 
