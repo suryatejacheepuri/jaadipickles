@@ -47,20 +47,18 @@ export async function signInAsAdmin(
   password: string,
   returnPath = '/admin',
 ): Promise<void> {
-  await open(page, '/auth/login');
+  const loginUrl = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
+  await open(page, loginUrl);
   const dashboardLoad = page.waitForResponse(
     (r) => r.url().includes('/admin/catalog/dashboard') && r.request().method() === 'GET',
     { timeout: 60_000 },
   );
   await signIn(page, email, password);
-  await open(page, '/account');
-  await expect(page.getByTestId('account-admin-link')).toBeVisible({ timeout: 15_000 });
-  await page.getByTestId('account-admin-link').click();
   await expect(page).toHaveURL((url) => {
     const path = new URL(url).pathname;
     return path === returnPath || path.startsWith(`${returnPath}/`);
   });
-  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('aside.admin-nav')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
   expect((await dashboardLoad).ok()).toBeTruthy();
 }
