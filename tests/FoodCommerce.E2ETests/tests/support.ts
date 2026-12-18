@@ -55,6 +55,7 @@ export async function signInAsAdmin(
 
   await open(page, '/auth/login');
   await signIn(page, email, password);
+  await expect(page.getByRole('link', { name: 'My account' })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('link', { name: 'My account' }).click();
   await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('account-admin-link')).toBeVisible({ timeout: 60_000 });
