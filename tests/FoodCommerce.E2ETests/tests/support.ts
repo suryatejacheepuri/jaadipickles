@@ -51,17 +51,16 @@ export async function signInAsAdmin(
   password: string,
   returnPath = '/admin',
 ): Promise<void> {
+  const adminPath = (pathname: string) => pathname === returnPath || pathname.startsWith(`${returnPath}/`);
+
   await page.goto(`/auth/login?returnUrl=${encodeURIComponent(returnPath)}`, { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL(
-    (url) => {
-      const path = new URL(url).pathname;
-      return path === returnPath || path.startsWith(`${returnPath}/`);
-    },
-    { timeout: 30_000 },
-  );
+  await page.waitForURL((url) => !new URL(url).pathname.startsWith('/auth'), { timeout: 30_000 });
+  if (!adminPath(new URL(page.url()).pathname)) {
+    await page.goto(returnPath, { waitUntil: 'domcontentloaded' });
+  }
   await expect(page.getByRole('alert')).not.toBeVisible();
   await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
   if (returnPath === '/admin') {
