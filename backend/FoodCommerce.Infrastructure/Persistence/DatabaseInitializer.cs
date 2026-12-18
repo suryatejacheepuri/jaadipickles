@@ -46,12 +46,25 @@ public sealed partial class DatabaseInitializer(
         }
 
         var normalized = User.NormalizeEmail(email);
-        if (await db.Users.AnyAsync(u => u.NormalizedEmail == normalized, cancellationToken))
+        var now = timeProvider.GetUtcNow();
+        var existing = await db.Users
+            .Include(u => u.Roles)
+            .SingleOrDefaultAsync(u => u.NormalizedEmail == normalized, cancellationToken);
+
+        if (existing is not null)
         {
+            if (passwordHasher.Verify(existing.PasswordHash, password) == PasswordCheck.Failed)
+            {
+                existing.UpgradePasswordHash(passwordHasher.Hash(password));
+            }
+
+            existing.ConfirmEmail(now);
+            await EnsureBootstrapAdminRolesAsync(existing, now, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            LogAdminEnsured(logger, normalized);
             return;
         }
 
-        var now = timeProvider.GetUtcNow();
         var admin = User.Register(
             section["FullName"] ?? "Store Administrator",
             email,
@@ -62,13 +75,22 @@ public sealed partial class DatabaseInitializer(
         admin.ConfirmEmail(now);
         await db.SaveChangesAsync(cancellationToken);
 
-        foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.CustomerId })
-        {
-            admin.AssignRole(await db.Roles.SingleAsync(r => r.Id == roleId, cancellationToken), now);
-        }
-
+        await EnsureBootstrapAdminRolesAsync(admin, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         LogAdminCreated(logger, normalized);
+    }
+
+    private async Task EnsureBootstrapAdminRolesAsync(User admin, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.CustomerId })
+        {
+            if (admin.Roles.Any(r => r.RoleId == roleId))
+            {
+                continue;
+            }
+
+            admin.AssignRole(await db.Roles.SingleAsync(r => r.Id == roleId, cancellationToken), now);
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Database migrations applied")]
@@ -76,4 +98,7 @@ public sealed partial class DatabaseInitializer(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bootstrap administrator {Email} created")]
     private static partial void LogAdminCreated(ILogger logger, string email);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bootstrap administrator {Email} synchronized")]
+    private static partial void LogAdminEnsured(ILogger logger, string email);
 }

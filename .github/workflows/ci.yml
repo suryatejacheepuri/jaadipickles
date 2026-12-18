@@ -91,6 +91,10 @@ jobs:
       RateLimiting__Register__PermitLimit: '500'
       RateLimiting__Login__PermitLimit: '500'
       RateLimiting__Sensitive__PermitLimit: '500'
+      BootstrapAdmin__Email: admin@jaadi.test
+      BootstrapAdmin__Password: Admin&Pickle2026
+      Database__ApplyMigrationsOnStartup: 'true'
+      Database__SeedCatalogOnStartup: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -119,6 +123,12 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Wait for services
         run: |
+          for i in $(seq 1 90); do
+            curl -fsS http://localhost:5080/health/ready > /dev/null || { sleep 3; continue; }
+            grep -q "Bootstrap administrator" api.log && break
+            sleep 3
+          done
+          grep -q "Bootstrap administrator" api.log
           for url in http://localhost:5080/health/ready http://localhost:4200/auth/login; do
             for i in $(seq 1 60); do curl -fsS "$url" > /dev/null && break; sleep 3; done
             curl -fsS "$url" > /dev/null
