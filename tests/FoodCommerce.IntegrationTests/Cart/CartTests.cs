@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FoodCommerce.Domain.Platform;
+using FoodCommerce.IntegrationTests.Catalog;
 using FoodCommerce.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 

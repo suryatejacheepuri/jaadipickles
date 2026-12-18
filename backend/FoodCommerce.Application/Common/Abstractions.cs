@@ -47,9 +47,13 @@ public interface IApplicationDbContext
 
     DbSet<Address> Addresses { get; }
 
-    DbSet<Order> Orders { get; }
+    DbSet<global::FoodCommerce.Domain.Ordering.Order> Orders { get; }
 
     DbSet<Payment> Payments { get; }
+
+    DbSet<PaymentTransaction> PaymentTransactions { get; }
+
+    DbSet<Refund> Refunds { get; }
 
     DbSet<Banner> Banners { get; }
 

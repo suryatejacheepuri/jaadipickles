@@ -5,6 +5,7 @@ using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Payments;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Payments;
+using FoodCommerce.Infrastructure.Checkout;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -141,7 +142,7 @@ internal sealed class PaymentService(
             return err;
         }
 
-        var existing = await db.Set<Refund>().AsNoTracking().FirstOrDefaultAsync(r => r.IdempotencyKey == request.IdempotencyKey, cancellationToken);
+        var existing = await db.Refunds.AsNoTracking().FirstOrDefaultAsync(r => r.IdempotencyKey == request.IdempotencyKey, cancellationToken);
         if (existing is not null)
         {
             return new RefundDto(existing.Id, existing.Amount, existing.Status.ToString(), existing.ProviderRefundId);
@@ -177,7 +178,6 @@ internal sealed class PaymentService(
 
         var refund = new Refund
         {
-            Id = Guid.NewGuid(),
             PaymentId = payment.Id,
             OrderId = orderId,
             ProviderRefundId = refundResponse.Id,
@@ -193,7 +193,7 @@ internal sealed class PaymentService(
         payment.Status = request.Amount >= order.GrandTotal ? PaymentAttemptStatus.Refunded : PaymentAttemptStatus.PartiallyRefunded;
         order.PaymentStatus = request.Amount >= order.GrandTotal ? PaymentStatus.Refunded : PaymentStatus.PartiallyRefunded;
 
-        db.Set<Refund>().Add(refund);
+        db.Refunds.Add(refund);
         await db.SaveChangesAsync(cancellationToken);
         return new RefundDto(refund.Id, refund.Amount, refund.Status.ToString(), refund.ProviderRefundId);
     }

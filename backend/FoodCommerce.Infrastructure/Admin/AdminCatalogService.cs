@@ -339,7 +339,7 @@ internal sealed partial class AdminCatalogService(
     public async Task<IReadOnlyList<AdminBannerDto>> ListBannersAsync(CancellationToken cancellationToken) =>
         await db.Banners.AsNoTracking()
             .OrderBy(b => b.Placement).ThenBy(b => b.DisplayOrder)
-            .Select(MapBanner)
+            .Select(b => MapBanner(b))
             .ToListAsync(cancellationToken);
 
     public async Task<Result<AdminBannerDto>> CreateBannerAsync(
@@ -361,7 +361,7 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking().Where(b => b.Id == banner.Id).Select(MapBanner).SingleAsync(cancellationToken);
+        return await db.Banners.AsNoTracking().Where(b => b.Id == banner.Id).Select(b => MapBanner(b)).SingleAsync(cancellationToken);
     }
 
     public async Task<Result<AdminBannerDto>> UpdateBannerAsync(
@@ -389,7 +389,7 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking().Where(b => b.Id == id).Select(MapBanner).SingleAsync(cancellationToken);
+        return await db.Banners.AsNoTracking().Where(b => b.Id == id).Select(b => MapBanner(b)).SingleAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<AttributeDefinitionDto>> ListAttributeDefinitionsAsync(CancellationToken cancellationToken) =>
@@ -455,7 +455,7 @@ internal sealed partial class AdminCatalogService(
         return banner;
     }
 
-    private static AdminBannerDto MapBanner(Banner b) => new(
+    private static AdminBannerDto MapBanner(global::FoodCommerce.Domain.Commerce.Banner b) => new(
         b.Id,
         b.Placement,
         b.Title,

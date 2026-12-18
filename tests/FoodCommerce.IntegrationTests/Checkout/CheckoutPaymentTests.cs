@@ -151,7 +151,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    private async Task SeedCartAsync(HttpClient client)
+    private static async Task SeedCartAsync(HttpClient client)
     {
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
@@ -163,7 +163,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
         Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(add)).StatusCode);
     }
 
-    private async Task<Guid> PlaceOrderAsync(HttpClient client, AuthResult session)
+    private static async Task<Guid> PlaceOrderAsync(HttpClient client, AuthResult session)
     {
         var preview = await (await client.GetWithTokenAsync("/api/v1/checkout/preview", session.AccessToken)).ReadJsonAsync();
         var rowVersion = preview.GetProperty("cart").GetProperty("rowVersion").GetString();

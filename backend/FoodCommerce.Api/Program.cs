@@ -2,7 +2,6 @@ using Asp.Versioning;
 using FoodCommerce.Api.Auth;
 using FoodCommerce.Api.Infrastructure;
 using FoodCommerce.Api.Realtime;
-using FoodCommerce.Api.Auth;
 using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Application;
@@ -39,8 +38,9 @@ builder.Services.AddSingleton<GuestCartCookie>();
 builder.Services.AddOptions<CommerceCartOptions>()
     .Bind(builder.Configuration.GetSection(CommerceCartOptions.SectionName))
     .ValidateOnStart();
-builder.Services.AddScoped<ICommerceRealtimeNotifier, SignalRCommerceRealtimeNotifier>();
-builder.Services.AddScoped<ICatalogRealtimeNotifier>(sp => sp.GetRequiredService<ICommerceRealtimeNotifier>());
+builder.Services.AddScoped<SignalRCommerceRealtimeNotifier>();
+builder.Services.AddScoped<ICommerceRealtimeNotifier>(sp => sp.GetRequiredService<SignalRCommerceRealtimeNotifier>());
+builder.Services.AddScoped<ICatalogRealtimeNotifier>(sp => sp.GetRequiredService<SignalRCommerceRealtimeNotifier>());
 
 builder.Services
     // Field validation is owned by the application layer (FluentValidation) so the rules live in one place.
