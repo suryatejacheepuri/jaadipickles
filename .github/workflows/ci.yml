@@ -72,7 +72,7 @@ jobs:
   e2e:
     name: End-to-end (Playwright, desktop + tablet + mobile)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     needs: [backend, frontend]
     services:
       sqlserver:

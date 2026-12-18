@@ -64,6 +64,18 @@ export async function navigateAdmin(page: Page, path: `/admin${string}`): Promis
   await expect(page).toHaveURL(path, { timeout: 15_000 });
 }
 
+/** Sets a reactive-form control value and emits the input events Angular listens for. */
+export async function setReactiveControl(page: Page, controlName: string, value: string): Promise<void> {
+  const input = page.locator(`input[formcontrolname="${controlName}"]`);
+  await input.evaluate((el, v) => {
+    const field = el as HTMLInputElement;
+    field.focus();
+    field.value = v;
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, data: v, inputType: 'insertText' }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+}
+
 /** Client navigation from a storefront shell route so Playwright API stubs apply (auth layout has no nav). */
 export async function openClient(page: Page, target: '/' | '/shop'): Promise<void> {
   await open(page, '/shop');
