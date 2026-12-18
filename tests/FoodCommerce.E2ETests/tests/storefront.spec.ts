@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open, openClient, setReactiveControl } from './support';
+import { open, openClient } from './support';
 
 async function stubJson(page: Page, urlPart: string, body: unknown, status = 200) {
   await page.route(`**${urlPart}**`, (route) =>
@@ -63,9 +63,8 @@ test.describe('Storefront edge cases', () => {
   });
 
   test('invalid client price range shows alert', async ({ page }) => {
-    await open(page, '/shop');
-    await setReactiveControl(page, 'minPrice', '900');
-    await setReactiveControl(page, 'maxPrice', '100');
+    await open(page, '/shop?minPrice=900&maxPrice=100');
+    await expect(page.getByTestId('shop-filters')).toBeVisible();
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page.getByText(/Minimum price cannot be greater than maximum price/i)).toBeVisible({
       timeout: 15_000,

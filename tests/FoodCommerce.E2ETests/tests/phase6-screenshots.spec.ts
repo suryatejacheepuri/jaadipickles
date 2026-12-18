@@ -4,10 +4,9 @@ import * as path from 'node:path';
 import {
   newCustomer,
   open,
-  openAdmin,
   signOut,
   signUp,
-  signIn,
+  signInAsAdmin,
   waitForAdminOrders,
   screenshotDir,
 } from './support';
@@ -55,9 +54,7 @@ test.describe('Phase 6 screenshots', () => {
     });
 
     await signOut(page);
-    await open(page, '/auth/login');
-    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await openAdmin(page, '/admin/orders');
+    await signInAsAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
     await waitForAdminOrders(page);
     await page.screenshot({
       path: path.join(MEDIA_DIR, `admin-orders-${testInfo.project.name}.png`),

@@ -53,7 +53,11 @@ export async function signInAsAdmin(
 ): Promise<void> {
   await open(page, `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`);
   await signIn(page, email, password);
-  await expect(page).toHaveURL(new RegExp(returnPath.replace('/', '\\/')));
+  await expect(page).toHaveURL((url) => {
+    const path = new URL(url).pathname;
+    return path === returnPath || path.startsWith(`${returnPath}/`);
+  });
+  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 15_000 });
 }
 
 /** Client navigation from a storefront shell route so Playwright API stubs apply (auth layout has no nav). */
