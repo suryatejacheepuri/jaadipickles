@@ -18,8 +18,10 @@ test.describe('Phase 5 checkout', () => {
     await expect(page.getByTestId('complete-order-number')).not.toBeEmpty();
   });
 
-  test('checkout requires sign-in', async ({ page }) => {
-    await open(page, '/checkout');
-    await expect(page).toHaveURL(/\/auth\/login/);
+  test('checkout requires sign-in', async ({ page, context }) => {
+    await context.clearCookies();
+    await page.goto('/checkout');
+    await page.waitForURL(/\/auth\/login/, { timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Sign in to Jaadi' })).toBeVisible();
   });
 });

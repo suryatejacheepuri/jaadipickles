@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { newCustomer, open, signUp, signIn, PASSWORD } from './support';
+import { newCustomer, open, signOut, signUp, signIn, PASSWORD, screenshotDir } from './support';
 
-const MEDIA_DIR =
-  process.env['PHASE6_MEDIA_DIR'] ??
-  '/cursor/stores/bc-8a01f8e1-de6d-4dec-8da4-f66619edb924/media/phase6';
+const MEDIA_DIR = screenshotDir('PHASE6_MEDIA_DIR', 'phase6');
 
 const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
@@ -46,6 +44,7 @@ test.describe('Phase 6 screenshots', () => {
       fullPage: true,
     });
 
+    await signOut(page);
     await open(page, '/auth/login');
     await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
     await open(page, '/admin/orders');

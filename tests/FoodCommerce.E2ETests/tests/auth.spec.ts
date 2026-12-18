@@ -56,7 +56,7 @@ test.describe('authentication', () => {
 
   test('wrong credentials show one generic message and clear the password', async ({ page }) => {
     await open(page, '/auth/login');
-    await signIn(page, `nobody.${Date.now()}@example.com`, 'Wrong&Password1');
+    await signIn(page, `nobody.${Date.now()}@example.com`, 'Wrong&Password1', { waitUntilSignedIn: false });
 
     await expect(page.getByRole('alert')).toContainText('incorrect');
     await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');

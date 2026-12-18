@@ -1,4 +1,5 @@
 import { expect, Page } from '@playwright/test';
+import { join } from 'node:path';
 
 export const PASSWORD = 'Mango&Chilli42';
 
@@ -34,8 +35,39 @@ export async function signUp(page: Page, customer: TestCustomer): Promise<void> 
   await expect(page.getByRole('heading', { name: 'Welcome to Jaadi, Asha.' })).toBeVisible();
 }
 
-export async function signIn(page: Page, email: string, password = PASSWORD): Promise<void> {
+export async function signIn(
+  page: Page,
+  email: string,
+  password = PASSWORD,
+  options: { waitUntilSignedIn?: boolean } = {},
+): Promise<void> {
+  const waitUntilSignedIn = options.waitUntilSignedIn ?? true;
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  if (waitUntilSignedIn) {
+    await page.waitForURL((url) => !url.pathname.startsWith('/auth/login'), { timeout: 15_000 });
+  }
+}
+
+export async function signOut(page: Page): Promise<void> {
+  await open(page, '/account');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.waitForURL((url) => url.pathname === '/' || url.pathname === '');
+}
+
+/** Screenshot/media output for agent store locally; CI uses `screenshots/<subdir>` under the test package. */
+export function screenshotDir(envKey: string, subdir: string): string {
+  return process.env[envKey] ?? join(__dirname, '..', 'screenshots', subdir);
+}
+
+export async function advanceAdminFulfilmentToShipped(page: Page, trackingNumber: string): Promise<void> {
+  for (const status of ['Processing', 'Packed', 'Shipped']) {
+    await page.locator('select[name="status"]').selectOption(status);
+    if (status === 'Shipped') {
+      await page.getByTestId('admin-tracking-number').fill(trackingNumber);
+    }
+    await page.getByRole('button', { name: 'Save fulfilment' }).click();
+    await expect(page.getByText('Fulfilment updated.')).toBeVisible({ timeout: 15_000 });
+  }
 }
