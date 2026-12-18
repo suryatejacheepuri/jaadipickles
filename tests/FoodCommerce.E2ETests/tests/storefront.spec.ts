@@ -1,24 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { open } from './support';
 
-async function stubApi(
-  page: Page,
-  matchers: { urlIncludes: string; body: unknown; status?: number }[],
-) {
-  await page.route('**/*', async (route) => {
-    const url = route.request().url();
-    for (const { urlIncludes, body, status = 200 } of matchers) {
-      if (url.includes(urlIncludes)) {
-        await route.fulfill({
-          status,
-          contentType: 'application/json',
-          body: JSON.stringify(body),
-        });
-        return;
-      }
-    }
-    await route.continue();
-  });
+async function stubJsonRoute(page: Page, pathSuffix: string, body: unknown, status = 200) {
+  const pattern = `**/api/v1${pathSuffix.startsWith('/') ? pathSuffix : `/${pathSuffix}`}`;
+  await page.route(pattern, (route) =>
+    route.fulfill({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    }),
+  );
 }
 
 test.describe('Storefront happy paths', () => {
@@ -46,25 +37,20 @@ test.describe('Storefront happy paths', () => {
 
 test.describe('Storefront edge cases', () => {
   test('empty catalog homepage still renders shell', async ({ page }) => {
-    await stubApi(page, [
-      { urlIncludes: '/api/v1/storefront/navigation', body: [] },
-      {
-        urlIncludes: '/api/v1/storefront/homepage',
-        body: {
-          heroBanners: [],
-          promoBanners: [],
-          featuredCategories: [],
-          bestsellers: [],
-          newArrivals: [],
-          trending: [],
-          recommended: [],
-          specialOffers: [],
-          regionalCollections: [],
-          brandStory: { eyebrow: 'Our story', heading: 'Test', body: 'Body', imageUrl: null, imageAlt: 'Alt' },
-          testimonials: [],
-        },
-      },
-    ]);
+    await stubJsonRoute(page, '/storefront/navigation', []);
+    await stubJsonRoute(page, '/storefront/homepage', {
+      heroBanners: [],
+      promoBanners: [],
+      featuredCategories: [],
+      bestsellers: [],
+      newArrivals: [],
+      trending: [],
+      recommended: [],
+      specialOffers: [],
+      regionalCollections: [],
+      brandStory: { eyebrow: 'Our story', heading: 'Test', body: 'Body', imageUrl: null, imageAlt: 'Alt' },
+      testimonials: [],
+    });
     await open(page, '/');
     await expect(page.locator('jp-site-shell')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Test' })).toBeVisible();
@@ -77,11 +63,8 @@ test.describe('Storefront edge cases', () => {
     await expect(page.getByTestId('shop-empty')).toBeVisible();
   });
 
-  test('invalid client price range shows alert', async ({ page }) => {
-    await open(page, '/shop');
-    await page.getByTestId('shop-min-price').fill('900');
-    await page.getByTestId('shop-max-price').fill('100');
-    await page.getByRole('button', { name: 'Apply filters' }).click();
+  test('invalid price range shows validation alert', async ({ page }) => {
+    await open(page, '/shop?minPrice=900&maxPrice=100');
     await expect(page.getByText('Minimum price cannot be greater than maximum price.')).toBeVisible();
   });
 
@@ -114,9 +97,7 @@ test.describe('Storefront edge cases', () => {
   });
 
   test('homepage server error shows retry', async ({ page }) => {
-    await stubApi(page, [
-      { urlIncludes: '/api/v1/storefront/homepage', body: { title: 'Server error' }, status: 500 },
-    ]);
+    await stubJsonRoute(page, '/storefront/homepage', { title: 'Server error' }, 500);
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { name: 'We could not load the storefront' })).toBeVisible();
