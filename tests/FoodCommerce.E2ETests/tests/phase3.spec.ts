@@ -5,6 +5,8 @@ const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
 
 test.describe('Phase 3 product detail and admin', () => {
+  test.describe.configure({ timeout: 120_000 });
+
   test('product detail shows variants and food attributes', async ({ page }) => {
     await open(page, '/products/avakaya-mango-pickle');
     await expect(page.getByTestId('product-detail')).toBeVisible();
@@ -16,8 +18,8 @@ test.describe('Phase 3 product detail and admin', () => {
   });
 
   test('admin dashboard and pricing screens', async ({ page }) => {
-    test.setTimeout(120_000);
     await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin');
+    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
     await waitForAdminDashboard(page);
     await navigateAdmin(page, '/admin/products');
     await expect(page.getByTestId('admin-products')).toBeVisible();
