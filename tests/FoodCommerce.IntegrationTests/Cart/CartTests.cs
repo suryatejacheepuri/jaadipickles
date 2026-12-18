@@ -124,6 +124,7 @@ public sealed class CartTests(SqlServerFixture database)
     {
         var client = _api.CreateCartApiClient();
         var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        Assert.True(login.Response.IsSuccessStatusCode);
         var products = await client.GetJsonWithBearerAsync<JsonElement>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);

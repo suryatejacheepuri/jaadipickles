@@ -87,6 +87,7 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        Assert.True(login.Response.IsSuccessStatusCode);
         var detail = await client.GetJsonWithBearerAsync<AdminProductDetailJson>(
             "/api/v1/admin/catalog/products/" + (await FirstProductId(client, login.AccessToken)),
             login.AccessToken);
