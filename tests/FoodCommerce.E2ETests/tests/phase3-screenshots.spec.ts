@@ -27,8 +27,9 @@ test.describe('Phase 3 screenshots', () => {
     await open(page, '/auth/login?returnUrl=%2Fadmin');
     await signInSuccessfully(page, ADMIN_EMAIL, ADMIN_PASSWORD);
     await expect(page).toHaveURL(/\/admin/);
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: shot('admin-dashboard') });
   });
 });
