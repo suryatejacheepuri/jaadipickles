@@ -26,6 +26,7 @@ const ICONS = {
   refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.5L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.5l1.7-2"/><path d="M20 20v-4.5h-4.5"/>',
   'log-out': '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
   jar: '<path d="M8 3.5h8v2.5H8z"/><path d="M7 6h10l1 2.5V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8.5z"/><path d="M6 11h12M6 16h12"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

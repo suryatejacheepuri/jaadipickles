@@ -1,10 +1,11 @@
 # Implementation status
 
-Last updated: 17 Dec 2026 (IST), end of **Phase 1** (architecture, project structure, database design, design
-system, authentication).
+Last updated: 18 Dec 2026 (IST), end of **Phase 2** (storefront homepage, navigation, category discovery, product
+listing).
 
-**Nothing has been deployed, and the platform is not production-ready.** The storefront, catalogue, cart,
-checkout, payments and administration have not been built yet. Only foundations and authentication exist.
+**Nothing has been deployed, and the platform is not production-ready.** Cart, checkout, payments, administration
+and product detail pages are not built yet. Phases 1–2 (foundations, auth, customer storefront browse) are implemented
+in code; evidence is in the test suites below and in Phase 2 PR screenshots.
 
 ## Status categories
 
@@ -98,15 +99,39 @@ backend integration (real SQL Server), **F** is frontend unit and **E** is Playw
 | F3 | Account lockout can be triggered by anyone who knows the email. | Medium | Progressive delay or CAPTCHA, and alerting (Phase 8). |
 | F4 | Rate limits are per instance. | Medium | Gateway or distributed limiter before scaling out (Phase 8). |
 | n/a | Access tokens stay valid for up to 15 minutes after logout or a password reset. | Accepted risk | Short lifetime limits the exposure. |
-| n/a | No tablet E2E project. | Low | Add a tablet Playwright project in Phase 2. |
+| n/a | No tablet E2E project. | Resolved in Phase 2 | Playwright `tablet` project (768×1024). |
 
 See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
+
+## Phase 2 scope
+
+### Storefront API (`/api/v1/storefront/*`)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| DB-driven navigation (categories, children, cache 5 min) | Implemented and tested | I (`StorefrontTests.Navigation_returns_*`), F (`CatalogService`) |
+| Homepage aggregation (banners, sections, brand story, testimonials) | Implemented and tested | I, F, E (`storefront.spec.ts`) |
+| Product listing: search, category, price filters, sort, cursor pagination, in-stock filter | Implemented and tested | I (search, price, pagination, invalid cursor/range, in-stock), U (`ProductListCursorTests`) |
+| Category discovery metadata by slug | Implemented and tested | I, E |
+| Newsletter subscribe (validates email, logs request; no list storage yet) | Implemented and tested | I, F |
+| Demo catalogue seed (Unsplash image URLs, pickles/snacks/podis) on `Database:SeedCatalogOnStartup` | Implemented and tested | I, local Development config, CI E2E (Development environment) |
+| Empty catalogue / no search hits | Implemented and tested | I, E (stubbed + live) |
+
+### Storefront web
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Site shell: primary nav, DB categories, search, mobile drawer, account entry | Implemented and tested | E (mobile nav open/close, navigation) |
+| Homepage sections + footer newsletter | Implemented and tested | E, screenshots in Project store `media/phase2/` |
+| Shop listing with filters, empty and error states | Implemented and tested | E (no hits, invalid prices, out-of-stock filter, pagination, API 500) |
+| Category discovery pages | Implemented and tested | E |
+| About and Contact pages (real copy; contact form client acknowledgement until ticketing API) | Implemented, not yet tested | E2E does not assert contact submit; manual check |
+| Tablet layout | Implemented and tested | Playwright tablet project + screenshots |
 
 ## Later phases (not implemented)
 
 | Phase | Scope | Status |
 |---|---|---|
-| 2 | Homepage, navigation, category discovery, product listing | Designed, not implemented. The home page is an honest "storefront coming soon" welcome. |
 | 3 | Product details, variants, administration panel, secure uploads | Designed, not implemented |
 | 4 | Cart, real-time pricing and inventory (SignalR, outbox) | Designed, not implemented |
 | 5 | Checkout, addresses, Razorpay | Designed, not implemented. **Requires external credentials** (Razorpay test keys). |

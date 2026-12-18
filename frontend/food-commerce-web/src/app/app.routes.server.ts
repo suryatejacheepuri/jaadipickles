@@ -10,6 +10,10 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'auth/reset-password', renderMode: RenderMode.Client },
   { path: 'auth/**', renderMode: RenderMode.Prerender },
   { path: 'design-system', renderMode: RenderMode.Prerender },
-  { path: '', renderMode: RenderMode.Prerender },
+  { path: '', renderMode: RenderMode.Server },
+  { path: 'shop', renderMode: RenderMode.Server },
+  { path: 'categories/**', renderMode: RenderMode.Server },
+  { path: 'about', renderMode: RenderMode.Server },
+  { path: 'contact', renderMode: RenderMode.Server },
   { path: '**', renderMode: RenderMode.Server, status: 404 },
 ];

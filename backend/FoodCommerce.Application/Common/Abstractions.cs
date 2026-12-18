@@ -24,6 +24,8 @@ public interface IApplicationDbContext
 
     DbSet<Category> Categories { get; }
 
+    DbSet<TaxClass> TaxClasses { get; }
+
     DbSet<Product> Products { get; }
 
     DbSet<ProductVariant> ProductVariants { get; }
@@ -45,6 +47,8 @@ public interface IApplicationDbContext
     DbSet<AuditLog> AuditLogs { get; }
 
     DbSet<OutboxMessage> OutboxMessages { get; }
+
+    DbSet<ContactMessage> ContactMessages { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
