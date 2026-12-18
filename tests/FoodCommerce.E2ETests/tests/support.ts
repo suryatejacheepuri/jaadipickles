@@ -47,22 +47,21 @@ export async function signInAsAdmin(
   password: string,
   returnPath = '/admin',
 ): Promise<void> {
-  const adminPath = (pathname: string) => pathname === returnPath || pathname.startsWith(`${returnPath}/`);
-
-  await open(page, `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`);
-  await page.getByLabel('Email address').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
+  await open(page, '/auth/login');
   const dashboardLoad = page.waitForResponse(
     (r) => r.url().includes('/admin/catalog/dashboard') && r.request().method() === 'GET',
     { timeout: 60_000 },
   );
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL((url) => !new URL(url).pathname.startsWith('/auth'), { timeout: 30_000 });
-  if (!adminPath(new URL(page.url()).pathname)) {
-    await page.goto(returnPath);
-  }
-  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible({ timeout: 15_000 });
+  await signIn(page, email, password);
+  await open(page, '/account');
+  await expect(page.getByTestId('account-admin-link')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('account-admin-link').click();
+  await expect(page).toHaveURL((url) => {
+    const path = new URL(url).pathname;
+    return path === returnPath || path.startsWith(`${returnPath}/`);
+  });
+  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
   expect((await dashboardLoad).ok()).toBeTruthy();
 }
 
