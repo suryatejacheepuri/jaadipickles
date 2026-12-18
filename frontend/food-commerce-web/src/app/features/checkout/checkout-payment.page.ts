@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CheckoutService } from '../../core/checkout/checkout.service';
+import { SeoService } from '../../core/seo/seo.service';
 import { toApiProblem } from '../../core/api/api';
 import { Button } from '../../shared/ui/button';
 import { Alert, Skeleton } from '../../shared/ui/feedback';
@@ -46,6 +47,7 @@ export class CheckoutPaymentPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly checkout = inject(CheckoutService);
+  private readonly seo = inject(SeoService);
 
   readonly orderId = signal('');
   readonly orderNumber = signal('');
@@ -61,6 +63,7 @@ export class CheckoutPaymentPage implements OnInit {
       return;
     }
 
+    this.seo.setPage({ title: 'Complete payment', noindex: true });
     this.orderId.set(id);
     void this.refresh();
   }

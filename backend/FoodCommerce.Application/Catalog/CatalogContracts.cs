@@ -158,6 +158,8 @@ public sealed record ProductDetailDto(
     string? SeoDescription,
     string? SeoKeywords);
 
+public sealed record SitemapEntryDto(string Path, DateTimeOffset? LastModifiedUtc);
+
 public static class CatalogErrorCodes
 {
     public const string CategoryNotFound = "catalog.category_not_found";

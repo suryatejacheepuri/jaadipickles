@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { SeoService } from '../../core/seo/seo.service';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Logo } from '../../shared/ui/brand';
 
@@ -30,4 +31,10 @@ import { Logo } from '../../shared/ui/brand';
   `,
   styleUrl: './admin-layout.scss',
 })
-export class AdminLayout {}
+export class AdminLayout implements OnInit {
+  private readonly seo = inject(SeoService);
+
+  ngOnInit(): void {
+    this.seo.setPage({ title: 'Administration', noindex: true });
+  }
+}

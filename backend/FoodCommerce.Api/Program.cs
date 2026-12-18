@@ -63,6 +63,7 @@ builder.Services
     .AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddResponseCaching();
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<ApplicationDbContext>("database", tags: ["ready"]);
@@ -122,6 +123,7 @@ app.UseWhen(
     branch => branch.UseResponseCompression());
 
 app.UseCors();
+app.UseResponseCaching();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

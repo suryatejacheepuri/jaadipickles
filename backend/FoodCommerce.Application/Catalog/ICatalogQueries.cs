@@ -17,4 +17,6 @@ public interface ICatalogQueries
     Task<Result<SubscribeNewsletterResponse>> SubscribeNewsletterAsync(
         SubscribeNewsletterRequest request,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<SitemapEntryDto>> GetSitemapEntriesAsync(CancellationToken cancellationToken);
 }

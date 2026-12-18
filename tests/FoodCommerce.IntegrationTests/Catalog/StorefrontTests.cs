@@ -120,6 +120,18 @@ public sealed class StorefrontTests(SqlServerFixture database)
     }
 
     [Fact]
+    public async Task Sitemap_lists_static_routes_and_catalogue_slugs()
+    {
+        var client = _api.CreateApiClient();
+        var entries = await client.GetFromJsonAsync<List<SitemapEntryJson>>("/api/v1/storefront/sitemap");
+        Assert.NotNull(entries);
+        Assert.Contains(entries!, e => e.Path == "/");
+        Assert.Contains(entries!, e => e.Path == "/shop");
+        Assert.Contains(entries!, e => e.Path.StartsWith("/categories/pickles", StringComparison.Ordinal));
+        Assert.Contains(entries!, e => e.Path == "/products/avakaya-mango-pickle");
+    }
+
+    [Fact]
     public async Task Pagination_returns_next_cursor()
     {
         var client = _api.CreateApiClient();
@@ -134,6 +146,8 @@ public sealed class StorefrontTests(SqlServerFixture database)
         Assert.NotEmpty(second!.Items);
         Assert.True(second.Items[0].Id != first.Items[0].Id);
     }
+
+    private sealed record SitemapEntryJson(string Path, DateTimeOffset? LastModifiedUtc);
 
     private sealed record NavigationCategoryJson(Guid Id, string Name, string Slug, List<NavigationCategoryJson>? Children);
 

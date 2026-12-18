@@ -27,7 +27,15 @@ import { Icon } from './icon';
               @if (slide.mobileImageUrl; as mobile) {
                 <source media="(max-width: 767px)" [srcset]="mobile" />
               }
-              <img class="hero__image" [src]="slide.desktopImageUrl" [alt]="slide.altText" width="1440" height="560" fetchpriority="high" />
+              <img
+                class="hero__image"
+                [src]="slide.desktopImageUrl"
+                [alt]="slide.altText"
+                width="1440"
+                height="560"
+                fetchpriority="high"
+                decoding="async"
+              />
             </picture>
             <div class="hero__veil" aria-hidden="true"></div>
             <div class="hero__copy jp-container">

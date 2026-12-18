@@ -13,6 +13,7 @@ namespace FoodCommerce.Api.Controllers;
 public sealed class StorefrontController(ICatalogQueries catalog) : ControllerBase
 {
     [HttpGet("navigation")]
+    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any, VaryByHeader = "Accept-Encoding")]
     [ProducesResponseType<IReadOnlyList<NavigationCategoryDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Navigation(CancellationToken cancellationToken)
     {
@@ -21,11 +22,19 @@ public sealed class StorefrontController(ICatalogQueries catalog) : ControllerBa
     }
 
     [HttpGet("homepage")]
+    [ResponseCache(Duration = 120, Location = ResponseCacheLocation.Any, VaryByHeader = "Accept-Encoding")]
     [ProducesResponseType<HomepageDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Homepage(CancellationToken cancellationToken) =>
         Ok(await catalog.GetHomepageAsync(cancellationToken));
 
+    [HttpGet("sitemap")]
+    [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any, VaryByHeader = "Accept-Encoding")]
+    [ProducesResponseType<IReadOnlyList<SitemapEntryDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Sitemap(CancellationToken cancellationToken) =>
+        Ok(await catalog.GetSitemapEntriesAsync(cancellationToken));
+
     [HttpGet("categories/{slug}")]
+    [ResponseCache(Duration = 120, Location = ResponseCacheLocation.Any, VaryByHeader = "Accept-Encoding")]
     [ProducesResponseType<CategoryPageDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Category(string slug, CancellationToken cancellationToken)
@@ -35,6 +44,7 @@ public sealed class StorefrontController(ICatalogQueries catalog) : ControllerBa
     }
 
     [HttpGet("products/{slug}")]
+    [ResponseCache(Duration = 120, Location = ResponseCacheLocation.Any, VaryByHeader = "Accept-Encoding")]
     [ProducesResponseType<ProductDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Product(string slug, CancellationToken cancellationToken)
