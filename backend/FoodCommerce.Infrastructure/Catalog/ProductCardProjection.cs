@@ -95,6 +95,7 @@ internal static class ProductCardProjection
         var like = $"%{term}%";
         return products.Where(p =>
             EF.Functions.Like(p.Name, like)
+            || EF.Functions.Like(p.Slug, like)
             || (p.ShortDescription != null && EF.Functions.Like(p.ShortDescription, like))
             || (p.Description != null && EF.Functions.Like(p.Description, like))
             || (p.SeoKeywords != null && EF.Functions.Like(p.SeoKeywords, like))

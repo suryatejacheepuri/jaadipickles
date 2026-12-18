@@ -41,6 +41,8 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
+        Assert.NotNull(login.AccessToken);
         var products = await client.GetFromJsonAsync<List<AdminProductJson>>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);
@@ -85,6 +87,8 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
+        Assert.NotNull(login.AccessToken);
         var detail = await client.GetFromJsonAsync<AdminProductDetailJson>(
             "/api/v1/admin/catalog/products/" + (await FirstProductId(client, login.AccessToken)),
             login.AccessToken);
