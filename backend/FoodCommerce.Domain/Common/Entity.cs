@@ -6,7 +6,7 @@ namespace FoodCommerce.Domain.Common;
 /// </summary>
 public abstract class Entity
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; internal set; }
 }
 
 /// <summary>

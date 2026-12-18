@@ -7,6 +7,7 @@ using FoodCommerce.Domain.Platform;
 using Banner = FoodCommerce.Domain.Commerce.Banner;
 using Coupon = FoodCommerce.Domain.Commerce.Coupon;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace FoodCommerce.Application.Common;
 
@@ -44,6 +45,8 @@ public interface IApplicationDbContext
 
     DbSet<global::FoodCommerce.Domain.Commerce.Cart> Carts { get; }
 
+    DbSet<Coupon> Coupons { get; }
+
     DbSet<Address> Addresses { get; }
 
     DbSet<Order> Orders { get; }
@@ -51,8 +54,6 @@ public interface IApplicationDbContext
     DbSet<Payment> Payments { get; }
 
     DbSet<Banner> Banners { get; }
-
-    DbSet<Coupon> Coupons { get; }
 
     DbSet<Refund> Refunds { get; }
 
@@ -66,6 +67,10 @@ public interface IApplicationDbContext
 
     /// <summary>Discards all tracked entities, e.g. before retrying after an optimistic concurrency conflict.</summary>
     void ResetTracking();
+
+    DbSet<TEntity> Set<TEntity>() where TEntity : class;
+
+    EntityEntry<TEntity> Entry<TEntity>(TEntity entity) where TEntity : class;
 }
 
 /// <summary>Thrown by the persistence layer when a unique index rejects a write (e.g. a registration race).</summary>

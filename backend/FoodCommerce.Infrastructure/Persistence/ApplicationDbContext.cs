@@ -8,6 +8,7 @@ using FoodCommerce.Domain.Payments;
 using FoodCommerce.Domain.Platform;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace FoodCommerce.Infrastructure.Persistence;
 
@@ -42,6 +43,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Cart> Carts => Set<Cart>();
 
+    public DbSet<Coupon> Coupons => Set<Coupon>();
+
     public DbSet<Address> Addresses => Set<Address>();
 
     public DbSet<Order> Orders => Set<Order>();
@@ -54,13 +57,16 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Banner> Banners => Set<Banner>();
 
-    public DbSet<Coupon> Coupons => Set<Coupon>();
-
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     public void ResetTracking() => ChangeTracker.Clear();
+
+    DbSet<TEntity> IApplicationDbContext.Set<TEntity>() => Set<TEntity>();
+
+    Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<TEntity> IApplicationDbContext.Entry<TEntity>(TEntity entity) =>
+        Entry(entity);
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
