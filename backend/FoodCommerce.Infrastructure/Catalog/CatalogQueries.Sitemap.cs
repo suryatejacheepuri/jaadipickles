@@ -1,6 +1,7 @@
 using FoodCommerce.Application.Catalog;
 using FoodCommerce.Domain.Catalog;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace FoodCommerce.Infrastructure.Catalog;
 

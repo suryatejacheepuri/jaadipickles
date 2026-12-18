@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FoodCommerce.Application.Checkout;
+using FoodCommerce.Infrastructure.Checkout;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Payments;
 using FoodCommerce.Domain.Catalog;
@@ -39,7 +40,7 @@ internal sealed class PaymentCaptureProcessor(
 
         if (!string.IsNullOrEmpty(eventId))
         {
-            var duplicate = await db.Set<PaymentTransaction>().AnyAsync(t => t.ProviderEventId == eventId, cancellationToken);
+            var duplicate = await db.PaymentTransactions.AnyAsync(t => t.ProviderEventId == eventId, cancellationToken);
             if (duplicate)
             {
                 var payment = await db.Payments.AsNoTracking().Where(p => p.OrderId == orderId).OrderByDescending(p => p.AttemptNumber).FirstAsync(cancellationToken);
@@ -111,7 +112,7 @@ internal sealed class PaymentCaptureProcessor(
     {
         if (!string.IsNullOrEmpty(eventId))
         {
-            var duplicate = await db.Set<PaymentTransaction>().AnyAsync(t => t.ProviderEventId == eventId, cancellationToken);
+            var duplicate = await db.PaymentTransactions.AnyAsync(t => t.ProviderEventId == eventId, cancellationToken);
             if (duplicate)
             {
                 return;

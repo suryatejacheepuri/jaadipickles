@@ -110,7 +110,7 @@ public sealed class OrderManagementTests(SqlServerFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(cancel)).StatusCode);
     }
 
-    private async Task<Guid> PlacePaidOrderAsync(HttpClient client, string accessToken)
+    private static async Task<Guid> PlacePaidOrderAsync(HttpClient client, string accessToken)
     {
         await SeedCartAsync(client, accessToken);
 

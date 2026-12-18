@@ -48,7 +48,13 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Payment> Payments => Set<Payment>();
 
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+
+    public DbSet<Refund> Refunds => Set<Refund>();
+
     public DbSet<Banner> Banners => Set<Banner>();
+
+    public DbSet<Coupon> Coupons => Set<Coupon>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 

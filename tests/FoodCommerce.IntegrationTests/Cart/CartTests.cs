@@ -72,11 +72,11 @@ public sealed class CartTests(SqlServerFixture database)
         add.Headers.Add("X-Requested-With", "JaadiPickles");
         var cart = await (await client.SendAsync(add)).Content.ReadFromJsonAsync<JsonElement>();
 
-        var products = await client.GetFromJsonAsync<JsonElement>(
+        var products = await client.GetJsonWithBearerAsync<JsonElement>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);
-        var productId = products[0].GetProperty("id").GetGuid();
-        var adminDetail = await client.GetFromJsonAsync<JsonElement>(
+        var productId = products![0].GetProperty("id").GetGuid();
+        var adminDetail = await client.GetJsonWithBearerAsync<JsonElement>(
             $"/api/v1/admin/catalog/products/{productId}",
             login.AccessToken);
         var variant = adminDetail.GetProperty("variants")[0];
@@ -120,11 +120,11 @@ public sealed class CartTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
-        var products = await client.GetFromJsonAsync<JsonElement>(
+        var products = await client.GetJsonWithBearerAsync<JsonElement>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);
-        var productId = products[0].GetProperty("id").GetGuid();
-        var detail = await client.GetFromJsonAsync<JsonElement>(
+        var productId = products![0].GetProperty("id").GetGuid();
+        var detail = await client.GetJsonWithBearerAsync<JsonElement>(
             $"/api/v1/admin/catalog/products/{productId}",
             login.AccessToken);
         var variant = detail.GetProperty("variants")[0];

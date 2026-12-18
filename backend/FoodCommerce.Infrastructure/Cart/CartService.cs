@@ -4,13 +4,14 @@ using FoodCommerce.Application.Commerce;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
+using FoodCommerce.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace FoodCommerce.Infrastructure.ShoppingCart;
 
 internal sealed class CartService(
-    IApplicationDbContext db,
+    ApplicationDbContext db,
     TimeProvider timeProvider,
     IOptions<CommerceCartOptions> cartOptions,
     IValidator<AddCartItemRequest> addValidator,
@@ -395,6 +396,7 @@ internal sealed class CartService(
         {
             return new CartDto(
                 Guid.Empty,
+                [],
                 [],
                 new CartTotalsDto(0, 0, 0, 0, 0, "INR", null, false),
                 [],

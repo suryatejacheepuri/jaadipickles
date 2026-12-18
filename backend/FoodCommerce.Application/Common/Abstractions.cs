@@ -4,6 +4,8 @@ using FoodCommerce.Domain.Identity;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Payments;
 using FoodCommerce.Domain.Platform;
+using Banner = FoodCommerce.Domain.Commerce.Banner;
+using Coupon = FoodCommerce.Domain.Commerce.Coupon;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoodCommerce.Application.Common;
@@ -49,6 +51,12 @@ public interface IApplicationDbContext
     DbSet<Payment> Payments { get; }
 
     DbSet<Banner> Banners { get; }
+
+    DbSet<Coupon> Coupons { get; }
+
+    DbSet<Refund> Refunds { get; }
+
+    DbSet<PaymentTransaction> PaymentTransactions { get; }
 
     DbSet<AuditLog> AuditLogs { get; }
 
