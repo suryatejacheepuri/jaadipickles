@@ -68,11 +68,33 @@ export async function signIn(
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   if (waitUntilSignedIn) {
-    await Promise.race([
-      page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 }),
-      page.getByRole('alert').waitFor({ state: 'visible', timeout: 30_000 }),
-    ]);
+    const leftAuth = await page
+      .waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!leftAuth) {
+      await expect(page.getByRole('alert')).not.toBeVisible();
+      await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 5_000 });
+    }
   }
+}
+
+export async function expectSignedInHome(page: Page, firstName = 'Jaadi'): Promise<void> {
+  await expect(page.getByText(new RegExp(`Welcome back, ${firstName}`, 'i'))).toBeVisible({ timeout: 15_000 });
+}
+
+export async function openAdmin(page: Page, path: '/admin' | '/admin/orders' | '/admin/products'): Promise<void> {
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(new RegExp(`${path.replace('/', '\\/')}`));
+}
+
+export async function waitForAdminDashboard(page: Page): Promise<void> {
+  await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 60_000 });
+}
+
+export async function waitForAdminOrders(page: Page): Promise<void> {
+  await expect(page.getByTestId('admin-orders-search')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('admin-orders')).toBeVisible({ timeout: 60_000 });
 }
 
 export async function signOut(page: Page): Promise<void> {

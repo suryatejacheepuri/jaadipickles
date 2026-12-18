@@ -53,7 +53,7 @@ public sealed partial class DatabaseInitializer(
         if (existing is not null)
         {
             var updated = false;
-            foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.CustomerId })
+            foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.OrderManagerId, Roles.CustomerId })
             {
                 if (existing.Roles.Any(r => r.RoleId == roleId))
                 {

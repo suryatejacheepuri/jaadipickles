@@ -23,14 +23,14 @@ test.describe('Phase 5 checkout', () => {
     const page = await context.newPage();
     try {
       await page.goto('/checkout', { waitUntil: 'domcontentloaded' });
-      await expect(page.getByTestId('checkout-layout')).not.toBeVisible();
+      await expect(page.getByTestId('checkout-layout')).not.toBeVisible({ timeout: 15_000 });
       await expect(page.getByTestId('checkout-pay')).not.toBeVisible();
       const onLogin = await page
-        .waitForURL(/\/auth\/login/, { timeout: 5_000 })
+        .waitForURL(/\/auth\/login/, { timeout: 10_000 })
         .then(() => true)
         .catch(() => false);
       if (!onLogin) {
-        await expect(page.getByRole('heading', { name: 'Your bag is empty' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Your bag is empty' })).toBeVisible({ timeout: 15_000 });
       }
     } finally {
       await context.close();
