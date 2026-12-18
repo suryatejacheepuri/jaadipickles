@@ -42,7 +42,14 @@ import { ToastService } from '../../shared/ui/toast';
             <button jpButton type="button" variant="ghost" [loading]="archiving()" (click)="archive()" data-testid="admin-product-archive">
               Archive
             </button>
-            <a jpButton variant="secondary" [routerLink]="['/admin/pricing']" [queryParams]="{ productId: p.id }">Pricing &amp; inventory</a>
+            <a
+              jpButton
+              variant="secondary"
+              [routerLink]="['/admin/pricing']"
+              [queryParams]="{ productId: p.id }"
+              data-testid="admin-product-pricing-link"
+              >Pricing &amp; inventory</a
+            >
           </div>
         </header>
 

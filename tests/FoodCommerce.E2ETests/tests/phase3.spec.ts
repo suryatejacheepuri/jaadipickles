@@ -34,7 +34,10 @@ test.describe('Phase 3 product detail and admin', () => {
     await open(page, manageHref!);
     await expect(page.getByTestId('admin-product-detail')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('admin-product-status')).toBeVisible();
-    const pricingHref = await page.getByRole('link', { name: /Pricing/i }).first().getAttribute('href');
+    const pricingHref = await page
+      .getByTestId('admin-product-detail')
+      .getByRole('link', { name: /Pricing & inventory/i })
+      .getAttribute('href');
     expect(pricingHref).toMatch(/\/admin\/pricing\?productId=/);
     await open(page, pricingHref!);
     await expect(page.getByTestId('admin-pricing')).toBeVisible({ timeout: 30_000 });
