@@ -99,10 +99,16 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
             db.Products.Add(product);
         }
 
-        EnrichAvakayaVariants(products[0], now);
+        var ribbonPakoda = products.First(p => p.Slug == "ribbon-pakoda");
+        foreach (var variant in ribbonPakoda.Variants)
+        {
+            if (variant.Inventory is not null)
+            {
+                variant.Inventory.QuantityOnHand = 0;
+            }
+        }
 
-        var ribbon = products.First(p => p.Slug == "ribbon-pakoda");
-        ribbon.Variants[0].Inventory!.QuantityOnHand = 0;
+        EnrichAvakayaVariants(products[0], now);
 
         db.Banners.AddRange(
             Banner(BannerPlacement.HomeHero, "Taste of Andhra", "Small-batch pickles and podis", "Shop pickles", "/products?category=pickles", "https://images.unsplash.com/photo-1606923829579-0cb981a83e2b?w=1600", 1, now),

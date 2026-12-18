@@ -47,11 +47,11 @@ public sealed class StorefrontTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var page = await client.GetFromJsonAsync<ProductListJson>(
-            "/api/v1/storefront/products?minPrice=240&maxPrice=260&pageSize=50");
+            "/api/v1/storefront/products?minPrice=380&maxPrice=450&pageSize=50");
 
         Assert.NotNull(page);
         Assert.NotEmpty(page!.Items);
-        Assert.All(page.Items, p => Assert.InRange(p.Price, 240, 260));
+        Assert.All(page.Items, p => Assert.InRange(p.Price, 380, 450));
     }
 
     [Fact]
@@ -98,12 +98,12 @@ public sealed class StorefrontTests(SqlServerFixture database)
     public async Task In_stock_only_excludes_zero_inventory_products()
     {
         var client = _api.CreateApiClient();
-        var all = await client.GetFromJsonAsync<ProductListJson>("/api/v1/storefront/products?q=ribbon-pakoda&pageSize=5");
+        var all = await client.GetFromJsonAsync<ProductListJson>("/api/v1/storefront/products?q=Ribbon%20Pakoda&pageSize=5");
         Assert.NotNull(all);
         Assert.Contains(all!.Items, p => p.Slug == "ribbon-pakoda");
 
         var inStock = await client.GetFromJsonAsync<ProductListJson>(
-            "/api/v1/storefront/products?q=ribbon-pakoda&inStockOnly=true&pageSize=5");
+            "/api/v1/storefront/products?q=Ribbon%20Pakoda&inStockOnly=true&pageSize=5");
         Assert.NotNull(inStock);
         Assert.DoesNotContain(inStock!.Items, p => p.Slug == "ribbon-pakoda");
     }

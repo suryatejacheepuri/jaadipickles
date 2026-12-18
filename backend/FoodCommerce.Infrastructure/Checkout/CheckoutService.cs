@@ -87,7 +87,6 @@ internal sealed class CheckoutService(
         var orderNumber = await GenerateOrderNumberAsync(cancellationToken);
         var order = new Order
         {
-            Id = Guid.NewGuid(),
             OrderNumber = orderNumber,
             UserId = userId,
             Status = OrderStatus.PendingPayment,
@@ -115,8 +114,6 @@ internal sealed class CheckoutService(
             var variant = cartItem.Variant;
             order.Items.Add(new OrderItem
             {
-                Id = Guid.NewGuid(),
-                OrderId = order.Id,
                 ProductId = line.Line.ProductId,
                 VariantId = line.Line.VariantId,
                 ProductName = line.Line.ProductName,
@@ -148,8 +145,7 @@ internal sealed class CheckoutService(
 
         var payment = new Payment
         {
-            Id = Guid.NewGuid(),
-            OrderId = order.Id,
+            Order = order,
             Amount = order.GrandTotal,
             Currency = order.Currency,
             Status = PaymentAttemptStatus.Created,
@@ -190,8 +186,7 @@ internal sealed class CheckoutService(
 
         var payment = new Payment
         {
-            Id = Guid.NewGuid(),
-            OrderId = order.Id,
+            Order = order,
             Amount = order.GrandTotal,
             Currency = order.Currency,
             Status = PaymentAttemptStatus.Created,
@@ -250,8 +245,6 @@ internal sealed class CheckoutService(
         payment.Status = PaymentAttemptStatus.Attempted;
         payment.Transactions.Add(new PaymentTransaction
         {
-            Id = Guid.NewGuid(),
-            PaymentId = payment.Id,
             Type = PaymentTransactionType.ProviderOrderCreated,
             ProviderEventId = $"order:{rpOrder.Id}",
             EventName = "order.created",

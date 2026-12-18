@@ -1,5 +1,4 @@
 using System.Net.Http.Json;
-using FoodCommerce.Api.Infrastructure;
 
 namespace FoodCommerce.IntegrationTests.Infrastructure;
 
@@ -12,7 +11,7 @@ internal static class HttpClientTestExtensions
         CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Add(RequireCsrfHeaderAttribute.HeaderName, RequireCsrfHeaderAttribute.ExpectedValue);
+        request.Headers.TryAddWithoutValidation("X-Requested-With", "JaadiPickles");
         if (accessToken is not null)
         {
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);

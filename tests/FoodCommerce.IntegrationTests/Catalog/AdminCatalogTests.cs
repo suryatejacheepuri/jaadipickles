@@ -14,7 +14,7 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     private readonly ApiFactory _api = database.GetApi("admin-catalog", new Dictionary<string, string?>
     {
         ["Database:SeedCatalogOnStartup"] = "true",
-        ["BootstrapAdmin:Email"] = "admin.catalog@test",
+        ["BootstrapAdmin:Email"] = "admin.catalog@example.com",
         ["BootstrapAdmin:Password"] = "Admin&Pickle2026",
         ["BootstrapAdmin:MobileNumber"] = "+919222222222",
     });
@@ -40,7 +40,9 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     public async Task Price_change_persists_history_audit_and_outbox()
     {
         var client = _api.CreateApiClient();
-        var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
+        Assert.True(login.Response.IsSuccessStatusCode);
+        Assert.False(string.IsNullOrEmpty(login.AccessToken));
         var products = await client.GetJsonWithBearerAsync<List<AdminProductJson>>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);
@@ -84,7 +86,8 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     public async Task Invalid_price_relationship_is_rejected()
     {
         var client = _api.CreateApiClient();
-        var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
+        Assert.True(login.Response.IsSuccessStatusCode);
         var detail = await client.GetJsonWithBearerAsync<AdminProductDetailJson>(
             "/api/v1/admin/catalog/products/" + (await FirstProductId(client, login.AccessToken)),
             login.AccessToken);
@@ -101,6 +104,7 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     private static async Task<Guid> FirstProductId(HttpClient client, string? token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/catalog/products");
+        request.Headers.TryAddWithoutValidation("X-Requested-With", "JaadiPickles");
         if (token is not null)
         {
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);

@@ -64,8 +64,6 @@ internal sealed class PaymentCaptureProcessor(
         var now = timeProvider.GetUtcNow();
         attempt.Transactions.Add(new PaymentTransaction
         {
-            Id = Guid.NewGuid(),
-            PaymentId = attempt.Id,
             Type = source switch
             {
                 "webhook" => PaymentTransactionType.Webhook,
@@ -143,8 +141,6 @@ internal sealed class PaymentCaptureProcessor(
 
         attempt.Transactions.Add(new PaymentTransaction
         {
-            Id = Guid.NewGuid(),
-            PaymentId = attempt.Id,
             Type = PaymentTransactionType.Webhook,
             ProviderEventId = eventId,
             EventName = eventName,

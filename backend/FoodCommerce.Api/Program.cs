@@ -39,8 +39,8 @@ builder.Services.AddOptions<CommerceCartOptions>()
     .Bind(builder.Configuration.GetSection(CommerceCartOptions.SectionName))
     .ValidateOnStart();
 builder.Services.AddScoped<SignalRCommerceRealtimeNotifier>();
-builder.Services.AddScoped<ICatalogRealtimeNotifier>(sp => sp.GetRequiredService<SignalRCommerceRealtimeNotifier>());
 builder.Services.AddScoped<ICommerceRealtimeNotifier>(sp => sp.GetRequiredService<SignalRCommerceRealtimeNotifier>());
+builder.Services.AddScoped<ICatalogRealtimeNotifier>(sp => sp.GetRequiredService<SignalRCommerceRealtimeNotifier>());
 
 builder.Services
     // Field validation is owned by the application layer (FluentValidation) so the rules live in one place.
@@ -63,7 +63,10 @@ builder.Services
     .AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddResponseCaching();
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddResponseCaching();
+}
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<ApplicationDbContext>("database", tags: ["ready"]);
@@ -123,7 +126,11 @@ app.UseWhen(
     branch => branch.UseResponseCompression());
 
 app.UseCors();
-app.UseResponseCaching();
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.UseResponseCaching();
+}
+
 app.UseMiddleware<SqlRateLimitScopeMiddleware>();
 app.UseMiddleware<LoginEmailRateLimitMiddleware>();
 app.UseRateLimiter();

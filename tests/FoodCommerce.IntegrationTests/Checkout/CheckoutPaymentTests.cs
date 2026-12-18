@@ -15,7 +15,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     private readonly ApiFactory _api = database.GetApi("checkout-pay", new Dictionary<string, string?>
     {
         ["Database:SeedCatalogOnStartup"] = "true",
-        ["BootstrapAdmin:Email"] = "checkout@test",
+        ["BootstrapAdmin:Email"] = "checkout@example.com",
         ["BootstrapAdmin:Password"] = "Admin&Pickle2026",
         ["BootstrapAdmin:MobileNumber"] = "+919333333333",
         ["Razorpay:Mode"] = "Simulated",
@@ -26,11 +26,14 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     [Fact]
     public async Task Checkout_place_order_and_simulated_capture_marks_paid_server_side()
     {
-        var client = _api.CreateApiClient();
-        var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
+        var client = _api.CreateCartApiClient();
+        var session = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
+        Assert.True(session.Response.IsSuccessStatusCode);
         await SeedCartAsync(client, session.AccessToken!);
 
-        var preview = await (await client.GetWithTokenAsync("/api/v1/checkout/preview", session.AccessToken)).ReadJsonAsync();
+        var previewResponse = await client.GetWithTokenAsync("/api/v1/checkout/preview", session.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, previewResponse.StatusCode);
+        var preview = await previewResponse.ReadJsonAsync();
         var rowVersion = preview.GetProperty("cart").GetProperty("rowVersion").GetString();
 
         using var place = new HttpRequestMessage(HttpMethod.Post, "/api/v1/checkout/orders")
@@ -86,8 +89,9 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     [Fact]
     public async Task Duplicate_webhook_is_ignored_idempotently()
     {
-        var client = _api.CreateApiClient();
-        var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
+        var client = _api.CreateCartApiClient();
+        var session = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
+        Assert.True(session.Response.IsSuccessStatusCode);
         await SeedCartAsync(client, session.AccessToken!);
         var orderId = await PlaceOrderAsync(client, session);
 
@@ -116,7 +120,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
 
         await _api.WithDbAsync(async db =>
         {
-            var txs = await db.Set<PaymentTransaction>().CountAsync(t => t.ProviderEventId == "evt_dup_test");
+            var txs = await db.PaymentTransactions.CountAsync(t => t.ProviderEventId == "evt_dup_test");
             Assert.Equal(1, txs);
         });
     }
@@ -126,7 +130,8 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var customer = await client.RegisterAsync(TestUser.Random("Admin&Pickle2026"));
-        var admin = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
+        var admin = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
+        Assert.True(admin.Response.IsSuccessStatusCode);
         await SeedCartAsync(client, customer.AccessToken!);
         var orderId = await PlaceOrderAsync(client, customer);
 
@@ -147,8 +152,9 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     [Fact]
     public async Task Payment_failed_webhook_marks_attempt_failed()
     {
-        var client = _api.CreateApiClient();
-        var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
+        var client = _api.CreateCartApiClient();
+        var session = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
+        Assert.True(session.Response.IsSuccessStatusCode);
         await SeedCartAsync(client, session.AccessToken!);
         var orderId = await PlaceOrderAsync(client, session);
 
@@ -180,8 +186,9 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     [Fact]
     public async Task Verify_checkout_rejects_invalid_signature()
     {
-        var client = _api.CreateApiClient();
-        var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
+        var client = _api.CreateCartApiClient();
+        var session = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
+        Assert.True(session.Response.IsSuccessStatusCode);
         await SeedCartAsync(client, session.AccessToken!);
         var orderId = await PlaceOrderAsync(client, session);
 
@@ -216,13 +223,14 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
             Content = JsonContent.Create(new { variantId, quantity = 1 }),
         };
         add.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
-        add.Headers.Add("X-Requested-With", "JaadiPickles");
         Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(add)).StatusCode);
     }
 
     private static async Task<Guid> PlaceOrderAsync(HttpClient client, AuthResult session)
     {
-        var preview = await (await client.GetWithTokenAsync("/api/v1/checkout/preview", session.AccessToken)).ReadJsonAsync();
+        var previewResponse = await client.GetWithTokenAsync("/api/v1/checkout/preview", session.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, previewResponse.StatusCode);
+        var preview = await previewResponse.ReadJsonAsync();
         var rowVersion = preview.GetProperty("cart").GetProperty("rowVersion").GetString();
         using var place = new HttpRequestMessage(HttpMethod.Post, "/api/v1/checkout/orders")
         {
