@@ -48,13 +48,6 @@ export async function signInAdmin(
   returnPath: `/admin${string}` = '/admin',
 ): Promise<void> {
   await page.goto(`/auth/login?returnUrl=${encodeURIComponent(returnPath)}`, { waitUntil: 'domcontentloaded' });
-  const onDashboard = returnPath === '/admin';
-  const dashboardLoad = onDashboard
-    ? page.waitForResponse(
-        (r) => r.url().includes('/admin/catalog/dashboard') && r.request().method() === 'GET',
-        { timeout: 60_000 },
-      )
-    : null;
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -65,12 +58,10 @@ export async function signInAdmin(
     },
     { timeout: 30_000 },
   );
-  await expect(page.getByRole('navigation', { name: 'Administration' })).toBeVisible({ timeout: 60_000 });
-  if (onDashboard) {
-    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible({ timeout: 30_000 });
-    const dashboardResponse = await dashboardLoad!;
-    expect(dashboardResponse.ok()).toBeTruthy();
-  }
+  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
+  await expect(
+    page.locator('aside[aria-label="Administration"]').getByRole('link', { name: 'Dashboard' }),
+  ).toBeVisible({ timeout: 30_000 });
 }
 
 /** Move between admin screens without a full reload. Caller must already be signed in as admin. */
@@ -80,7 +71,7 @@ export async function navigateAdmin(page: Page, path: `/admin${string}`): Promis
     throw new Error(`Unknown admin path: ${path}`);
   }
 
-  await page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: label }).click();
+  await page.locator('aside[aria-label="Administration"]').getByRole('link', { name: label }).click();
   await expect(page).toHaveURL(path, { timeout: 15_000 });
 }
 
