@@ -63,6 +63,7 @@ public sealed class CartTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
 
@@ -121,6 +122,7 @@ public sealed class CartTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
         var products = await client.GetFromJsonAsync<JsonElement>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);
