@@ -192,7 +192,6 @@ public static class OrderStateMachine
 
         order.StatusHistory.Add(new OrderStatusHistory
         {
-            Id = Guid.NewGuid(),
             OrderId = order.Id,
             FromStatus = from,
             ToStatus = to,

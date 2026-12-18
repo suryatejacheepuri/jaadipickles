@@ -7,7 +7,7 @@ using FoodCommerce.Domain.Commerce;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-namespace FoodCommerce.Infrastructure.Cart;
+namespace FoodCommerce.Infrastructure.ShoppingCart;
 
 internal sealed class CartService(
     IApplicationDbContext db,
