@@ -35,7 +35,8 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
         var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
         Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
         var response = await client.GetWithTokenAsync("/api/v1/admin/catalog/dashboard", login.AccessToken);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, body);
     }
 
     [Fact]
