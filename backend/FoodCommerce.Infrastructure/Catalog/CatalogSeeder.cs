@@ -99,6 +99,9 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
             db.Products.Add(product);
         }
 
+        var ribbonPakoda = products.First(p => p.Slug == "ribbon-pakoda");
+        ribbonPakoda.Variants.Single(v => v.IsDefault).Inventory!.QuantityOnHand = 0;
+
         EnrichAvakayaVariants(products[0], now);
 
         db.Banners.AddRange(

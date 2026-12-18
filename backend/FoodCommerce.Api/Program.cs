@@ -63,7 +63,10 @@ builder.Services
     .AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddResponseCaching();
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddResponseCaching();
+}
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<ApplicationDbContext>("database", tags: ["ready"]);
@@ -123,7 +126,10 @@ app.UseWhen(
     branch => branch.UseResponseCompression());
 
 app.UseCors();
-app.UseResponseCaching();
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.UseResponseCaching();
+}
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

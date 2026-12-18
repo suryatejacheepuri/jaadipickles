@@ -60,7 +60,7 @@ public sealed class ApiFactory(string connectionString, IReadOnlyDictionary<stri
         var client = CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
-            HandleCookies = false,
+            HandleCookies = true,
             AllowAutoRedirect = false,
         });
         client.DefaultRequestHeaders.Add("X-Requested-With", "JaadiPickles");
