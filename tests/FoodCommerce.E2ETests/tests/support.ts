@@ -23,6 +23,22 @@ export async function open(page: Page, url: string): Promise<void> {
   await page.waitForLoadState('networkidle');
 }
 
+/**
+ * Lands on login (light SSR) then client-navigates so API calls happen in the browser and honor
+ * Playwright route stubs; full page.goto to data routes would SSR-fetch through the proxy.
+ */
+export async function openClient(page: Page, target: '/' | '/shop'): Promise<void> {
+  await open(page, '/auth/login');
+  const link = target === '/' ? 'Home' : 'Shop';
+  await page.getByRole('link', { name: link, exact: true }).click();
+  if (target === '/shop') {
+    await expect(page.getByTestId('shop-filters')).toBeVisible();
+  } else {
+    await expect(page.locator('jp-home-page')).toBeVisible();
+  }
+  await page.waitForLoadState('networkidle');
+}
+
 export async function signUp(page: Page, customer: TestCustomer): Promise<void> {
   await open(page, '/auth/signup');
   await page.getByLabel('Full name').fill(customer.fullName);

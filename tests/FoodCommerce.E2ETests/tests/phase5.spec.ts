@@ -18,9 +18,14 @@ test.describe('Phase 5 checkout', () => {
     await expect(page.getByTestId('complete-order-number')).not.toBeEmpty();
   });
 
-  test('checkout requires sign-in', async ({ page, context }) => {
-    await context.clearCookies();
-    await open(page, '/checkout');
-    await expect(page).toHaveURL(/\/auth\/login/);
+  test('checkout requires sign-in', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    try {
+      await open(page, '/checkout');
+      await expect(page).toHaveURL(/\/auth\/login/);
+    } finally {
+      await context.close();
+    }
   });
 });
