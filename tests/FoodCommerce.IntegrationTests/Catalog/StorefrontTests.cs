@@ -54,6 +54,60 @@ public sealed class StorefrontTests(SqlServerFixture database)
     }
 
     [Fact]
+    public async Task Empty_catalog_returns_empty_navigation_and_product_list()
+    {
+        var client = database.GetApi("catalog-empty", new Dictionary<string, string?> { ["Database:SeedCatalogOnStartup"] = "false" })
+            .CreateApiClient();
+        var nav = await client.GetFromJsonAsync<List<NavigationCategoryJson>>("/api/v1/storefront/navigation");
+        Assert.NotNull(nav);
+        Assert.Empty(nav!);
+
+        var products = await client.GetFromJsonAsync<ProductListJson>("/api/v1/storefront/products");
+        Assert.NotNull(products);
+        Assert.Empty(products!.Items);
+        Assert.Null(products.NextCursor);
+    }
+
+    [Fact]
+    public async Task Search_with_no_matches_returns_empty_page()
+    {
+        var client = _api.CreateApiClient();
+        var page = await client.GetFromJsonAsync<ProductListJson>("/api/v1/storefront/products?q=zzzz-no-match-jaadi&pageSize=10");
+        Assert.NotNull(page);
+        Assert.Empty(page!.Items);
+    }
+
+    [Fact]
+    public async Task Invalid_price_range_returns_validation_problem()
+    {
+        var client = _api.CreateApiClient();
+        var response = await client.GetAsync("/api/v1/storefront/products?minPrice=500&maxPrice=100");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Invalid_cursor_returns_validation_problem()
+    {
+        var client = _api.CreateApiClient();
+        var response = await client.GetAsync("/api/v1/storefront/products?cursor=not-a-cursor");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task In_stock_only_excludes_zero_inventory_products()
+    {
+        var client = _api.CreateApiClient();
+        var all = await client.GetFromJsonAsync<ProductListJson>("/api/v1/storefront/products?q=ribbon-pakoda&pageSize=5");
+        Assert.NotNull(all);
+        Assert.Contains(all!.Items, p => p.Slug == "ribbon-pakoda");
+
+        var inStock = await client.GetFromJsonAsync<ProductListJson>(
+            "/api/v1/storefront/products?q=ribbon-pakoda&inStockOnly=true&pageSize=5");
+        Assert.NotNull(inStock);
+        Assert.DoesNotContain(inStock!.Items, p => p.Slug == "ribbon-pakoda");
+    }
+
+    [Fact]
     public async Task Pagination_returns_next_cursor()
     {
         var client = _api.CreateApiClient();
@@ -78,5 +132,6 @@ public sealed class StorefrontTests(SqlServerFixture database)
         string Name,
         string Slug,
         string CategorySlug,
-        decimal Price);
+        decimal Price,
+        bool InStock);
 }
