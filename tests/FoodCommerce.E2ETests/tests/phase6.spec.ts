@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { newCustomer, open, signUp, signIn, PASSWORD } from './support';
+import {
+  advanceAdminFulfilmentToShipped,
+  newCustomer,
+  open,
+  signOut,
+  signUp,
+  signIn,
+  PASSWORD,
+} from './support';
 
 const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
@@ -56,23 +64,18 @@ test.describe('Phase 6 orders', () => {
     await expect(page.getByTestId('complete-order-number')).toBeVisible({ timeout: 30_000 });
     const orderNumber = await page.getByTestId('complete-order-number').innerText();
 
+    await signOut(page);
     await open(page, '/auth/login');
     await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
     await open(page, '/admin/orders');
     await expect(page.getByTestId('admin-orders')).toBeVisible();
-    await page.getByTestId('admin-orders-search').fill(orderNumber);
+    await page.getByTestId('admin-orders-search').fill(orderNumber.trim());
     await page.getByRole('button', { name: 'Apply' }).click();
-    await page.getByRole('link', { name: orderNumber }).click();
+    await page.getByRole('link', { name: orderNumber.trim() }).click();
     await expect(page.getByTestId('admin-order-detail')).toBeVisible();
-    for (const status of ['Processing', 'Packed', 'Shipped'] as const) {
-      await page.locator('select[name="status"]').selectOption(status);
-      if (status === 'Shipped') {
-        await page.getByTestId('admin-tracking-number').fill('JP-TRACK-99');
-      }
-      await page.getByRole('button', { name: 'Save fulfilment' }).click();
-      await expect(page.getByTestId('admin-order-detail')).toBeVisible();
-    }
+    await advanceAdminFulfilmentToShipped(page, 'JP-TRACK-99');
 
+    await signOut(page);
     await open(page, '/auth/login');
     await signIn(page, customer.email, PASSWORD);
     await open(page, '/account/orders');

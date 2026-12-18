@@ -1,10 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { open } from './support';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { screenshotPhaseDir } from './screenshot-dir';
+import { open, screenshotDir } from './support';
 
-const OUT_DIR = screenshotPhaseDir('phase2', 'PHASE2_SCREENSHOT_DIR');
+const OUT_DIR = screenshotDir('PHASE2_SCREENSHOT_DIR', 'phase2');
 
 test.describe('Phase 2 screenshots', () => {
   test.beforeAll(() => {
@@ -19,7 +18,7 @@ test.describe('Phase 2 screenshots', () => {
     test(`capture homepage ${name}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await open(page, '/');
-      await expect(page.getByText('Bestsellers')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Bestsellers', exact: true })).toBeVisible();
       await page.screenshot({ path: path.join(OUT_DIR, `homepage-${name}.png`), fullPage: true });
     });
 

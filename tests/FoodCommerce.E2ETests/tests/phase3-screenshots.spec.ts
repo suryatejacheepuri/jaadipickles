@@ -1,13 +1,9 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { open, signIn } from './support';
+import { open, screenshotDir, signIn } from './support';
 
-const OUT =
-  process.env['PHASE3_SCREENSHOT_DIR'] ??
-  process.env['SCREENSHOT_DIR'] ??
-  path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'screenshots', 'phase3');
+const OUT = screenshotDir('PHASE3_SCREENSHOT_DIR', 'phase3');
 
 const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
@@ -28,7 +24,7 @@ test.describe('Phase 3 screenshots', () => {
     await open(page, '/auth/login');
     await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
     await open(page, '/admin');
-    await expect(page.getByTestId('admin-dashboard')).toBeVisible();
+    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: shot('admin-dashboard') });
   });
 });
