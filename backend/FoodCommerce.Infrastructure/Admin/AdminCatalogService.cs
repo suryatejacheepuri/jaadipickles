@@ -49,11 +49,20 @@ internal sealed partial class AdminCatalogService(
                 v.Inventory.LowStockThreshold))
             .ToListAsync(cancellationToken);
 
-        var recent = await db.Orders.AsNoTracking()
+        var recentRows = await db.Orders.AsNoTracking()
             .OrderByDescending(o => o.PlacedAtUtc)
             .Take(8)
-            .Select(o => new AdminRecentOrderDto(o.Id, o.OrderNumber, o.Status.ToString(), o.PaymentStatus.ToString(), o.GrandTotal, o.PlacedAtUtc))
+            .Select(o => new { o.Id, o.OrderNumber, o.Status, o.PaymentStatus, o.GrandTotal, o.PlacedAtUtc })
             .ToListAsync(cancellationToken);
+        var recent = recentRows
+            .Select(o => new AdminRecentOrderDto(
+                o.Id,
+                o.OrderNumber,
+                o.Status.ToString(),
+                o.PaymentStatus.ToString(),
+                o.GrandTotal,
+                o.PlacedAtUtc))
+            .ToList();
 
         var bestsellers = await db.Products.AsNoTracking()
             .Where(p => p.Status == ProductStatus.Published && p.IsBestseller)

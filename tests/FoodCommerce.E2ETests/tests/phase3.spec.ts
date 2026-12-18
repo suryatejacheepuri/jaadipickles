@@ -19,15 +19,20 @@ test.describe('Phase 3 product detail and admin', () => {
 
   test('admin dashboard and pricing screens', async ({ page }) => {
     await signInAsAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+<<<<<<< HEAD
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 60_000 });
     await page.getByRole('link', { name: 'Products' }).click();
+=======
+    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 15_000 });
+    await page.locator('aside.admin-nav').getByRole('link', { name: 'Products' }).click();
+>>>>>>> origin/cursor/phase5-checkout-razorpay
     await expect(page.getByTestId('admin-products')).toBeVisible();
-    await page.getByRole('link', { name: 'Pricing' }).click();
+    await page.locator('aside.admin-nav').getByRole('link', { name: 'Pricing' }).click();
     await expect(page.getByTestId('admin-pricing')).toBeVisible();
-    await page.getByRole('link', { name: 'Categories' }).click();
+    await page.locator('aside.admin-nav').getByRole('link', { name: 'Categories' }).click();
     await expect(page.getByTestId('admin-categories')).toBeVisible();
-    await page.getByRole('link', { name: 'Banners' }).click();
+    await page.locator('aside.admin-nav').getByRole('link', { name: 'Banners' }).click();
     await expect(page.getByTestId('admin-banners')).toBeVisible();
   });
 });
