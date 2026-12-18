@@ -9,11 +9,12 @@ using FoodCommerce.Domain.Identity;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Platform;
 using FoodCommerce.Infrastructure.Catalog;
+using FoodCommerce.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 namespace FoodCommerce.Infrastructure.Admin;
 
 internal sealed partial class AdminCatalogService(
-    IApplicationDbContext db,
+    ApplicationDbContext db,
     CatalogCacheInvalidator cache,
     IOutboxDispatcher outboxDispatcher,
     IValidator<UpsertAdminCategoryRequest> categoryValidator,
@@ -361,7 +362,7 @@ internal sealed partial class AdminCatalogService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var banner = MapToBanner(new Banner(), request, now);
+        var banner = MapToBanner(new global::FoodCommerce.Domain.Commerce.Banner(), request, now);
         db.Banners.Add(banner);
         Audit(AuditActions.BannerCreated, actorUserId, nameof(Banner), banner.Id, client, now, new { banner.Title });
         EnqueueBannerChanged(banner, client, now);
@@ -438,7 +439,10 @@ internal sealed partial class AdminCatalogService(
             : dto;
     }
 
-    private static Banner MapToBanner(Banner banner, UpsertAdminBannerRequest request, DateTimeOffset now)
+    private static global::FoodCommerce.Domain.Commerce.Banner MapToBanner(
+        global::FoodCommerce.Domain.Commerce.Banner banner,
+        UpsertAdminBannerRequest request,
+        DateTimeOffset now)
     {
         banner.Placement = request.Placement;
         banner.Title = request.Title.Trim();
@@ -503,7 +507,7 @@ internal sealed partial class AdminCatalogService(
         OutboxWriter.Enqueue(db, OutboxEventTypes.CategoryVisibilityChanged, evt, client, now);
     }
 
-    private void EnqueueBannerChanged(Banner banner, ClientContext client, DateTimeOffset now)
+    private void EnqueueBannerChanged(global::FoodCommerce.Domain.Commerce.Banner banner, ClientContext client, DateTimeOffset now)
     {
         var evt = new BannerChangedRealtimeEvent(banner.Id, banner.Placement.ToString(), banner.IsActive);
         OutboxWriter.Enqueue(db, OutboxEventTypes.BannerChanged, evt, client, now);

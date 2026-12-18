@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { combineLatest, map, switchMap, tap } from 'rxjs';
+import { catchError, combineLatest, map, of, switchMap, tap } from 'rxjs';
 import { toApiProblem } from '../../core/api/api';
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { ProductCard, ProductListParams, ProductSort } from '../../core/catalog/catalog.models';
@@ -134,6 +134,7 @@ export class ShopPage implements OnInit {
     inject(SeoService).setPage({
       title: 'Shop',
       description: 'Browse pickles, podis, snacks and traditional foods from Jaadi Pickles.',
+      canonicalPath: '/shop',
     });
   }
 
@@ -214,8 +215,12 @@ export class ShopPage implements OnInit {
     };
   }
 
-  private parseMoney(raw: string): number | null {
-    const trimmed = raw.trim();
+  private parseMoney(raw: string | number | null | undefined): number | null {
+    if (raw === null || raw === undefined) {
+      return null;
+    }
+
+    const trimmed = String(raw).trim();
     if (!trimmed) {
       return null;
     }
@@ -245,27 +250,26 @@ export class ShopPage implements OnInit {
     }
     this.lastParams = this.buildParams();
     return this.catalog.listProducts(this.lastParams).pipe(
-      tap({
-        next: (page) => {
-          this.products.set(page.items);
-          this.nextCursor = page.nextCursor;
-          this.hasMore.set(!!page.nextCursor);
+      tap((page) => {
+        this.products.set(page.items);
+        this.nextCursor = page.nextCursor;
+        this.hasMore.set(!!page.nextCursor);
+        this.state.set('ready');
+        this.serverFilterError.set(null);
+      }),
+      catchError((err) => {
+        const problem = toApiProblem(err);
+        if (problem.status === 400 && Object.keys(problem.fieldErrors).length) {
+          this.serverFilterError.set(problem.title);
           this.state.set('ready');
-          this.serverFilterError.set(null);
-        },
-        error: (err) => {
-          const problem = toApiProblem(err);
-          if (problem.status === 400 && Object.keys(problem.fieldErrors).length) {
-            this.serverFilterError.set(problem.title);
-            this.state.set('ready');
-            this.products.set([]);
-          } else if (problem.status === 0 || problem.status >= 500) {
-            this.state.set('error');
-          } else {
-            this.serverFilterError.set(problem.title);
-            this.state.set('ready');
-          }
-        },
+          this.products.set([]);
+        } else if (problem.status === 0 || problem.status >= 500) {
+          this.state.set('error');
+        } else {
+          this.serverFilterError.set(problem.title);
+          this.state.set('ready');
+        }
+        return of({ items: [], nextCursor: null, pageSize: this.lastParams?.pageSize ?? 12 });
       }),
     );
   }

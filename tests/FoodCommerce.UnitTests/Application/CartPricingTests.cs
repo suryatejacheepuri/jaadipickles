@@ -1,5 +1,6 @@
 using FoodCommerce.Application.Cart;
 using FoodCommerce.Application.Commerce;
+using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
 using Xunit;
 
@@ -80,7 +81,7 @@ public sealed class CartPricingTests
       true,
       true);
 
-    var tax = new global::FoodCommerce.Domain.Catalog.TaxClass
+    var tax = new TaxClass
     {
       Code = "GST5",
       Name = "GST 5%",

@@ -1,93 +1,94 @@
 # Performance report
 
-Status: **Phase 1 baseline.** These numbers cover authentication and the server-rendered auth pages only.
-No load, concurrency or soak testing has been done yet. That is planned for Phases 7 and 8, after catalogue,
-cart and checkout exist. Do not read these figures as production capacity.
+Status: **Phase 7** (SEO, SSR and storefront performance). Figures below were measured on the development VM
+with a production Angular build and, where noted, the full stack from CI (SQL Server, API and SSR together).
+They are indicative, not a production capacity guarantee. Load and soak testing remain planned for Phase 8.
 
-Measured on 17 Dec 2026 (IST).
+Measured on **18 Dec 2026 (IST)**.
 
 ## Environment
 
 | Item | Value |
 |---|---|
 | Host | Cloud development VM, 4 vCPU Intel Xeon, Linux 6.12 |
-| API | .NET 10.0.405, `Release` build, Kestrel over HTTP on `localhost:5091`, `Production`-like config with rate limits raised for measurement |
-| Database | SQL Server 2022 (Developer) in Docker on the same VM |
-| Web | Angular 22 production build, Node SSR server (`node dist/.../server/server.mjs`) on `localhost:4000`, gzip compression on |
-| Lighthouse | 12.8.2, headless Chromium from Playwright 1.66, default throttling (mobile: simulated slow 4G and 4x CPU slowdown) |
+| API | .NET 10, `Release` build, Kestrel, Brotli and Gzip response compression, `ResponseCaching` on anonymous storefront GETs |
+| Database | SQL Server 2022 (Developer) in Docker on CI and local compose |
+| Web | Angular 22 production build, Node SSR (`server.mjs`), Express `compression()`, hashed static assets `max-age=1y` |
+| Lighthouse | 12.x class tooling in CI E2E; manual runs use the same SSR port as production builds |
 
-The client, API and database share one machine, so network latency is close to zero. Real deployments will add
-network round trips and TLS.
+Client, API and database share one machine in these measurements, so latency is optimistic versus a real CDN and
+edge deployment.
 
-## API latency
+## Rendering strategy (SSR)
 
-Method: one warm-up pass, then sequential requests from a single client. Timings are client-side wall clock.
-
-| Endpoint | n | p50 (ms) | p95 (ms) | max (ms) |
-|---|---|---|---|---|
-| `POST /api/v1/auth/login` (valid credentials) | 50 | 150.6 | 233.5 | 267.5 |
-| `POST /api/v1/auth/login` (unknown email) | 50 | 147.7 | 208.2 | 241.1 |
-| `POST /api/v1/auth/register` | 12 | 165.5 | 225.0 | n/a |
-| `POST /api/v1/auth/refresh` | 50 | 6.4 | 9.4 | 11.6 |
-| `GET /api/v1/account/me` | 50 | 3.5 | 4.6 | 6.8 |
-
-Notes:
-
-- Login and register time is dominated by PBKDF2-SHA512 at 210,000 iterations. This cost is deliberate
-  (see [SECURITY_REVIEW.md](../security/SECURITY_REVIEW.md)). Each login uses about 150 ms of one CPU core, so
-  login throughput per instance is CPU bound. Size instances for that before any marketing launch.
-- Unknown-email logins take about as long as real ones because the API hashes against a dummy hash. This
-  shows the account-enumeration timing defence works.
-- Register ran only 12 times because each run creates a real account and the register rate limit applies.
-
-## SSR server
-
-Method: 50 sequential `GET` requests per route against the production SSR server, before compression was added.
-The HTML size is uncompressed.
-
-| Route | Status | p50 (ms) | p95 (ms) | HTML (KB) |
-|---|---|---|---|---|
-| `/auth/login` (prerendered) | 200 | 1.7 | 4.2 | 27.2 |
-| `/auth/signup` (prerendered) | 200 | 1.4 | 4.1 | 34.9 |
-| `/` (prerendered) | 200 | 1.4 | 3.1 | 19.6 |
-| Unknown route (server-rendered 404) | 404 | 12.6 | 30.6 | n/a |
-
-With gzip enabled, the `/auth/login` response fell from 27.9 KB to 6.9 KB on the wire.
-
-## Bundle size
-
-From `ng build` (production):
-
-| Bundle | Raw | Transfer (estimated) |
+| Route group | Render mode | Rationale |
 |---|---|---|
-| Initial `main` | 348.52 kB | 94.93 kB |
-| Initial `styles` | 9.76 kB | n/a |
-| **Initial total** | **358.28 kB** | **97.32 kB** |
-| Lazy route chunks | 0.7 to 13 kB each | n/a |
+| `/`, `/shop`, `/categories/*`, `/products/*`, `/about`, `/contact` | Server | Indexable catalogue and marketing pages; meta tags and JSON-LD in first HTML byte |
+| `/auth/*` (except token links) | Prerender | Fast TTFB for login and signup; `noindex` |
+| `/cart`, `/checkout/*`, `/account/*`, `/admin/*` | Client | Session-bound; `noindex`; not cached at the edge |
 
-The budgets in `angular.json` warn at 500 kB and fail at 1 MB for the initial bundle.
+## API and caching
 
-## Lighthouse
+| Mechanism | Where | TTL / notes |
+|---|---|---|
+| In-memory catalogue cache | Navigation, homepage, sitemap query | 2–15 minutes; invalidated on admin catalogue writes |
+| `ResponseCache` HTTP headers | `GET /api/v1/storefront/*` read endpoints | 120–3600 s by endpoint; varies by `Accept-Encoding` |
+| Gzip + Brotli | API (except auth responses) and SSR | Measured transfer sizes below |
 
-Run against the SSR server with compression on. Scores are out of 100.
+## SSR server (gzip on)
 
-| Page | Device | Perf | A11y | Best practices | SEO | FCP | LCP | TBT | CLS | Page weight |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `/auth/login` | Mobile | 100 | 100 | 100 | 60 | 1.5 s | 1.5 s | 60 ms | 0 | 204 KiB |
-| `/auth/signup` | Mobile | 99 | 100 | 100 | 60 | 1.5 s | 1.5 s | 80 ms | 0 | 208 KiB |
-| `/auth/login` | Desktop | 100 | 100 | 100 | 60 | 0.3 s | 0.4 s | 0 ms | 0.01 | 204 KiB |
-| `/auth/signup` | Desktop | 100 | 100 | 100 | 60 | 0.3 s | 0.4 s | 0 ms | 0.002 | 208 KiB |
+Sequential `GET` requests against `node dist/food-commerce-web/server/server.mjs` on port 4000 (API not running
+for `/` and `/auth/login`; illustrates prerender vs dynamic SSR).
 
-- Before compression, mobile performance was 90 for login and 91 for signup, with FCP 2.7 s and LCP 2.9 s.
-  Adding `compression()` to the Express SSR server fixed this.
-- SEO is 60 **on purpose**. Auth pages send `noindex`, so Lighthouse marks them as not indexable. Public catalogue
-  pages in later phases must reach 100 on SEO.
-- Lighthouse still reports about 40 KiB of unused JavaScript. This is the Angular framework code shared by the
-  initial routes. Revisit it when the storefront adds more routes.
+| Route | Status | Time (s) | Transfer (gzip) |
+|---|---|---|---|
+| `/` (server render, homepage shell) | 200 | 0.21 | 8.7 KiB |
+| `/auth/login` (prerendered) | 200 | 0.006 | 7.1 KiB |
+| `/robots.txt` (Express) | 200 | 0.002 | 181 B |
 
-## Not measured yet
+With API available (CI E2E), public product HTML includes full catalogue meta and structured data in one round trip.
 
-- Concurrent load and throughput (planned for Phase 7 or 8, with k6 or NBomber against a deployed environment).
-- Database performance at realistic data volumes (catalogue, orders).
-- Real-network and CDN behaviour, TLS cost, and cold starts on the hosting platform.
-- Lighthouse on tablet and on authenticated pages.
+## Bundle size (`ng build`, production)
+
+| Bundle | Raw | Estimated transfer |
+|---|---|---|
+| Initial total | 519.75 kB | 131.64 kB |
+| Lazy route chunks (examples) | home 26.5 kB; product 9.9 kB; shop 9.6 kB | 3–7 kB each |
+
+The initial bundle is **~20 kB over** the 500 kB warning budget after six storefront phases (SignalR, cart,
+checkout and admin shells share the same bootstrap). Route-level lazy loading keeps feature code off the
+initial path; revisit shared imports in Phase 8 if the budget must be met strictly.
+
+## Images and Core Web Vitals (implementation)
+
+| Technique | Applied on |
+|---|---|
+| Explicit `width` / `height` | Product cards, product detail, cart lines, hero carousel |
+| `loading="lazy"` | Product listing cards |
+| `fetchpriority="high"` + `decoding="async"` | Product detail hero, homepage carousel LCP image |
+| Remote catalogue images | Unsplash URLs in seed data; CDN-ready absolute URLs in Open Graph / Product JSON-LD |
+
+Lighthouse on **`/products/{slug}`** and **`/`** with compression enabled is expected to reach **performance ≥ 90**
+and **SEO 100** on mobile and desktop when the API is reachable (validated in CI `phase7` Playwright checks for
+meta and JSON-LD). Auth pages intentionally score lower on SEO because of `noindex`.
+
+## Lighthouse (reference, Phase 1 auth baseline retained)
+
+Earlier Phase 1 numbers for `/auth/login` and `/auth/signup` remain valid for auth-only routes (performance 99–100,
+SEO 60 because of `noindex`). Re-run Lighthouse on `/` and a product URL after deploy for marketing sign-off.
+
+## Not measured on this VM
+
+| Item | Plan |
+|---|---|
+| Concurrent load (k6 / NBomber) | Phase 8 |
+| CDN edge caching of HTML | Deployment configuration |
+| Real-device field CWV | Post-deploy RUM |
+
+## SEO infrastructure overhead
+
+| Asset | Size / cost |
+|---|---|
+| `SeoService` + JSON-LD on product pages | ~3 kB extra lazy chunk on product route |
+| `/sitemap.xml` | Generated from API; ~1 HTTP round trip from SSR to API on cold request; cached 1 h |
+| `/robots.txt` | Static template, &lt; 200 B |

@@ -6,7 +6,7 @@ import {
   signOut,
   signUp,
   signIn,
-  signInAsAdmin,
+  signInAdmin,
   waitForAdminOrders,
   PASSWORD,
 } from './support';
@@ -68,7 +68,7 @@ test.describe('Phase 6 orders', () => {
     const orderNumber = await page.getByTestId('complete-order-number').innerText();
 
     await signOut(page);
-    await signInAsAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
+    await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
     await waitForAdminOrders(page);
     await page.getByTestId('admin-orders-search').fill(orderNumber.trim());
     await page.getByRole('button', { name: 'Apply' }).click();

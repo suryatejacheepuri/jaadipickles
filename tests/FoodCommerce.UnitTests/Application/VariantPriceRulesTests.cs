@@ -6,7 +6,7 @@ namespace FoodCommerce.UnitTests.Application;
 
 public sealed class VariantPriceRulesTests
 {
-    public static TheoryData<decimal, decimal, decimal?> ValidPriceCases => new()
+    public static TheoryData<decimal, decimal, decimal?> ValidPriceCases { get; } = new()
     {
         { 100m, 80m, 70m },
         { 100m, 100m, null },

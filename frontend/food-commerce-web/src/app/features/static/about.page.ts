@@ -54,6 +54,7 @@ export class AboutPage {
     inject(SeoService).setPage({
       title: 'About us',
       description: 'Learn how Jaadi Pickles crafts small-batch pickles, podis and snacks.',
+      canonicalPath: '/about',
     });
   }
 }

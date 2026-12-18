@@ -22,7 +22,7 @@ public sealed class CartTests(SqlServerFixture database)
     [Fact]
     public async Task Add_update_and_remove_cart_item_uses_server_prices()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         string? guestCart = null;
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
@@ -69,10 +69,10 @@ public sealed class CartTests(SqlServerFixture database)
     [Fact]
     public async Task Price_change_surfaces_as_cart_issue_until_acknowledged()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         string? guestCart = null;
         var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
-        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
+        Assert.True(login.Response.IsSuccessStatusCode);
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
 
@@ -87,14 +87,14 @@ public sealed class CartTests(SqlServerFixture database)
         guestCart = GuestCartCookieExtensions.MergeGuestCartCookie(guestCart, addResponse);
         var cart = await addResponse.Content.ReadFromJsonAsync<JsonElement>();
 
-        var products = await client.GetFromJsonAsync<JsonElement>(
+        var products = await client.GetJsonWithBearerAsync<JsonElement>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);
-        var productId = products.EnumerateArray()
+        var productId = products!.EnumerateArray()
             .First(p => p.GetProperty("slug").GetString() == "avakaya-mango-pickle")
             .GetProperty("id")
             .GetGuid();
-        var adminDetail = await client.GetFromJsonAsync<JsonElement>(
+        var adminDetail = await client.GetJsonWithBearerAsync<JsonElement>(
             $"/api/v1/admin/catalog/products/{productId}",
             login.AccessToken);
         var variant = adminDetail.GetProperty("variants").EnumerateArray()
@@ -141,14 +141,14 @@ public sealed class CartTests(SqlServerFixture database)
     [Fact]
     public async Task Inventory_outbox_is_written_when_stock_is_adjusted()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
-        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
-        var products = await client.GetFromJsonAsync<JsonElement>(
+        Assert.True(login.Response.IsSuccessStatusCode);
+        var products = await client.GetJsonWithBearerAsync<JsonElement>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);
-        var productId = products[0].GetProperty("id").GetGuid();
-        var detail = await client.GetFromJsonAsync<JsonElement>(
+        var productId = products![0].GetProperty("id").GetGuid();
+        var detail = await client.GetJsonWithBearerAsync<JsonElement>(
             $"/api/v1/admin/catalog/products/{productId}",
             login.AccessToken);
         var variant = detail.GetProperty("variants")[0];

@@ -98,12 +98,12 @@ public sealed class StorefrontTests(SqlServerFixture database)
     public async Task In_stock_only_excludes_zero_inventory_products()
     {
         var client = _api.CreateApiClient();
-        var all = await client.GetFromJsonAsync<ProductListJson>("/api/v1/storefront/products?q=ribbon-pakoda&pageSize=5");
+        var all = await client.GetFromJsonAsync<ProductListJson>("/api/v1/storefront/products?q=Ribbon%20Pakoda&pageSize=5");
         Assert.NotNull(all);
         Assert.Contains(all!.Items, p => p.Slug == "ribbon-pakoda");
 
         var inStock = await client.GetFromJsonAsync<ProductListJson>(
-            "/api/v1/storefront/products?q=ribbon-pakoda&inStockOnly=true&pageSize=5");
+            "/api/v1/storefront/products?q=Ribbon%20Pakoda&inStockOnly=true&pageSize=5");
         Assert.NotNull(inStock);
         Assert.DoesNotContain(inStock!.Items, p => p.Slug == "ribbon-pakoda");
     }
@@ -117,6 +117,18 @@ public sealed class StorefrontTests(SqlServerFixture database)
         var json = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(json.GetProperty("variants").GetArrayLength() >= 3);
         Assert.True(json.GetProperty("attributes").GetArrayLength() >= 1);
+    }
+
+    [Fact]
+    public async Task Sitemap_lists_static_routes_and_catalogue_slugs()
+    {
+        var client = _api.CreateApiClient();
+        var entries = await client.GetFromJsonAsync<List<SitemapEntryJson>>("/api/v1/storefront/sitemap");
+        Assert.NotNull(entries);
+        Assert.Contains(entries!, e => e.Path == "/");
+        Assert.Contains(entries!, e => e.Path == "/shop");
+        Assert.Contains(entries!, e => e.Path.StartsWith("/categories/pickles", StringComparison.Ordinal));
+        Assert.Contains(entries!, e => e.Path == "/products/avakaya-mango-pickle");
     }
 
     [Fact]
@@ -134,6 +146,8 @@ public sealed class StorefrontTests(SqlServerFixture database)
         Assert.NotEmpty(second!.Items);
         Assert.True(second.Items[0].Id != first.Items[0].Id);
     }
+
+    private sealed record SitemapEntryJson(string Path, DateTimeOffset? LastModifiedUtc);
 
     private sealed record NavigationCategoryJson(Guid Id, string Name, string Slug, List<NavigationCategoryJson>? Children);
 

@@ -90,7 +90,15 @@ export class CategoryPage implements OnInit {
           this.seo.setPage({
             title: cat.seoTitle ?? cat.name,
             description: cat.seoDescription ?? cat.description ?? `Shop ${cat.name} from Jaadi Pickles.`,
+            canonicalPath: `/categories/${cat.slug}`,
+            ogImage: cat.bannerImageUrl ?? cat.imageUrl ?? undefined,
+            ogImageAlt: cat.name,
           });
+          this.seo.setBreadcrumbList([
+            { name: 'Home', path: '/' },
+            { name: 'Shop', path: '/shop' },
+            { name: cat.name, path: `/categories/${cat.slug}` },
+          ]);
           this.loadPreview(cat.slug);
         },
         error: () => this.state.set('error'),

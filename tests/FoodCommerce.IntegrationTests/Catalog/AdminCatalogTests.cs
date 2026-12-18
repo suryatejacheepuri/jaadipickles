@@ -52,14 +52,14 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
-        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
-        Assert.NotNull(login.AccessToken);
-        var products = await client.GetFromJsonAsync<List<AdminProductJson>>(
+        Assert.True(login.Response.IsSuccessStatusCode);
+        Assert.False(string.IsNullOrEmpty(login.AccessToken));
+        var products = await client.GetJsonWithBearerAsync<List<AdminProductJson>>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);
         Assert.NotNull(products);
         var product = products!.First(p => p.Slug == "avakaya-mango-pickle");
-        var detail = await client.GetFromJsonAsync<AdminProductDetailJson>(
+        var detail = await client.GetJsonWithBearerAsync<AdminProductDetailJson>(
             $"/api/v1/admin/catalog/products/{product.Id}",
             login.AccessToken);
         var variant = detail!.Variants.First(v => v.Sku == "JP-AVAKAYA-500");
@@ -98,9 +98,8 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
-        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
-        Assert.NotNull(login.AccessToken);
-        var detail = await client.GetFromJsonAsync<AdminProductDetailJson>(
+        Assert.True(login.Response.IsSuccessStatusCode);
+        var detail = await client.GetJsonWithBearerAsync<AdminProductDetailJson>(
             "/api/v1/admin/catalog/products/" + (await FirstProductId(client, login.AccessToken)),
             login.AccessToken);
         var variant = detail!.Variants[0];
@@ -116,6 +115,7 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     private static async Task<Guid> FirstProductId(HttpClient client, string? token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/catalog/products");
+        request.Headers.TryAddWithoutValidation("X-Requested-With", "JaadiPickles");
         if (token is not null)
         {
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
@@ -132,20 +132,4 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     private sealed record AdminProductDetailJson(IReadOnlyList<AdminVariantJson> Variants);
 
     private sealed record AdminVariantJson(Guid Id, string Sku, decimal BasePrice, decimal SellingPrice, decimal? DiscountPrice, int PriceVersion, string RowVersion);
-}
-
-internal static class AdminHttpJsonExtensions
-{
-    public static async Task<T?> GetFromJsonAsync<T>(this HttpClient client, string url, string? accessToken, CancellationToken cancellationToken = default)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        if (accessToken is not null)
-        {
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
-        }
-
-        var response = await client.SendAsync(request, cancellationToken);
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<T>(cancellationToken: cancellationToken);
-    }
 }

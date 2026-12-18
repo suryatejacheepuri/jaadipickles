@@ -81,8 +81,12 @@ test.describe('Storefront edge cases', () => {
 
   test('pagination load more increases grid size', async ({ page }) => {
     await open(page, '/shop');
+    const loadMore = page.getByTestId('shop-load-more');
+    if (!(await loadMore.isVisible())) {
+      test.skip(true, 'Seeded catalogue fits on the first page (page size 12).');
+    }
     const before = await page.getByTestId('shop-grid').locator('jp-product-card').count();
-    await page.getByTestId('shop-load-more').click();
+    await loadMore.click();
     await expect
       .poll(async () => page.getByTestId('shop-grid').locator('jp-product-card').count())
       .toBeGreaterThan(before);

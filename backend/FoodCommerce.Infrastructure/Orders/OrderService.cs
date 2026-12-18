@@ -283,7 +283,7 @@ internal sealed class OrderService(
 
     private async Task<Result<OrderDetailDto>> MapDetailAsync(Order order, CancellationToken cancellationToken)
     {
-        var refunds = await db.Set<Refund>().AsNoTracking()
+        var refunds = await db.Refunds.AsNoTracking()
             .Where(r => r.OrderId == order.Id)
             .OrderByDescending(r => r.ProcessedAtUtc)
             .Select(r => new OrderRefundDto(r.Id, r.Amount, r.Status.ToString(), r.Reason ?? string.Empty, r.ProcessedAtUtc))

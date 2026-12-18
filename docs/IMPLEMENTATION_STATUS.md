@@ -1,10 +1,10 @@
 # Implementation status
 
-Last updated: 18 Dec 2026 (IST), end of **Phase 6** (order confirmation, customer order history, admin order management).
+Last updated: 18 Dec 2026 (IST), end of **Phase 7** (SEO, SSR performance, caching and sitemap).
 
 **Nothing has been deployed, and the platform is not production-ready.**
-Phases 1–6 are implemented in code; evidence is in the test suites below and screenshots in the Project store
-`media/phase6/` (and earlier phase folders).
+Phases 1–7 are implemented in code; evidence is in the test suites below and screenshots in the Project store
+`media/phase7/` (and earlier phase folders).
 
 ## Status categories
 
@@ -238,10 +238,36 @@ See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
 | Order lifecycle + `OrderStatusHistory` on paid, cancel and fulfilment | Implemented and tested | U (`OrderStateMachineTests`) |
 | Admin UI `/admin/orders` | Implemented and tested | E, screenshots |
 
+## Phase 7 scope
+
+### SEO and discoverability (spec §15)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Server-rendered public routes (`/`, shop, categories, products, about, contact) | Implemented and tested | `app.routes.server.ts`, E (`phase7.spec.ts`) |
+| Slug URLs (`/products/{slug}`, `/categories/{slug}`) | Implemented | Phases 2–3; canonical URLs in Phase 7 |
+| Dynamic title, description, canonical, Open Graph, Twitter | Implemented and tested | `SeoService`, F (`seo.service.spec.ts`), E |
+| Product, Breadcrumb, Organization JSON-LD | Implemented and tested | `structured-data.ts`, E |
+| `/sitemap.xml` from catalogue | Implemented and tested | API `GET /storefront/sitemap`, I, E |
+| `/robots.txt` with disallow for auth, account, cart, checkout, admin | Implemented and tested | `server.ts`, E |
+| `noindex` on account, cart, checkout, admin, auth, design-system | Implemented | Page constructors / layouts |
+| Client-only render for cart, checkout, account, admin | Implemented | `app.routes.server.ts` |
+
+### Performance (spec §16)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| API response compression (Brotli/Gzip) | Implemented | `Program.cs` (Phase 1; auth excluded) |
+| HTTP `ResponseCache` on storefront reads | Implemented | `StorefrontController` |
+| In-memory catalogue caching (navigation, homepage, sitemap) | Implemented and tested | `CatalogQueries`, I |
+| SSR gzip, long-cache static assets | Implemented, not yet tested | `server.ts`, [PERFORMANCE_REPORT.md](performance/PERFORMANCE_REPORT.md) |
+| Lazy-loaded images, LCP `fetchpriority` on heroes | Implemented | `product-card`, `product.page`, `hero-carousel` |
+| Cursor pagination (no full-catalogue load) | Implemented | Phase 2 |
+| Measured performance report (no placeholders) | Implemented | PERFORMANCE_REPORT.md |
+
 ## Later phases (not implemented)
 
 | Phase | Scope | Status |
 |---|---|---|
-| 7 | SEO, SSR, performance, caching | Partly done: SSR and prerendering for auth pages, baseline performance measured |
-| 8 | Security hardening, automated testing, production hardening | Partly done: security review and test suites for Phase 1 scope |
+| 8 | Security hardening, automated testing, production hardening | Partly done: security review and test suites for Phases 1–7 |
 | 9 | Final independent quality review and remediation | Not started |
