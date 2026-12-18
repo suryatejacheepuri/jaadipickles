@@ -162,7 +162,7 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
         var variant = new ProductVariant
         {
             Product = product,
-            Sku = $"JP-{slug.Replace("-", "", StringComparison.Ordinal)[..Math.Min(slug.Length, 16)].ToUpperInvariant()}",
+            Sku = $"JP-{TruncateSkuStem(slug)}",
             Name = "500 g jar",
             NetWeightGrams = 500,
             PackageSize = "500 g glass jar",
@@ -222,6 +222,12 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
         StartsAtUtc = now.AddDays(-30),
         CreatedAtUtc = now,
     };
+
+    private static string TruncateSkuStem(string slug)
+    {
+        var stem = slug.Replace("-", "", StringComparison.Ordinal).ToUpperInvariant();
+        return stem.Length <= 16 ? stem : stem[..16];
+    }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Catalog seed skipped: categories already exist")]
     private static partial void LogSkipped(ILogger logger);
