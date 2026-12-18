@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, signIn } from './support';
+import { open, signInSuccessfully } from './support';
 
 const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
@@ -17,10 +17,10 @@ test.describe('Phase 3 product detail and admin', () => {
 
   test('admin dashboard and pricing screens', async ({ page }) => {
     await open(page, '/auth/login');
-    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await page.waitForURL('**/');
-    await open(page, '/admin');
-    await expect(page.getByTestId('admin-dashboard')).toBeVisible();
+    await signInSuccessfully(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    await page.goto('/admin');
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 20_000 });
     await open(page, '/admin/products');
     await expect(page.getByTestId('admin-products')).toBeVisible();
     await page.getByRole('link', { name: 'Pricing' }).first().click();

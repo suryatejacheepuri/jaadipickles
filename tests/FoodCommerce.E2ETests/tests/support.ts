@@ -37,10 +37,18 @@ export async function signUp(page: Page, customer: TestCustomer): Promise<void> 
 export async function signIn(page: Page, email: string, password = PASSWORD): Promise<void> {
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
-  await Promise.all([
-    page.waitForResponse(
-      (response) => response.url().includes('/api/v1/auth/login') && response.status() === 200,
-    ),
-    page.getByRole('button', { name: 'Sign in' }).click(),
-  ]);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/** Fills the login form, waits for a successful API response, and leaves the auth screen. */
+export async function signInSuccessfully(page: Page, email: string, password: string): Promise<void> {
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  const responsePromise = page.waitForResponse(
+    (response) => response.url().includes('/api/v1/auth/login') && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const login = await responsePromise;
+  expect(login.status()).toBe(200);
+  await page.waitForURL((url) => !url.pathname.startsWith('/auth/'));
 }

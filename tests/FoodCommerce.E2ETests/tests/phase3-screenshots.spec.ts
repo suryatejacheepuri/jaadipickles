@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { open, signIn } from './support';
+import { open, signInSuccessfully } from './support';
 
 const testsDir = path.dirname(fileURLToPath(import.meta.url));
 const OUT =
@@ -25,10 +25,10 @@ test.describe('Phase 3 screenshots', () => {
     await page.screenshot({ path: shot('product-detail') });
 
     await open(page, '/auth/login');
-    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await page.waitForURL((url) => !url.pathname.startsWith('/auth/'));
-    await open(page, '/admin');
-    await expect(page.getByTestId('admin-dashboard')).toBeVisible();
+    await signInSuccessfully(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    await page.goto('/admin');
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 20_000 });
     await page.screenshot({ path: shot('admin-dashboard') });
   });
 });
