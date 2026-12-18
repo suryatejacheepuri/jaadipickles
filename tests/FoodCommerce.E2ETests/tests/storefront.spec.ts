@@ -97,7 +97,7 @@ test.describe('Storefront edge cases', () => {
     await open(page, '/');
     await page.getByTestId('mobile-menu-open').click();
     await expect(page.getByTestId('mobile-nav')).toHaveAttribute('aria-hidden', 'false');
-    await page.getByLabel('Close menu').first().click();
+    await page.getByTestId('mobile-nav').getByRole('button', { name: 'Close menu' }).click();
     await expect(page.getByTestId('mobile-nav')).toHaveAttribute('aria-hidden', 'true');
   });
 
