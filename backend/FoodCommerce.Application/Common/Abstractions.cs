@@ -40,7 +40,7 @@ public interface IApplicationDbContext
 
     DbSet<ProductImage> ProductImages { get; }
 
-    DbSet<Cart> Carts { get; }
+    DbSet<Commerce.Cart> Carts { get; }
 
     DbSet<Address> Addresses { get; }
 

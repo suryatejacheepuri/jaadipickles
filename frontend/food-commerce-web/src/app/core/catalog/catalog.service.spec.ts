@@ -40,6 +40,8 @@ const productPage: ProductListPage = {
       isBestseller: true,
       isNewArrival: false,
       isFeatured: false,
+      defaultVariantId: 'v1',
+      priceVersion: 1,
     },
   ],
   nextCursor: 'abc',
