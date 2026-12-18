@@ -1,5 +1,6 @@
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
+using CommerceCart = FoodCommerce.Domain.Commerce.Cart;
 using FoodCommerce.Domain.Identity;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Payments;
@@ -40,7 +41,7 @@ public interface IApplicationDbContext
 
     DbSet<ProductImage> ProductImages { get; }
 
-    DbSet<Cart> Carts { get; }
+    DbSet<CommerceCart> Carts { get; }
 
     DbSet<Address> Addresses { get; }
 
