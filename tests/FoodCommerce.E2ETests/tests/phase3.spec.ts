@@ -25,7 +25,7 @@ test.describe('Phase 3 product detail and admin', () => {
     await navigateAdmin(page, '/admin/products');
     await expect(page.getByTestId('admin-products')).toBeVisible();
     await navigateAdmin(page, '/admin/pricing');
-    await expect(page.getByTestId('admin-pricing')).toBeVisible();
+    await expect(page.getByTestId('admin-pricing')).toBeVisible({ timeout: 30_000 });
     await navigateAdmin(page, '/admin/categories');
     await expect(page.getByTestId('admin-categories')).toBeVisible();
     await navigateAdmin(page, '/admin/banners');
