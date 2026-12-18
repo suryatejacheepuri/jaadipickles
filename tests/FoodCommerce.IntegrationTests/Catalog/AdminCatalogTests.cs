@@ -14,7 +14,7 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     private readonly ApiFactory _api = database.GetApi("admin-catalog", new Dictionary<string, string?>
     {
         ["Database:SeedCatalogOnStartup"] = "true",
-        ["BootstrapAdmin:Email"] = "admin.catalog@test",
+        ["BootstrapAdmin:Email"] = "admin.catalog@example.com",
         ["BootstrapAdmin:Password"] = "Admin&Pickle2026",
         ["BootstrapAdmin:MobileNumber"] = "+919222222222",
     });
@@ -29,6 +29,17 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     }
 
     [Fact]
+    public async Task Dashboard_returns_for_bootstrap_admin()
+    {
+        var client = _api.CreateApiClient();
+        var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
+        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
+        var response = await client.GetWithTokenAsync("/api/v1/admin/catalog/dashboard", login.AccessToken);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, body);
+    }
+
+    [Fact]
     public async Task Unpublished_slug_returns_not_found()
     {
         var client = _api.CreateApiClient();
@@ -40,7 +51,9 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     public async Task Price_change_persists_history_audit_and_outbox()
     {
         var client = _api.CreateApiClient();
-        var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
+        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
+        Assert.NotNull(login.AccessToken);
         var products = await client.GetFromJsonAsync<List<AdminProductJson>>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);
@@ -84,7 +97,9 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     public async Task Invalid_price_relationship_is_rejected()
     {
         var client = _api.CreateApiClient();
-        var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
+        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
+        Assert.NotNull(login.AccessToken);
         var detail = await client.GetFromJsonAsync<AdminProductDetailJson>(
             "/api/v1/admin/catalog/products/" + (await FirstProductId(client, login.AccessToken)),
             login.AccessToken);

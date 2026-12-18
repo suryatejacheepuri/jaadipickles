@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { API_BASE_URL } from '../../core/api/api';
 import { UserProfile } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -16,7 +16,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'jp-account-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Card, Button, Alert, ErrorState, Skeleton, Icon],
+  imports: [Card, Button, Alert, ErrorState, Skeleton, Icon, RouterLink],
   template: `
     <div class="jp-container account">
       <header class="account__head">
@@ -68,6 +68,9 @@ type LoadState = 'loading' | 'ready' | 'error';
       }
 
       <div class="account__actions">
+        @if (canManageCatalog()) {
+          <a jpButton routerLink="/admin" data-testid="account-admin-link">Administration</a>
+        }
         <button jpButton variant="secondary" type="button" [loading]="signingOut()" (click)="signOut()">
           <jp-icon name="log-out" [size]="18" /> Sign out
         </button>
@@ -127,6 +130,11 @@ export class AccountPage implements OnInit {
   private readonly api = inject(API_BASE_URL);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
+  protected readonly canManageCatalog = computed(() => {
+    const roles = this.auth.user()?.roles ?? [];
+    return roles.includes('Admin') || roles.includes('CatalogManager');
+  });
   private readonly toasts = inject(ToastService);
 
   protected readonly state = signal<LoadState>('loading');

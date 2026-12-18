@@ -10,8 +10,6 @@ using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Platform;
 using FoodCommerce.Infrastructure.Catalog;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-
 namespace FoodCommerce.Infrastructure.Admin;
 
 internal sealed partial class AdminCatalogService(
@@ -22,17 +20,14 @@ internal sealed partial class AdminCatalogService(
     IValidator<UpsertAdminProductRequest> productValidator,
     IValidator<UpdateVariantPriceRequest> priceValidator,
     IValidator<UpsertAdminBannerRequest> bannerValidator,
-    TimeProvider timeProvider,
-    ILogger<AdminCatalogService> logger) : IAdminCatalogService
+    TimeProvider timeProvider) : IAdminCatalogService
 {
     public async Task<AdminDashboardDto> GetDashboardAsync(CancellationToken cancellationToken)
     {
         var totalOrders = await db.Orders.CountAsync(cancellationToken);
         var revenue = await db.Orders
             .Where(o => o.PaymentStatus == PaymentStatus.Paid)
-            .Select(o => o.GrandTotal)
-            .DefaultIfEmpty(0)
-            .SumAsync(cancellationToken);
+            .SumAsync(o => o.GrandTotal, cancellationToken);
         var customers = await db.Users.CountAsync(u => u.Roles.Any(r => r.RoleId == Roles.CustomerId), cancellationToken);
         var products = await db.Products.CountAsync(p => p.Status != ProductStatus.Archived, cancellationToken);
         var pending = await db.Orders.CountAsync(o => o.Status == OrderStatus.PendingPayment, cancellationToken);
@@ -52,11 +47,20 @@ internal sealed partial class AdminCatalogService(
                 v.Inventory.LowStockThreshold))
             .ToListAsync(cancellationToken);
 
-        var recent = await db.Orders.AsNoTracking()
+        var recentRows = await db.Orders.AsNoTracking()
             .OrderByDescending(o => o.PlacedAtUtc)
             .Take(8)
-            .Select(o => new AdminRecentOrderDto(o.Id, o.OrderNumber, o.Status.ToString(), o.PaymentStatus.ToString(), o.GrandTotal, o.PlacedAtUtc))
+            .Select(o => new { o.Id, o.OrderNumber, o.Status, o.PaymentStatus, o.GrandTotal, o.PlacedAtUtc })
             .ToListAsync(cancellationToken);
+        var recent = recentRows
+            .Select(o => new AdminRecentOrderDto(
+                o.Id,
+                o.OrderNumber,
+                o.Status.ToString(),
+                o.PaymentStatus.ToString(),
+                o.GrandTotal,
+                o.PlacedAtUtc))
+            .ToList();
 
         var bestsellers = await db.Products.AsNoTracking()
             .Where(p => p.Status == ProductStatus.Published && p.IsBestseller)
@@ -342,7 +346,7 @@ internal sealed partial class AdminCatalogService(
     public async Task<IReadOnlyList<AdminBannerDto>> ListBannersAsync(CancellationToken cancellationToken) =>
         await db.Banners.AsNoTracking()
             .OrderBy(b => b.Placement).ThenBy(b => b.DisplayOrder)
-            .Select(MapBanner)
+            .Select(b => MapBanner(b))
             .ToListAsync(cancellationToken);
 
     public async Task<Result<AdminBannerDto>> CreateBannerAsync(
@@ -364,7 +368,7 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking().Where(b => b.Id == banner.Id).Select(MapBanner).SingleAsync(cancellationToken);
+        return await db.Banners.AsNoTracking().Where(b => b.Id == banner.Id).Select(b => MapBanner(b)).SingleAsync(cancellationToken);
     }
 
     public async Task<Result<AdminBannerDto>> UpdateBannerAsync(
@@ -392,7 +396,7 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking().Where(b => b.Id == id).Select(MapBanner).SingleAsync(cancellationToken);
+        return await db.Banners.AsNoTracking().Where(b => b.Id == id).Select(b => MapBanner(b)).SingleAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<AttributeDefinitionDto>> ListAttributeDefinitionsAsync(CancellationToken cancellationToken) =>
@@ -458,7 +462,7 @@ internal sealed partial class AdminCatalogService(
         return banner;
     }
 
-    private static AdminBannerDto MapBanner(Banner b) => new(
+    private static AdminBannerDto MapBanner(global::FoodCommerce.Domain.Commerce.Banner b) => new(
         b.Id,
         b.Placement,
         b.Title,

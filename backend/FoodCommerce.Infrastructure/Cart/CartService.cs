@@ -7,7 +7,7 @@ using FoodCommerce.Domain.Commerce;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-namespace FoodCommerce.Infrastructure.Cart;
+namespace FoodCommerce.Infrastructure.ShoppingCart;
 
 internal sealed class CartService(
     IApplicationDbContext db,
@@ -68,8 +68,6 @@ internal sealed class CartService(
         {
             cart.Items.Add(new CartItem
             {
-                Id = Guid.NewGuid(),
-                CartId = cart.Id,
                 VariantId = variant.Id,
                 Quantity = request.Quantity,
                 LastSeenUnitPrice = variant.EffectivePrice,
@@ -352,8 +350,6 @@ internal sealed class CartService(
             {
                 userCart.Items.Add(new CartItem
                 {
-                    Id = Guid.NewGuid(),
-                    CartId = userCart.Id,
                     VariantId = guestItem.VariantId,
                     Quantity = qty,
                     LastSeenUnitPrice = variant.EffectivePrice,
@@ -388,13 +384,14 @@ internal sealed class CartService(
             .AsQueryable();
 
         var cart = owner.UserId is { } uid
-            ? await query.SingleOrDefaultAsync(c => c.UserId == uid, cancellationToken)
-            : await query.SingleOrDefaultAsync(c => c.GuestId == owner.GuestId, cancellationToken);
+            ? await query.Where(c => c.UserId == uid).OrderByDescending(c => c.UpdatedAtUtc).FirstOrDefaultAsync(cancellationToken)
+            : await query.Where(c => c.GuestId == owner.GuestId).OrderByDescending(c => c.UpdatedAtUtc).FirstOrDefaultAsync(cancellationToken);
 
         if (cart is null)
         {
             return new CartDto(
                 Guid.Empty,
+                [],
                 [],
                 new CartTotalsDto(0, 0, 0, 0, 0, "INR", null, false),
                 [],
@@ -481,7 +478,6 @@ internal sealed class CartService(
         var expires = now.AddDays(_options.GuestLifetimeDays);
         var cart = new Cart
         {
-            Id = Guid.NewGuid(),
             UserId = owner.UserId,
             GuestId = owner.UserId is null ? owner.GuestId : null,
             ExpiresAtUtc = owner.UserId is null ? expires : null,

@@ -42,11 +42,17 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Cart> Carts => Set<Cart>();
 
+    public DbSet<Coupon> Coupons => Set<Coupon>();
+
     public DbSet<Address> Addresses => Set<Address>();
 
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<Payment> Payments => Set<Payment>();
+
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+
+    public DbSet<Refund> Refunds => Set<Refund>();
 
     public DbSet<Banner> Banners => Set<Banner>();
 

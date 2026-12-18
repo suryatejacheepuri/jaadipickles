@@ -33,6 +33,18 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'admin',
+    canActivate: [roleGuard('Admin', 'CatalogManager')],
+    loadComponent: () => import('./features/admin/admin-layout').then((m) => m.AdminLayout),
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./features/admin/admin-dashboard.page').then((m) => m.AdminDashboardPage) },
+      { path: 'categories', loadComponent: () => import('./features/admin/admin-categories.page').then((m) => m.AdminCategoriesPage) },
+      { path: 'products', loadComponent: () => import('./features/admin/admin-products.page').then((m) => m.AdminProductsPage) },
+      { path: 'pricing', loadComponent: () => import('./features/admin/admin-pricing.page').then((m) => m.AdminPricingPage) },
+      { path: 'banners', loadComponent: () => import('./features/admin/admin-banners.page').then((m) => m.AdminBannersPage) },
+    ],
+  },
+  {
     path: '',
     component: SiteShell,
     children: [
@@ -47,6 +59,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/product/product.page').then((m) => m.ProductPage),
       },
       { path: 'cart', loadComponent: () => import('./features/cart/cart.page').then((m) => m.CartPage) },
+      {
+        path: 'checkout',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/checkout/checkout.page').then((m) => m.CheckoutPage),
+      },
+      {
+        path: 'checkout/payment/:orderId',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/checkout/checkout-payment.page').then((m) => m.CheckoutPaymentPage),
+      },
+      {
+        path: 'checkout/complete/:orderId',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/checkout/checkout-complete.page').then((m) => m.CheckoutCompletePage),
+      },
       { path: 'about', loadComponent: () => import('./features/static/about.page').then((m) => m.AboutPage) },
       { path: 'contact', loadComponent: () => import('./features/static/contact.page').then((m) => m.ContactPage) },
       {
@@ -59,18 +86,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/design-system/design-system.page').then((m) => m.DesignSystemPage),
       },
       { path: '**', loadComponent: () => import('./features/not-found/not-found.page').then((m) => m.NotFoundPage) },
-    ],
-  },
-  {
-    path: 'admin',
-    canActivate: [roleGuard('Admin', 'CatalogManager')],
-    loadComponent: () => import('./features/admin/admin-layout').then((m) => m.AdminLayout),
-    children: [
-      { path: '', pathMatch: 'full', loadComponent: () => import('./features/admin/admin-dashboard.page').then((m) => m.AdminDashboardPage) },
-      { path: 'categories', loadComponent: () => import('./features/admin/admin-categories.page').then((m) => m.AdminCategoriesPage) },
-      { path: 'products', loadComponent: () => import('./features/admin/admin-products.page').then((m) => m.AdminProductsPage) },
-      { path: 'pricing', loadComponent: () => import('./features/admin/admin-pricing.page').then((m) => m.AdminPricingPage) },
-      { path: 'banners', loadComponent: () => import('./features/admin/admin-banners.page').then((m) => m.AdminBannersPage) },
     ],
   },
 ];

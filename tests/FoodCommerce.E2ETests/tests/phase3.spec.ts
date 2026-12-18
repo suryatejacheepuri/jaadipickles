@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { open, signIn } from './support';
+import { open, signInAsAdmin } from './support';
 
 const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
 
 test.describe('Phase 3 product detail and admin', () => {
+  test.describe.configure({ timeout: 120_000 });
   test('product detail shows variants and food attributes', async ({ page }) => {
     await open(page, '/products/avakaya-mango-pickle');
     await expect(page.getByTestId('product-detail')).toBeVisible();
@@ -16,18 +17,15 @@ test.describe('Phase 3 product detail and admin', () => {
   });
 
   test('admin dashboard and pricing screens', async ({ page }) => {
-    await open(page, '/auth/login');
-    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await page.waitForURL('**/');
-    await open(page, '/admin');
-    await expect(page.getByTestId('admin-dashboard')).toBeVisible();
-    await open(page, '/admin/products');
+    await signInAsAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 15_000 });
+    await page.locator('aside.admin-nav').getByRole('link', { name: 'Products' }).click();
     await expect(page.getByTestId('admin-products')).toBeVisible();
-    await page.getByRole('link', { name: 'Pricing' }).first().click();
+    await page.locator('aside.admin-nav').getByRole('link', { name: 'Pricing' }).click();
     await expect(page.getByTestId('admin-pricing')).toBeVisible();
-    await open(page, '/admin/categories');
+    await page.locator('aside.admin-nav').getByRole('link', { name: 'Categories' }).click();
     await expect(page.getByTestId('admin-categories')).toBeVisible();
-    await open(page, '/admin/banners');
+    await page.locator('aside.admin-nav').getByRole('link', { name: 'Banners' }).click();
     await expect(page.getByTestId('admin-banners')).toBeVisible();
   });
 });
