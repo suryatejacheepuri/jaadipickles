@@ -109,14 +109,15 @@ public sealed class SessionTests(SqlServerFixture database)
     [Fact]
     public async Task Logout_on_one_device_keeps_other_sessions_alive()
     {
-        var client = _api.CreateApiClient();
+        var phoneClient = _api.CreateApiClient();
+        var laptopClient = _api.CreateApiClient();
         var user = TestUser.Random();
-        var phone = await client.RegisterAsync(user);
-        var laptop = await client.LoginAsync(user.Email, user.Password);
+        var phone = await phoneClient.RegisterAsync(user);
+        var laptop = await laptopClient.LoginAsync(user.Email, user.Password);
 
-        await client.LogoutAsync(phone.RefreshCookie);
+        await phoneClient.LogoutAsync(phone.RefreshCookie);
 
-        Assert.Equal(HttpStatusCode.OK, (await client.RefreshAsync(laptop.RefreshCookie)).Response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await laptopClient.RefreshAsync(laptop.RefreshCookie)).Response.StatusCode);
     }
 
     [Fact]

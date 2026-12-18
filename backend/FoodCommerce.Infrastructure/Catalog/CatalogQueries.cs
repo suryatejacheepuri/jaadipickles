@@ -80,7 +80,7 @@ internal sealed partial class CatalogQueries(
         {
             return new Error(
                 CatalogErrorCodes.InvalidPriceRange,
-                "Minimum price cannot exceed maximum price.",
+                "Minimum price cannot be greater than maximum price.",
                 ErrorType.Validation);
         }
 
