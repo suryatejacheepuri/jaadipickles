@@ -57,26 +57,20 @@ public sealed class OrderManagementTests(SqlServerFixture database)
         var client = _api.CreateApiClient();
         var customer = await client.RegisterAsync(TestUser.Random(AdminPassword));
         var admin = await client.LoginAsync("orders.admin@example.com", AdminPassword);
+        Assert.Equal(HttpStatusCode.OK, admin.Response.StatusCode);
         var orderId = await PlacePaidOrderAsync(client, customer.AccessToken!);
 
         var adminDetail = await (await client.GetWithTokenAsync($"/api/v1/admin/orders/{orderId}", admin.AccessToken)).ReadJsonAsync();
         var rowVersion = ReadRowVersion(adminDetail.GetProperty("rowVersion"));
-
-        using var update = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/admin/orders/{orderId}/fulfilment")
-        {
-            Content = JsonContent.Create(new
-            {
-                status = "Shipped",
-                note = "Dispatched from Hyderabad",
-                carrier = "BlueDart",
-                trackingNumber = "BD123456789",
-                trackingUrl = "https://example.com/track/BD123456789",
-                rowVersion,
-            }),
-        };
-        update.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", admin.AccessToken);
-        update.Headers.Add("X-Requested-With", "JaadiPickles");
-        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(update)).StatusCode);
+        await AdvanceToShippedAsync(
+            client,
+            admin.AccessToken!,
+            orderId,
+            rowVersion,
+            carrier: "BlueDart",
+            trackingNumber: "BD123456789",
+            trackingUrl: "https://example.com/track/BD123456789",
+            note: "Dispatched from Hyderabad");
 
         using var customerDetail = await client.GetWithTokenAsync($"/api/v1/account/orders/{orderId}", customer.AccessToken);
         var summary = (await customerDetail.ReadJsonAsync()).GetProperty("summary");
@@ -89,17 +83,12 @@ public sealed class OrderManagementTests(SqlServerFixture database)
         var client = _api.CreateApiClient();
         var customer = await client.RegisterAsync(TestUser.Random(AdminPassword));
         var admin = await client.LoginAsync("orders.admin@example.com", AdminPassword);
+        Assert.Equal(HttpStatusCode.OK, admin.Response.StatusCode);
         var orderId = await PlacePaidOrderAsync(client, customer.AccessToken!);
 
         var adminDetail = await (await client.GetWithTokenAsync($"/api/v1/admin/orders/{orderId}", admin.AccessToken)).ReadJsonAsync();
         var rowVersion = ReadRowVersion(adminDetail.GetProperty("rowVersion"));
-        using var ship = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/admin/orders/{orderId}/fulfilment")
-        {
-            Content = JsonContent.Create(new { status = "Shipped", rowVersion }),
-        };
-        ship.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", admin.AccessToken);
-        ship.Headers.Add("X-Requested-With", "JaadiPickles");
-        await client.SendAsync(ship);
+        await AdvanceToShippedAsync(client, admin.AccessToken!, orderId, rowVersion);
 
         using var cancel = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/account/orders/{orderId}/cancel")
         {
@@ -154,6 +143,60 @@ public sealed class OrderManagementTests(SqlServerFixture database)
         complete.Headers.Add("X-Requested-With", "JaadiPickles");
         await client.SendAsync(complete);
         return orderId;
+    }
+
+    private static async Task AdvanceToShippedAsync(
+        HttpClient client,
+        string adminToken,
+        Guid orderId,
+        byte[] rowVersion,
+        string? carrier = null,
+        string? trackingNumber = null,
+        string? trackingUrl = null,
+        string? note = null)
+    {
+        rowVersion = await UpdateFulfilmentAsync(client, adminToken, orderId, "Processing", rowVersion);
+        rowVersion = await UpdateFulfilmentAsync(client, adminToken, orderId, "Packed", rowVersion);
+        await UpdateFulfilmentAsync(
+            client,
+            adminToken,
+            orderId,
+            "Shipped",
+            rowVersion,
+            carrier,
+            trackingNumber,
+            trackingUrl,
+            note);
+    }
+
+    private static async Task<byte[]> UpdateFulfilmentAsync(
+        HttpClient client,
+        string adminToken,
+        Guid orderId,
+        string status,
+        byte[] rowVersion,
+        string? carrier = null,
+        string? trackingNumber = null,
+        string? trackingUrl = null,
+        string? note = null)
+    {
+        using var update = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/admin/orders/{orderId}/fulfilment")
+        {
+            Content = JsonContent.Create(new
+            {
+                status,
+                note,
+                carrier,
+                trackingNumber,
+                trackingUrl,
+                rowVersion,
+            }),
+        };
+        update.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", adminToken);
+        update.Headers.Add("X-Requested-With", "JaadiPickles");
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(update)).StatusCode);
+        var adminDetail = await (await client.GetWithTokenAsync($"/api/v1/admin/orders/{orderId}", adminToken)).ReadJsonAsync();
+        return ReadRowVersion(adminDetail.GetProperty("rowVersion"));
     }
 
     private static byte[] ReadRowVersion(JsonElement element) =>
