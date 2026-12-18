@@ -6,10 +6,15 @@ namespace FoodCommerce.UnitTests.Application;
 
 public sealed class VariantPriceRulesTests
 {
+    public static TheoryData<decimal, decimal, decimal?> ValidPriceCases => new()
+    {
+        { 100m, 80m, 70m },
+        { 100m, 100m, null },
+        { 0m, 0m, 0m },
+    };
+
     [Theory]
-    [InlineData(100, 80, 70)]
-    [InlineData(100, 100, null)]
-  [InlineData(0, 0, 0)]
+    [MemberData(nameof(ValidPriceCases))]
     public void Valid_prices_pass(decimal basePrice, decimal selling, decimal? discount)
     {
         Assert.Null(VariantPriceRules.Validate(basePrice, selling, discount));
