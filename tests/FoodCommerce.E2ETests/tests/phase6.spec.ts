@@ -64,9 +64,14 @@ test.describe('Phase 6 orders', () => {
     await page.getByRole('button', { name: 'Apply' }).click();
     await page.getByRole('link', { name: orderNumber }).click();
     await expect(page.getByTestId('admin-order-detail')).toBeVisible();
-    await page.locator('select[name="status"]').selectOption('Shipped');
-    await page.getByTestId('admin-tracking-number').fill('JP-TRACK-99');
-    await page.getByRole('button', { name: 'Save fulfilment' }).click();
+    for (const status of ['Processing', 'Packed', 'Shipped'] as const) {
+      await page.locator('select[name="status"]').selectOption(status);
+      if (status === 'Shipped') {
+        await page.getByTestId('admin-tracking-number').fill('JP-TRACK-99');
+      }
+      await page.getByRole('button', { name: 'Save fulfilment' }).click();
+      await expect(page.getByTestId('admin-order-detail')).toBeVisible();
+    }
 
     await open(page, '/auth/login');
     await signIn(page, customer.email, PASSWORD);

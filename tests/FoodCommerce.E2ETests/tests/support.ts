@@ -35,6 +35,14 @@ export async function signUp(page: Page, customer: TestCustomer): Promise<void> 
 }
 
 export async function signIn(page: Page, email: string, password = PASSWORD): Promise<void> {
+  await page.context().clearCookies();
+  await page.goto('about:blank');
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await open(page, '/auth/login');
+  await expect(page.getByLabel('Email address')).toBeVisible();
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();

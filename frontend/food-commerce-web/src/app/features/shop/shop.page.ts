@@ -215,8 +215,12 @@ export class ShopPage implements OnInit {
     };
   }
 
-  private parseMoney(raw: string): number | null {
-    const trimmed = raw.trim();
+  private parseMoney(raw: string | number | null | undefined): number | null {
+    if (raw === null || raw === undefined) {
+      return null;
+    }
+
+    const trimmed = String(raw).trim();
     if (!trimmed) {
       return null;
     }

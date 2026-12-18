@@ -2,10 +2,9 @@ import { test, expect } from '@playwright/test';
 import { open } from './support';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { screenshotPhaseDir } from './screenshot-dir';
 
-const OUT_DIR =
-  process.env['PHASE2_SCREENSHOT_DIR'] ??
-  '/cursor/stores/bc-8a01f8e1-de6d-4dec-8da4-f66619edb924/media/phase2';
+const OUT_DIR = screenshotPhaseDir('phase2', 'PHASE2_SCREENSHOT_DIR');
 
 test.describe('Phase 2 screenshots', () => {
   test.beforeAll(() => {
