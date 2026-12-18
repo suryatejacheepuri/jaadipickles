@@ -29,6 +29,29 @@ export async function openAdmin(page: Page, url: string): Promise<void> {
   await page.waitForLoadState('load');
 }
 
+/** Sets a reactive-form control value and emits the input events Angular listens for. */
+export async function setReactiveControl(page: Page, controlName: string, value: string): Promise<void> {
+  const input = page.locator(`input[formcontrolname="${controlName}"]`);
+  await input.evaluate((el, v) => {
+    const field = el as HTMLInputElement;
+    field.focus();
+    field.value = v;
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, data: v, inputType: 'insertText' }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+}
+
+export async function signInAsAdmin(
+  page: Page,
+  email: string,
+  password: string,
+  returnPath = '/admin',
+): Promise<void> {
+  await open(page, `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`);
+  await signIn(page, email, password);
+  await expect(page).toHaveURL(new RegExp(returnPath.replace('/', '\\/')));
+}
+
 /**
  * Lands on login (light SSR) then client-navigates so API calls happen in the browser and honor
  * Playwright route stubs; full page.goto to data routes would SSR-fetch through the proxy.
