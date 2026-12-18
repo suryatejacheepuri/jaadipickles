@@ -50,5 +50,7 @@ export async function signInSuccessfully(page: Page, email: string, password: st
   await page.getByRole('button', { name: 'Sign in' }).click();
   const login = await responsePromise;
   expect(login.status()).toBe(200);
-  await page.waitForURL((url) => !url.pathname.startsWith('/auth/'));
+  const body = (await login.json()) as { user?: { roles?: string[] } };
+  expect(body.user?.roles ?? []).toContain('Admin');
+  await page.waitForURL((url) => !url.pathname.startsWith('/auth/login'));
 }

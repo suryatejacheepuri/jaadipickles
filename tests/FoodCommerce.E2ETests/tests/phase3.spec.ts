@@ -16,9 +16,9 @@ test.describe('Phase 3 product detail and admin', () => {
   });
 
   test('admin dashboard and pricing screens', async ({ page }) => {
-    await open(page, '/auth/login');
+    await open(page, '/auth/login?returnUrl=%2Fadmin');
     await signInSuccessfully(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/admin/);
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
     await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 20_000 });
     await open(page, '/admin/products');
