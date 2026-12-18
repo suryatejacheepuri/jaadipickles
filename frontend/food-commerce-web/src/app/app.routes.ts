@@ -47,6 +47,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/product/product.page').then((m) => m.ProductPage),
       },
       { path: 'cart', loadComponent: () => import('./features/cart/cart.page').then((m) => m.CartPage) },
+      {
+        path: 'checkout',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/checkout/checkout.page').then((m) => m.CheckoutPage),
+      },
+      {
+        path: 'checkout/payment/:orderId',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/checkout/checkout-payment.page').then((m) => m.CheckoutPaymentPage),
+      },
+      {
+        path: 'checkout/complete/:orderId',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/checkout/checkout-complete.page').then((m) => m.CheckoutCompletePage),
+      },
       { path: 'about', loadComponent: () => import('./features/static/about.page').then((m) => m.AboutPage) },
       { path: 'contact', loadComponent: () => import('./features/static/contact.page').then((m) => m.ContactPage) },
       {

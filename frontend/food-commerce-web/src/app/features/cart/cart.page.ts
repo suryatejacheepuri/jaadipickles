@@ -84,7 +84,8 @@ import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedbac
                     <dd data-testid="cart-grand-total">{{ format(totals().grandTotal) }}</dd>
                   </div>
                 </dl>
-                <p class="jp-small jp-muted">Checkout arrives in Phase 5. All totals are calculated on the server.</p>
+                <a jpButton routerLink="/checkout" data-testid="cart-checkout">Proceed to checkout</a>
+                <p class="jp-small jp-muted">All totals are calculated on the server.</p>
               </aside>
             </div>
           }

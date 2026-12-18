@@ -3,6 +3,8 @@ using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Admin;
 using FoodCommerce.Application.Cart;
+using FoodCommerce.Application.Checkout;
+using FoodCommerce.Application.Payments;
 using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Infrastructure.Admin;
@@ -75,6 +77,37 @@ public static class DependencyInjection
         services.AddScoped<IOutboxDispatcher, OutboxDispatcher>();
         services.AddOptions<CommerceCartOptions>().Bind(configuration.GetSection(CommerceCartOptions.SectionName));
         services.AddScoped<ICartService, CartService>();
+
+        services.AddOptions<RazorpayOptions>()
+            .Bind(configuration.GetSection(RazorpayOptions.SectionName))
+            .PostConfigure(o =>
+            {
+                if (string.IsNullOrWhiteSpace(o.KeyId))
+                {
+                    o.KeyId = "rzp_test_jaadi_simulated";
+                }
+
+                if (string.IsNullOrWhiteSpace(o.KeySecret) && (environment.IsDevelopment() || environment.EnvironmentName == "Testing"))
+                {
+                    o.KeySecret = "jaadi_simulated_secret";
+                    o.WebhookSecret = "jaadi_simulated_webhook_secret";
+                    o.Mode = "Simulated";
+                }
+            })
+            .ValidateOnStart();
+
+        services.AddHttpClient<HttpRazorpayClient>();
+        services.AddSingleton<SimulatedRazorpayClient>();
+        services.AddSingleton<IRazorpayClient>(sp =>
+        {
+            var mode = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<RazorpayOptions>>().Value;
+            return mode.IsSimulated ? sp.GetRequiredService<SimulatedRazorpayClient>() : sp.GetRequiredService<HttpRazorpayClient>();
+        });
+
+        services.AddScoped<IAddressService, AddressService>();
+        services.AddScoped<ICheckoutService, CheckoutService>();
+        services.AddScoped<PaymentCaptureProcessor>();
+        services.AddScoped<IPaymentService, PaymentService>();
 
         return services;
     }

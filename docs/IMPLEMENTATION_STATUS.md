@@ -1,10 +1,10 @@
 # Implementation status
 
-Last updated: 18 Dec 2026 (IST), end of **Phase 4** (server-validated cart, realtime catalogue events, SignalR client).
+Last updated: 18 Dec 2026 (IST), end of **Phase 5** (checkout, addresses, Razorpay test/simulated payments).
 
-**Nothing has been deployed, and the platform is not production-ready.** Checkout and payments are not built yet.
-Phases 1–4 are implemented in code; evidence is in the test suites below and screenshots in the Project store
-`media/phase4/` (and `media/phase3/` for administration).
+**Nothing has been deployed, and the platform is not production-ready.** Order history and admin order management are Phase 6.
+Phases 1–5 are implemented in code; evidence is in the test suites below and screenshots in the Project store
+`media/phase5/` (and earlier phase folders).
 
 ## Status categories
 
@@ -42,7 +42,7 @@ backend integration (real SQL Server), **F** is frontend unit and **E** is Playw
 |---|---|---|
 | Full schema design for every spec §14 entity | Implemented | [DATABASE_DESIGN.md](database/DATABASE_DESIGN.md). |
 | EF Core model and initial migration for all entities (31 tables, 102 indexes, 38 foreign keys, 24 check constraints) | Implemented and tested | Applied to SQL Server 2022 in Docker and verified by querying the catalogue. I applies migrations on every run. CI runs `has-pending-model-changes`. |
-| Feature code using cart tables | Implemented and tested | Phase 4 (`CartTests`, U `CartPricingTests`, E `phase4.spec.ts`). Orders/payments tables remain schema-only until Phases 5–6. |
+| Feature code using cart / order / payment tables | Implemented and tested | Phase 4 cart; Phase 5 checkout (`CheckoutPaymentTests`, E `phase5.spec.ts`). |
 
 ### Design system
 
@@ -188,12 +188,34 @@ See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
 | Header bag badge, product detail add-to-cart | Implemented and tested | E |
 | `@microsoft/signalr` client, proxy `/hubs` in dev | Implemented | `proxy.conf.json`, `package.json` |
 
+## Phase 5 scope
+
+### Checkout and addresses
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| `GET /checkout/preview`, `POST /checkout/orders` (idempotent), retry payment, payment status | Implemented and tested | I (`CheckoutPaymentTests`) |
+| Account addresses CRUD + default | Implemented | API ` /account/addresses` |
+| Server-calculated totals from cart snapshot; inventory reserve on order; clear cart on place | Implemented and tested | I |
+| Premium checkout UI `/checkout`, payment retry `/checkout/payment/:id`, verified status `/checkout/complete/:id` | Implemented and tested | E (`phase5.spec.ts`), screenshots `media/phase5/` |
+| Cart → checkout CTA | Implemented | E |
+
+### Razorpay
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Server order creation, `checkout.js` integration (test/live), checkout signature verification | Implemented | `PaymentService`, `HttpRazorpayClient`; **Requires external credentials** for real Test/Live |
+| Webhooks with HMAC verification, duplicate event protection (`ProviderEventId`) | Implemented and tested | I (`Duplicate_webhook_is_ignored_idempotently`) |
+| Simulated mode (default dev/CI without keys); never mark paid from frontend alone | Implemented and tested | I, E |
+| Failed payment / retry attempt numbering | Implemented | `RetryPaymentAsync`, payment pending page |
+| Admin refunds API (test/simulated refund id) | Implemented | `POST /payments/orders/{id}/refunds` |
+| Live credential setup | Documented | [RAZORPAY_SETUP.md](deployment/RAZORPAY_SETUP.md) |
+
 ## Later phases (not implemented)
 
 | Phase | Scope | Status |
 |---|---|---|
-| 5 | Checkout, addresses, Razorpay | Designed, not implemented. **Requires external credentials** (Razorpay test keys). |
-| 6 | Order confirmation, order history, admin order management | Designed, not implemented |
+| 6 | Order confirmation polish, order history, admin order management | Designed, not implemented |
 | 7 | SEO, SSR, performance, caching | Partly done: SSR and prerendering for auth pages, baseline performance measured |
 | 8 | Security hardening, automated testing, production hardening | Partly done: security review and test suites for Phase 1 scope |
 | 9 | Final independent quality review and remediation | Not started |
