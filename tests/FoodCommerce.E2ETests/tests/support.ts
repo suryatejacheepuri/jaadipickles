@@ -23,8 +23,18 @@ export function newCustomer(): TestCustomer {
  * form before hydration is a known gap (see docs/IMPLEMENTATION_STATUS.md).
  */
 export async function open(page: Page, url: string): Promise<void> {
-  await page.goto(url);
-  await page.waitForLoadState('networkidle');
+  await page.goto(url, { waitUntil: 'load' });
+  try {
+    await page.waitForLoadState('networkidle', { timeout: 4_000 });
+  } catch {
+    // Commerce SignalR keeps connections open; load is enough for hydration.
+  }
+}
+
+/** Admin routes are client-rendered; avoid strict networkidle after navigation. */
+export async function openAdmin(page: Page, path: `/admin${string}`): Promise<void> {
+  await page.goto(path, { waitUntil: 'load' });
+  await expect(page).toHaveURL(path, { timeout: 15_000 });
 }
 
 /**
@@ -46,7 +56,11 @@ export async function openClient(page: Page, target: '/' | '/shop'): Promise<voi
   } else {
     await expect(page.getByTestId('shop-filters')).toBeVisible();
   }
-  await page.waitForLoadState('networkidle');
+  try {
+    await page.waitForLoadState('networkidle', { timeout: 4_000 });
+  } catch {
+    // see open()
+  }
 }
 
 export async function signUp(page: Page, customer: TestCustomer): Promise<void> {
