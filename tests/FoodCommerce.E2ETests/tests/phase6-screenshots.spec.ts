@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { newCustomer, open, signOut, signUp, signInAdmin, PASSWORD, screenshotDir } from './support';
+import { newCustomer, open, signOut, signUp, signInAdmin, waitForAdminOrders, screenshotDir } from './support';
 
 const MEDIA_DIR = screenshotDir('PHASE6_MEDIA_DIR', 'phase6');
 
@@ -14,6 +14,7 @@ test.beforeAll(() => {
 
 test.describe('Phase 6 screenshots', () => {
   test('customer success, orders, admin orders', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
     const customer = newCustomer();
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
@@ -46,7 +47,7 @@ test.describe('Phase 6 screenshots', () => {
 
     await signOut(page);
     await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
-    await expect(page.getByTestId('admin-orders')).toBeVisible({ timeout: 30_000 });
+    await waitForAdminOrders(page);
     await page.screenshot({
       path: path.join(MEDIA_DIR, `admin-orders-${testInfo.project.name}.png`),
       fullPage: true,

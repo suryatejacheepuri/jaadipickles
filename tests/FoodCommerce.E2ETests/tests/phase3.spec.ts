@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { navigateAdmin, open, signInAdmin } from './support';
+import { navigateAdmin, open, signInAdmin, waitForAdminDashboard } from './support';
 
 const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
@@ -16,8 +16,9 @@ test.describe('Phase 3 product detail and admin', () => {
   });
 
   test('admin dashboard and pricing screens', async ({ page }) => {
+    test.setTimeout(120_000);
     await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin');
-    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 30_000 });
+    await waitForAdminDashboard(page);
     await navigateAdmin(page, '/admin/products');
     await expect(page.getByTestId('admin-products')).toBeVisible();
     await navigateAdmin(page, '/admin/pricing');

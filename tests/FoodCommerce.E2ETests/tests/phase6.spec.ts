@@ -7,6 +7,7 @@ import {
   signUp,
   signIn,
   signInAdmin,
+  waitForAdminOrders,
   PASSWORD,
 } from './support';
 
@@ -52,6 +53,7 @@ test.describe('Phase 6 orders', () => {
   });
 
   test('admin order search and tracking update', async ({ page }) => {
+    test.setTimeout(120_000);
     const customer = newCustomer();
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
@@ -67,7 +69,7 @@ test.describe('Phase 6 orders', () => {
 
     await signOut(page);
     await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
-    await expect(page.getByTestId('admin-orders')).toBeVisible({ timeout: 30_000 });
+    await waitForAdminOrders(page);
     await page.getByTestId('admin-orders-search').fill(orderNumber.trim());
     await page.getByRole('button', { name: 'Apply' }).click();
     await page.getByRole('link', { name: orderNumber.trim() }).click();

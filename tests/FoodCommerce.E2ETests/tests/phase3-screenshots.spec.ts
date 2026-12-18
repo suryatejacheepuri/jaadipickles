@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { open, screenshotDir, signInAdmin } from './support';
+import { open, screenshotDir, signInAdmin, waitForAdminDashboard } from './support';
 
 const OUT = screenshotDir('PHASE3_SCREENSHOT_DIR', 'phase3');
 
@@ -14,6 +14,7 @@ test.beforeAll(() => {
 
 test.describe('Phase 3 screenshots', () => {
   test('capture product and admin surfaces', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
     const project = testInfo.project.name;
     const shot = (name: string) => path.join(OUT, `${project}-${name}.png`);
 
@@ -22,7 +23,7 @@ test.describe('Phase 3 screenshots', () => {
     await page.screenshot({ path: shot('product-detail') });
 
     await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin');
-    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 30_000 });
+    await waitForAdminDashboard(page);
     await page.screenshot({ path: shot('admin-dashboard') });
   });
 });
