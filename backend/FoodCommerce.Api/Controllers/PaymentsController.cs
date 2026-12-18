@@ -44,7 +44,7 @@ public sealed class PaymentsController(IPaymentService payments) : ControllerBas
     }
 
     [HttpPost("orders/{orderId:guid}/refunds")]
-    [Authorize(Policy = AuthorizationPolicies.Admin)]
+    [Authorize(Policy = AuthorizationPolicies.OrderManagement)]
     [ProducesResponseType<RefundDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Refund(Guid orderId, [FromBody] RefundRequest request, CancellationToken cancellationToken)
     {

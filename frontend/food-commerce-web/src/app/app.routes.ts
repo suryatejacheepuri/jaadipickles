@@ -70,6 +70,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/account/account.page').then((m) => m.AccountPage),
       },
       {
+        path: 'account/orders',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/account/account-orders.page').then((m) => m.AccountOrdersPage),
+      },
+      {
+        path: 'account/orders/:orderId',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/account/account-order-detail.page').then((m) => m.AccountOrderDetailPage),
+      },
+      {
         path: 'design-system',
         loadComponent: () => import('./features/design-system/design-system.page').then((m) => m.DesignSystemPage),
       },
@@ -78,7 +88,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
-    canActivate: [roleGuard('Admin', 'CatalogManager')],
+    canActivate: [roleGuard('Admin', 'CatalogManager', 'OrderManager')],
     loadComponent: () => import('./features/admin/admin-layout').then((m) => m.AdminLayout),
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./features/admin/admin-dashboard.page').then((m) => m.AdminDashboardPage) },
@@ -86,6 +96,11 @@ export const routes: Routes = [
       { path: 'products', loadComponent: () => import('./features/admin/admin-products.page').then((m) => m.AdminProductsPage) },
       { path: 'pricing', loadComponent: () => import('./features/admin/admin-pricing.page').then((m) => m.AdminPricingPage) },
       { path: 'banners', loadComponent: () => import('./features/admin/admin-banners.page').then((m) => m.AdminBannersPage) },
+      { path: 'orders', loadComponent: () => import('./features/admin/admin-orders.page').then((m) => m.AdminOrdersPage) },
+      {
+        path: 'orders/:orderId',
+        loadComponent: () => import('./features/admin/admin-order-detail.page').then((m) => m.AdminOrderDetailPage),
+      },
     ],
   },
 ];

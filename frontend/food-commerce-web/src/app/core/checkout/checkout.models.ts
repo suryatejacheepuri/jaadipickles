@@ -68,6 +68,13 @@ export interface CheckoutOrderSummary {
   readonly lines: readonly CheckoutOrderLine[];
   readonly shippingAddress: ShippingAddress;
   readonly placedAtUtc: string;
+  readonly estimatedDeliveryDate?: string | null;
+  readonly carrier?: string | null;
+  readonly trackingNumber?: string | null;
+  readonly trackingUrl?: string | null;
+  readonly deliveredAtUtc?: string | null;
+  readonly cancelledAtUtc?: string | null;
+  readonly cancellationReason?: string | null;
 }
 
 export interface CheckoutSession {

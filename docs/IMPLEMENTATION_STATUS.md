@@ -1,10 +1,10 @@
 # Implementation status
 
-Last updated: 18 Dec 2026 (IST), end of **Phase 5** (checkout, addresses, Razorpay test/simulated payments).
+Last updated: 18 Dec 2026 (IST), end of **Phase 6** (order confirmation, customer order history, admin order management).
 
-**Nothing has been deployed, and the platform is not production-ready.** Order history and admin order management are Phase 6.
-Phases 1–5 are implemented in code; evidence is in the test suites below and screenshots in the Project store
-`media/phase5/` (and earlier phase folders).
+**Nothing has been deployed, and the platform is not production-ready.**
+Phases 1–6 are implemented in code; evidence is in the test suites below and screenshots in the Project store
+`media/phase6/` (and earlier phase folders).
 
 ## Status categories
 
@@ -211,11 +211,37 @@ See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
 | Admin refunds API (test/simulated refund id) | Implemented | `POST /payments/orders/{id}/refunds` |
 | Live credential setup | Documented | [RAZORPAY_SETUP.md](deployment/RAZORPAY_SETUP.md) |
 
+## Phase 6 scope
+
+### Order confirmation (spec §11)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Success page only after verified server payment (`payment-status`) | Implemented and tested | E (`phase6.spec.ts`), screenshots `media/phase6/` |
+| Order number, lines, total, address, estimated delivery, tracking when set | Implemented and tested | I (`OrderManagementTests`), E |
+| Continue shopping and my orders links | Implemented and tested | E |
+
+### Customer order history (spec §12)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| `GET /account/orders`, detail, cancel (rules enforced) | Implemented and tested | I (`Customer_sees_only_own_orders`, `Customer_cannot_cancel_shipped_order`) |
+| Payment, fulfilment, tracking, cancellation and refund visibility | Implemented and tested | I, E |
+| Customers isolated to own orders | Implemented and tested | I |
+
+### Admin order management (spec §7)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| `GET /admin/orders` search/filter, detail, fulfilment + tracking updates | Implemented and tested | I (`Admin_updates_tracking_*`), E |
+| Cancel, refunds (`OrderManagement` policy) | Implemented and tested | API `AdminOrdersController`; refunds via existing Razorpay simulated path |
+| Order lifecycle + `OrderStatusHistory` on paid, cancel and fulfilment | Implemented and tested | U (`OrderStateMachineTests`) |
+| Admin UI `/admin/orders` | Implemented and tested | E, screenshots |
+
 ## Later phases (not implemented)
 
 | Phase | Scope | Status |
 |---|---|---|
-| 6 | Order confirmation polish, order history, admin order management | Designed, not implemented |
 | 7 | SEO, SSR, performance, caching | Partly done: SSR and prerendering for auth pages, baseline performance measured |
 | 8 | Security hardening, automated testing, production hardening | Partly done: security review and test suites for Phase 1 scope |
 | 9 | Final independent quality review and remediation | Not started |

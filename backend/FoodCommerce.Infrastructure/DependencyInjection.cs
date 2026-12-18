@@ -4,12 +4,14 @@ using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Admin;
 using FoodCommerce.Application.Cart;
 using FoodCommerce.Application.Checkout;
+using FoodCommerce.Application.Orders;
 using FoodCommerce.Application.Payments;
 using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Infrastructure.Admin;
 using FoodCommerce.Infrastructure.Catalog;
 using FoodCommerce.Infrastructure.Email;
+using FoodCommerce.Infrastructure.Orders;
 using FoodCommerce.Infrastructure.Persistence;
 using FoodCommerce.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
@@ -108,6 +110,7 @@ public static class DependencyInjection
         services.AddScoped<ICheckoutService, CheckoutService>();
         services.AddScoped<PaymentCaptureProcessor>();
         services.AddScoped<IPaymentService, PaymentService>();
+        services.AddScoped<IOrderService, OrderService>();
 
         return services;
     }
