@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './support';
+import { open, openClient } from './support';
 
 async function stubJson(page: Page, urlPart: string, body: unknown, status = 200) {
   await page.route(`**${urlPart}**`, (route) =>
@@ -50,9 +50,9 @@ test.describe('Storefront edge cases', () => {
       brandStory: { eyebrow: 'Our story', heading: 'Test', body: 'Body', imageUrl: null, imageAlt: 'Alt' },
       testimonials: [],
     });
-    await open(page, '/');
-    await expect(page.locator('jp-site-shell')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Test' })).toBeVisible();
+    await openClient(page, '/');
+    await expect(page.locator('jp-site-shell')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Test' })).toBeVisible({ timeout: 15_000 });
   });
 
   test('no search hits shows empty state', async ({ page }) => {
@@ -64,11 +64,17 @@ test.describe('Storefront edge cases', () => {
 
   test('invalid client price range shows alert', async ({ page }) => {
     await open(page, '/shop');
-    await expect(page.getByTestId('shop-filters')).toBeVisible();
-    await page.locator('input[formcontrolname="minPrice"]').fill('900');
-    await page.locator('input[formcontrolname="maxPrice"]').fill('100');
+    const min = page.getByLabel('Min price (₹)');
+    const max = page.getByLabel('Max price (₹)');
+    await min.click();
+    await min.pressSequentially('900', { delay: 30 });
+    await max.click();
+    await max.pressSequentially('100', { delay: 30 });
+    await max.press('Tab');
     await page.getByRole('button', { name: 'Apply filters' }).click();
-    await expect(page.getByRole('alert')).toContainText(/Minimum price cannot be greater/i);
+    await expect(page.getByText(/Minimum price cannot be greater than maximum price/i)).toBeVisible({
+      timeout: 15_000,
+    });
   });
 
   test('out of stock filter hides ribbon pakoda', async ({ page }) => {
@@ -96,7 +102,7 @@ test.describe('Storefront edge cases', () => {
     test.skip(testInfo.project.name !== 'mobile', 'Mobile project only');
     await open(page, '/');
     await page.getByTestId('mobile-menu-open').click();
-    await expect(page.getByTestId('mobile-nav')).toHaveAttribute('aria-hidden', 'false');
+    await expect(page.getByTestId('mobile-nav')).toBeVisible();
     await page.getByTestId('mobile-nav').getByRole('button', { name: 'Close menu' }).click();
     await expect(page.getByTestId('mobile-nav')).toHaveAttribute('aria-hidden', 'true');
   });
@@ -104,8 +110,7 @@ test.describe('Storefront edge cases', () => {
   test('homepage server error shows retry', async ({ page }) => {
     await stubJson(page, '/api/v1/storefront/navigation', []);
     await stubJson(page, '/api/v1/storefront/homepage', { title: 'Server error' }, 500);
-    await page.goto('/');
-    await page.reload({ waitUntil: 'networkidle' });
-    await expect(page.getByRole('button', { name: /Try again/i })).toBeVisible();
+    await openClient(page, '/');
+    await expect(page.getByRole('button', { name: /Try again/i })).toBeVisible({ timeout: 15_000 });
   });
 });

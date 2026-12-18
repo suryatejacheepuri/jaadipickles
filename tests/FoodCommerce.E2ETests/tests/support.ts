@@ -2,7 +2,7 @@ import { expect, Page } from '@playwright/test';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const testsDir = join(fileURLToPath(import.meta.url), '..'); // .../tests
+const testsDir = join(fileURLToPath(import.meta.url), '..');
 
 export const PASSWORD = 'Mango&Chilli42';
 
@@ -23,8 +23,67 @@ export function newCustomer(): TestCustomer {
  * form before hydration is a known gap (see docs/IMPLEMENTATION_STATUS.md).
  */
 export async function open(page: Page, url: string): Promise<void> {
-  await page.goto(url);
-  await page.waitForLoadState('networkidle');
+  await page.goto(url, { waitUntil: 'load' });
+  try {
+    await page.waitForLoadState('networkidle', { timeout: 4_000 });
+  } catch {
+    // Commerce SignalR keeps connections open; load is enough for hydration.
+  }
+}
+
+const ADMIN_NAV: Record<`/admin${string}`, string> = {
+  '/admin': 'Dashboard',
+  '/admin/categories': 'Categories',
+  '/admin/products': 'Products',
+  '/admin/pricing': 'Pricing',
+  '/admin/banners': 'Banners',
+  '/admin/orders': 'Orders',
+};
+
+/** Sign in and client-navigate to an admin route (keeps the in-memory access token). */
+export async function signInAdmin(
+  page: Page,
+  email: string,
+  password: string,
+  returnPath: `/admin${string}` = '/admin',
+): Promise<void> {
+  const loginPath = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
+  await open(page, loginPath);
+  await signIn(page, email, password);
+  await expect(page).toHaveURL(returnPath, { timeout: 15_000 });
+}
+
+/** Move between admin screens without a full reload. Caller must already be signed in as admin. */
+export async function navigateAdmin(page: Page, path: `/admin${string}`): Promise<void> {
+  const label = ADMIN_NAV[path];
+  if (!label) {
+    throw new Error(`Unknown admin path: ${path}`);
+  }
+
+  await page.locator('aside[aria-label="Administration"]').getByRole('link', { name: label }).click();
+  await expect(page).toHaveURL(path, { timeout: 15_000 });
+}
+
+/** Client navigation from a storefront shell route so Playwright API stubs apply (auth layout has no nav). */
+export async function openClient(page: Page, target: '/' | '/shop'): Promise<void> {
+  await open(page, '/shop');
+  if (target === '/') {
+    const desktopHome = page.locator('nav.header__nav').getByRole('link', { name: 'Home', exact: true });
+    if (await desktopHome.isVisible()) {
+      await desktopHome.click();
+    } else {
+      await page.getByTestId('mobile-menu-open').click();
+      await page.getByTestId('mobile-nav').getByRole('link', { name: 'Home', exact: true }).click();
+    }
+    await expect(page.locator('jp-home-page')).toBeVisible();
+  } else {
+    await expect(page.getByTestId('shop-filters')).toBeVisible();
+  }
+  try {
+    await page.waitForLoadState('networkidle', { timeout: 4_000 });
+  } catch {
+    // see open()
+  }
 }
 
 export async function signUp(page: Page, customer: TestCustomer): Promise<void> {
@@ -48,7 +107,7 @@ export async function signIn(
   const loginUrl = page.url().includes('/auth/login') ? page.url() : null;
   await page.context().clearCookies();
   if (loginUrl) {
-    await page.goto(loginUrl, { waitUntil: 'networkidle' });
+    await page.goto(loginUrl, { waitUntil: 'load' });
   } else {
     await open(page, '/auth/login');
   }
@@ -70,8 +129,28 @@ export async function signIn(
     throw new Error(`Sign-in API failed (${response.status()}): ${body}`);
   }
   if (waitUntilSignedIn) {
-    await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 });
+    const leftAuth = await page
+      .waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!leftAuth) {
+      await expect(page.getByRole('alert')).not.toBeVisible();
+      await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 5_000 });
+    }
   }
+}
+
+export async function expectSignedInHome(page: Page, firstName = 'Jaadi'): Promise<void> {
+  await expect(page.getByText(new RegExp(`Welcome back, ${firstName}`, 'i'))).toBeVisible({ timeout: 15_000 });
+}
+
+export async function waitForAdminDashboard(page: Page): Promise<void> {
+  await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 60_000 });
+}
+
+export async function waitForAdminOrders(page: Page): Promise<void> {
+  await expect(page.getByTestId('admin-orders-search')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('admin-orders')).toBeVisible({ timeout: 60_000 });
 }
 
 export async function signOut(page: Page): Promise<void> {

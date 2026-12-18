@@ -49,7 +49,7 @@ public sealed partial class DatabaseInitializer(
         var now = timeProvider.GetUtcNow();
         var existing = await db.Users
             .Include(u => u.Roles)
-            .SingleOrDefaultAsync(u => u.NormalizedEmail == normalized, cancellationToken);
+            .FirstOrDefaultAsync(u => u.NormalizedEmail == normalized, cancellationToken);
 
         if (existing is not null)
         {
@@ -73,8 +73,6 @@ public sealed partial class DatabaseInitializer(
             now);
         db.Users.Add(admin);
         admin.ConfirmEmail(now);
-        await db.SaveChangesAsync(cancellationToken);
-
         await EnsureBootstrapAdminRolesAsync(admin, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         LogAdminCreated(logger, normalized);
@@ -82,7 +80,7 @@ public sealed partial class DatabaseInitializer(
 
     private async Task EnsureBootstrapAdminRolesAsync(User admin, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.CustomerId })
+        foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.OrderManagerId, Roles.CustomerId })
         {
             if (admin.Roles.Any(r => r.RoleId == roleId))
             {
