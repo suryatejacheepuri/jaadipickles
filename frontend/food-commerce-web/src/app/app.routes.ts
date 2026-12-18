@@ -37,6 +37,13 @@ export const routes: Routes = [
     component: SiteShell,
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+      { path: 'shop', loadComponent: () => import('./features/shop/shop.page').then((m) => m.ShopPage) },
+      {
+        path: 'categories/:slug',
+        loadComponent: () => import('./features/categories/category.page').then((m) => m.CategoryPage),
+      },
+      { path: 'about', loadComponent: () => import('./features/static/about.page').then((m) => m.AboutPage) },
+      { path: 'contact', loadComponent: () => import('./features/static/contact.page').then((m) => m.ContactPage) },
       {
         path: 'account',
         canActivate: [authGuard],
