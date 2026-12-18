@@ -51,8 +51,14 @@ export async function signInAsAdmin(
   password: string,
   returnPath = '/admin',
 ): Promise<void> {
-<<<<<<< HEAD
   await page.goto(`/auth/login?returnUrl=${encodeURIComponent(returnPath)}`, { waitUntil: 'domcontentloaded' });
+  const onDashboard = returnPath === '/admin';
+  const dashboardLoad = onDashboard
+    ? page.waitForResponse(
+        (r) => r.url().includes('/admin/catalog/dashboard') && r.request().method() === 'GET',
+        { timeout: 60_000 },
+      )
+    : null;
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -64,23 +70,11 @@ export async function signInAsAdmin(
     { timeout: 30_000 },
   );
   await expect(page.getByRole('navigation', { name: 'Administration' })).toBeVisible({ timeout: 60_000 });
-=======
-  await open(page, `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`);
-  const dashboardLoad = page.waitForResponse(
-    (r) => r.url().includes('/admin/catalog/dashboard') && r.request().method() === 'GET',
-    { timeout: 60_000 },
-  );
-  await page.getByLabel('Email address').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL((url) => {
-    const path = new URL(url).pathname;
-    return path === returnPath || path.startsWith(`${returnPath}/`);
-  }, { timeout: 30_000 });
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible({ timeout: 30_000 });
-  const dashboardResponse = await dashboardLoad;
-  expect(dashboardResponse.ok()).toBeTruthy();
->>>>>>> origin/cursor/phase5-checkout-razorpay
+  if (onDashboard) {
+    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible({ timeout: 30_000 });
+    const dashboardResponse = await dashboardLoad!;
+    expect(dashboardResponse.ok()).toBeTruthy();
+  }
 }
 
 /** Client navigation from a storefront shell route so Playwright API stubs apply (auth layout has no nav). */
