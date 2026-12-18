@@ -8,6 +8,7 @@ using FoodCommerce.Domain.Commerce;
 using FoodCommerce.Domain.Identity;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Platform;
+using FoodCommerce.Infrastructure.Catalog;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 

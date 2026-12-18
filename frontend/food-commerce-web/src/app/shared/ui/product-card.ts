@@ -72,3 +72,4 @@ export class ProductCardComponent {
   protected shopQuery(): Record<string, string> {
     return {};
   }
+}
