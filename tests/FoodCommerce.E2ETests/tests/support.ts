@@ -35,7 +35,13 @@ export async function open(page: Page, url: string): Promise<void> {
 export async function openClient(page: Page, target: '/' | '/shop'): Promise<void> {
   await open(page, '/shop');
   if (target === '/') {
-    await page.locator('nav.header__nav').getByRole('link', { name: 'Home', exact: true }).click();
+    const desktopHome = page.locator('nav.header__nav').getByRole('link', { name: 'Home', exact: true });
+    if (await desktopHome.isVisible()) {
+      await desktopHome.click();
+    } else {
+      await page.getByTestId('mobile-menu-open').click();
+      await page.getByTestId('mobile-nav').getByRole('link', { name: 'Home', exact: true }).click();
+    }
     await expect(page.locator('jp-home-page')).toBeVisible();
   } else {
     await expect(page.getByTestId('shop-filters')).toBeVisible();
