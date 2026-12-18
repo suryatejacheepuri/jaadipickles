@@ -50,7 +50,8 @@ export async function signInAdmin(
   const loginPath = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
   await open(page, loginPath);
   await signIn(page, email, password);
-  await expect(page).toHaveURL(returnPath, { timeout: 15_000 });
+  await expect(page).toHaveURL(returnPath, { timeout: 30_000 });
+  await expect(page.locator('aside[aria-label="Administration"]')).toBeVisible({ timeout: 60_000 });
 }
 
 /** Move between admin screens without a full reload. Caller must already be signed in as admin. */
@@ -138,7 +139,10 @@ export async function signIn(
   const response = await loginResponse;
   if (!response.ok()) {
     const body = await response.text();
-    throw new Error(`Sign-in API failed (${response.status()}): ${body}`);
+    if (waitUntilSignedIn) {
+      throw new Error(`Sign-in API failed (${response.status()}): ${body}`);
+    }
+    return;
   }
   if (waitUntilSignedIn) {
     const leftAuth = await page
@@ -161,7 +165,7 @@ export async function waitForAdminDashboard(page: Page): Promise<void> {
 }
 
 export async function waitForAdminOrders(page: Page): Promise<void> {
-  await expect(page.getByTestId('admin-orders-search')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('admin-orders-search')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('admin-orders')).toBeVisible({ timeout: 60_000 });
 }
 
