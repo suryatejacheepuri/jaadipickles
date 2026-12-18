@@ -23,7 +23,7 @@ public sealed class OrderStateMachineTests
     [Fact]
     public void Mark_paid_sets_estimated_delivery()
     {
-        var order = new Order { Id = Guid.NewGuid(), Status = OrderStatus.PendingPayment };
+        var order = new Order { Status = OrderStatus.PendingPayment };
         var now = new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero);
         OrderStateMachine.MarkPaid(order, now);
         Assert.Equal(OrderStatus.Confirmed, order.Status);
