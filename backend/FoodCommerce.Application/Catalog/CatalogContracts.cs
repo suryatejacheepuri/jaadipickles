@@ -101,6 +101,10 @@ public sealed record SubscribeNewsletterRequest(string Email);
 
 public sealed record SubscribeNewsletterResponse(bool Subscribed);
 
+public sealed record SubmitContactRequest(string Name, string Email, string Message);
+
+public sealed record SubmitContactResponse(Guid Id, bool Received);
+
 public static class CatalogErrorCodes
 {
     public const string CategoryNotFound = "catalog.category_not_found";

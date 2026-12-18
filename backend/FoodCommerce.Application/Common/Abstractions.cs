@@ -48,6 +48,8 @@ public interface IApplicationDbContext
 
     DbSet<OutboxMessage> OutboxMessages { get; }
 
+    DbSet<ContactMessage> ContactMessages { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Discards all tracked entities, e.g. before retrying after an optimistic concurrency conflict.</summary>

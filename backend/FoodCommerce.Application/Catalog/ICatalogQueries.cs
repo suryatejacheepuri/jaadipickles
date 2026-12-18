@@ -15,4 +15,9 @@ public interface ICatalogQueries
     Task<Result<SubscribeNewsletterResponse>> SubscribeNewsletterAsync(
         SubscribeNewsletterRequest request,
         CancellationToken cancellationToken);
+
+    Task<Result<SubmitContactResponse>> SubmitContactAsync(
+        SubmitContactRequest request,
+        ClientContext client,
+        CancellationToken cancellationToken);
 }

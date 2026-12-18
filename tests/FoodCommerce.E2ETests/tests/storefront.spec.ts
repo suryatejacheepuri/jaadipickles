@@ -63,6 +63,15 @@ test.describe('Storefront edge cases', () => {
     await expect.poll(async () => cards.count()).toBeGreaterThan(before);
   });
 
+  test('contact form submits and shows success after server accepts', async ({ page }) => {
+    await open(page, '/contact');
+    await page.getByTestId('contact-name').fill('Asha Rao');
+    await page.getByTestId('contact-email').fill(`contact.e2e.${Date.now()}@example.com`);
+    await page.getByTestId('contact-message').fill('I would like to ask about bulk gifting orders for this festival season.');
+    await page.getByTestId('contact-submit').click();
+    await expect(page.getByTestId('contact-success')).toBeVisible();
+  });
+
   test('mobile nav opens and closes', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'Mobile project only');
     await open(page, '/');

@@ -111,3 +111,14 @@ export interface SubscribeNewsletterRequest {
 export interface SubscribeNewsletterResponse {
   readonly subscribed: boolean;
 }
+
+export interface SubmitContactRequest {
+  readonly name: string;
+  readonly email: string;
+  readonly message: string;
+}
+
+export interface SubmitContactResponse {
+  readonly id: string;
+  readonly received: boolean;
+}
