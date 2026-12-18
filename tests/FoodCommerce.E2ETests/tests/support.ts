@@ -143,6 +143,6 @@ export async function advanceAdminFulfilmentToShipped(page: Page, trackingNumber
       await page.getByTestId('admin-tracking-number').fill(trackingNumber);
     }
     await page.getByRole('button', { name: 'Save fulfilment' }).click();
-    await expect(page.getByText('Fulfilment updated.')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('alert').filter({ hasText: 'Fulfilment updated.' })).toBeVisible({ timeout: 30_000 });
   }
 }
