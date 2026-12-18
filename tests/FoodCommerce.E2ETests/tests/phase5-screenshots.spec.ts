@@ -15,7 +15,8 @@ test.describe('Phase 5 screenshots', () => {
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
     await page.getByRole('button', { name: 'Add to cart' }).click();
-    await page.goto('/cart');
+    await page.goto('/cart', { waitUntil: 'load' });
+    await expect(page.getByTestId('cart-layout')).toBeVisible();
     await page.getByTestId('cart-checkout').click();
     await expect(page.getByTestId('checkout-layout')).toBeVisible();
     await page.screenshot({

@@ -14,7 +14,7 @@ import { Logo } from '../../shared/ui/brand';
           <jp-logo />
           <p class="jp-small jp-muted">Administration</p>
         </div>
-        <nav>
+        <nav aria-label="Administration">
           <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a>
           <a routerLink="/admin/categories" routerLinkActive="active">Categories</a>
           <a routerLink="/admin/products" routerLinkActive="active">Products</a>
