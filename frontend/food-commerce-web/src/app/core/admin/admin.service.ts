@@ -13,6 +13,7 @@ import {
   UpdateVariantPriceRequest,
   UpsertAdminBannerRequest,
   UpsertAdminCategoryRequest,
+  UpsertAdminProductRequest,
 } from './admin.models';
 
 @Injectable({ providedIn: 'root' })
@@ -50,6 +51,18 @@ export class AdminService {
 
   getProduct(id: string): Observable<AdminProductDetail> {
     return this.http.get<AdminProductDetail>(this.url(`products/${id}`));
+  }
+
+  createProduct(body: UpsertAdminProductRequest): Observable<AdminProductDetail> {
+    return this.http.post<AdminProductDetail>(this.url('products'), body);
+  }
+
+  updateProduct(id: string, body: UpsertAdminProductRequest): Observable<AdminProductDetail> {
+    return this.http.put<AdminProductDetail>(this.url(`products/${id}`), body);
+  }
+
+  archiveProduct(id: string): Observable<void> {
+    return this.http.post<void>(this.url(`products/${id}/archive`), null);
   }
 
   updateVariantPrice(variantId: string, body: UpdateVariantPriceRequest): Observable<{ readonly priceVersion: number; readonly effectivePrice: number }> {
