@@ -52,19 +52,13 @@ export async function signInAsAdmin(
   returnPath = '/admin',
 ): Promise<void> {
   const adminPath = (pathname: string) => pathname === returnPath || pathname.startsWith(`${returnPath}/`);
+  const loginUrl = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
 
-  await open(page, '/auth/login');
+  await open(page, loginUrl);
   await signIn(page, email, password);
-  await expect(page.getByRole('link', { name: 'My account' })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('link', { name: 'My account' }).click();
-  await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId('account-admin-link')).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId('account-admin-link').click();
-  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
-  if (!adminPath(new URL(page.url()).pathname)) {
-    await page.goto(returnPath, { waitUntil: 'domcontentloaded' });
-  }
   await expect(page).toHaveURL((url) => adminPath(new URL(url).pathname));
+  await expect(page.getByRole('alert')).not.toBeVisible();
+  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
   if (returnPath === '/admin') {
     await waitForAdminDashboard(page);
   }
