@@ -82,6 +82,17 @@ public sealed class StorefrontController(ICatalogQueries catalog) : ControllerBa
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
     }
 
+    [HttpPost("contact")]
+    [ProducesResponseType<SubmitContactResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SubmitContact(
+        [FromBody] SubmitContactRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await catalog.SubmitContactAsync(request, HttpContext.ToClientContext(), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
     private static ProductListSort ParseSort(string? sort) =>
         sort?.Trim().ToLowerInvariant() switch
         {

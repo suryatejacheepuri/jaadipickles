@@ -5,6 +5,9 @@ import { Logo } from '../../shared/ui/brand';
 @Component({
   selector: 'jp-admin-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    'data-testid': 'admin-shell',
+  },
   imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo],
   template: `
     <div class="admin-shell">

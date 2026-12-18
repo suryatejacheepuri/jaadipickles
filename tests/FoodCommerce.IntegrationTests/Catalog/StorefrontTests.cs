@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FoodCommerce.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace FoodCommerce.IntegrationTests.Catalog;
 
@@ -120,6 +121,43 @@ public sealed class StorefrontTests(SqlServerFixture database)
     }
 
     [Fact]
+    public async Task Contact_form_persists_message()
+    {
+        var client = _api.CreateApiClient();
+        var body = new
+        {
+            name = "Asha Rao",
+            email = "asha.contact@example.com",
+            message = "I would like to know about bulk orders for festival gifting.",
+        };
+
+        var response = await client.PostAsJsonAsync("/api/v1/storefront/contact", body);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var payload = await response.Content.ReadFromJsonAsync<ContactResponseJson>();
+        Assert.NotNull(payload);
+        Assert.True(payload!.Received);
+        Assert.NotEqual(Guid.Empty, payload.Id);
+
+        await _api.WithDbAsync(async db =>
+        {
+            var stored = await db.ContactMessages.AsNoTracking().SingleAsync(m => m.Id == payload.Id);
+            Assert.Equal(body.name, stored.Name);
+            Assert.Equal(body.email, stored.Email);
+            Assert.Equal(body.message, stored.Message);
+        });
+    }
+
+    [Fact]
+    public async Task Contact_form_rejects_short_message()
+    {
+        var client = _api.CreateApiClient();
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/storefront/contact",
+            new { name = "Test", email = "test@example.com", message = "short" });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Pagination_returns_next_cursor()
     {
         var client = _api.CreateApiClient();
@@ -146,4 +184,6 @@ public sealed class StorefrontTests(SqlServerFixture database)
         string CategorySlug,
         decimal Price,
         bool InStock);
+
+    private sealed record ContactResponseJson(Guid Id, bool Received);
 }

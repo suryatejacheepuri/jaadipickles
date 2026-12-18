@@ -170,3 +170,14 @@ export interface ProductDetail {
   readonly seoDescription: string | null;
   readonly seoKeywords: string | null;
 }
+
+export interface SubmitContactRequest {
+  readonly name: string;
+  readonly email: string;
+  readonly message: string;
+}
+
+export interface SubmitContactResponse {
+  readonly id: string;
+  readonly received: boolean;
+}

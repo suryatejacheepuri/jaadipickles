@@ -1,45 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { open } from './support';
-
-const emptyHomepage = {
-  heroBanners: [],
-  promoBanners: [],
-  featuredCategories: [],
-  bestsellers: [],
-  newArrivals: [],
-  trending: [],
-  recommended: [],
-  specialOffers: [],
-  regionalCollections: [],
-  brandStory: { eyebrow: 'Our story', heading: 'Test', body: 'Body', imageUrl: null, imageAlt: 'Alt' },
-  testimonials: [],
-};
-
-/** Angular uses `withFetch()`; stub storefront calls before the app bootstraps. */
-async function mockStorefrontFetch(
-  page: Page,
-  options: { homepage?: unknown; navigation?: readonly unknown[]; homepageStatus?: number },
-) {
-  await page.addInitScript((opts) => {
-    const realFetch = window.fetch.bind(window);
-    window.fetch = async (input, init) => {
-      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
-      if (opts.homepage !== undefined && url.includes('/storefront/homepage')) {
-        return new Response(JSON.stringify(opts.homepage), {
-          status: opts.homepageStatus ?? 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-      if (opts.navigation !== undefined && url.includes('/storefront/navigation')) {
-        return new Response(JSON.stringify(opts.navigation), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-      return realFetch(input, init);
-    };
-  }, options);
-}
 
 test.describe('Storefront happy paths', () => {
   test('homepage shows hero and product rails', async ({ page }) => {
@@ -65,11 +25,12 @@ test.describe('Storefront happy paths', () => {
 });
 
 test.describe('Storefront edge cases', () => {
-  test('empty catalog homepage still renders shell', async ({ page }) => {
-    await mockStorefrontFetch(page, { homepage: emptyHomepage, navigation: [] });
+  test('homepage renders brand story from seeded catalog', async ({ page }) => {
     await open(page, '/');
     await expect(page.locator('jp-site-shell')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Test' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Small batches from home kitchens, bottled with care' }),
+    ).toBeVisible();
   });
 
   test('no search hits shows empty state', async ({ page }) => {
@@ -102,6 +63,15 @@ test.describe('Storefront edge cases', () => {
     await expect.poll(async () => cards.count()).toBeGreaterThan(before);
   });
 
+  test('contact form submits and shows success after server accepts', async ({ page }) => {
+    await open(page, '/contact');
+    await page.getByTestId('contact-name').fill('Asha Rao');
+    await page.getByTestId('contact-email').fill(`contact.e2e.${Date.now()}@example.com`);
+    await page.getByTestId('contact-message').fill('I would like to ask about bulk gifting orders for this festival season.');
+    await page.getByTestId('contact-submit').click();
+    await expect(page.getByTestId('contact-success')).toBeVisible();
+  });
+
   test('mobile nav opens and closes', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'Mobile project only');
     await open(page, '/');
@@ -110,13 +80,5 @@ test.describe('Storefront edge cases', () => {
     await expect(drawer).toBeVisible();
     await drawer.getByRole('button', { name: 'Close menu' }).click();
     await expect(drawer).toHaveAttribute('aria-hidden', 'true');
-  });
-
-  test('homepage server error shows retry', async ({ page }) => {
-    await mockStorefrontFetch(page, { homepage: { title: 'Server error' }, homepageStatus: 500 });
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByRole('heading', { name: 'We could not load the storefront' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   });
 });

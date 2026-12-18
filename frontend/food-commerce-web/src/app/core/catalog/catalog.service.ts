@@ -11,6 +11,8 @@ import {
   ProductListParams,
   SubscribeNewsletterRequest,
   SubscribeNewsletterResponse,
+  SubmitContactRequest,
+  SubmitContactResponse,
 } from './catalog.models';
 
 export type CatalogLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -90,5 +92,9 @@ export class CatalogService {
 
   subscribeNewsletter(request: SubscribeNewsletterRequest): Observable<SubscribeNewsletterResponse> {
     return this.http.post<SubscribeNewsletterResponse>(`${this.api}/storefront/newsletter/subscribe`, request);
+  }
+
+  submitContact(request: SubmitContactRequest): Observable<SubmitContactResponse> {
+    return this.http.post<SubmitContactResponse>(`${this.api}/storefront/contact`, request);
   }
 }
