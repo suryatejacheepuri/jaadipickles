@@ -26,7 +26,7 @@ test.describe('Phase 7 screenshots', () => {
     });
 
     await open(page, '/shop');
-    await expect(page.getByRole('heading', { name: 'Shop' })).toBeVisible();
+    await expect(page.getByTestId('shop-grid')).toBeVisible();
     await page.screenshot({
       path: path.join(MEDIA_DIR, `shop-${testInfo.project.name}.png`),
       fullPage: true,
