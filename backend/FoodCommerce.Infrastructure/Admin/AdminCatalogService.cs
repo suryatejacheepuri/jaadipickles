@@ -10,7 +10,6 @@ using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Platform;
 using FoodCommerce.Infrastructure.Catalog;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace FoodCommerce.Infrastructure.Admin;
 
@@ -22,8 +21,7 @@ internal sealed partial class AdminCatalogService(
     IValidator<UpsertAdminProductRequest> productValidator,
     IValidator<UpdateVariantPriceRequest> priceValidator,
     IValidator<UpsertAdminBannerRequest> bannerValidator,
-    TimeProvider timeProvider,
-    ILogger<AdminCatalogService> logger) : IAdminCatalogService
+    TimeProvider timeProvider) : IAdminCatalogService
 {
     public async Task<AdminDashboardDto> GetDashboardAsync(CancellationToken cancellationToken)
     {
@@ -338,7 +336,21 @@ internal sealed partial class AdminCatalogService(
     public async Task<IReadOnlyList<AdminBannerDto>> ListBannersAsync(CancellationToken cancellationToken) =>
         await db.Banners.AsNoTracking()
             .OrderBy(b => b.Placement).ThenBy(b => b.DisplayOrder)
-            .Select(MapBanner)
+            .Select(b => new AdminBannerDto(
+                b.Id,
+                b.Placement,
+                b.Title,
+                b.Subtitle,
+                b.CallToActionText,
+                b.LinkUrl,
+                b.DesktopImageUrl,
+                b.MobileImageUrl,
+                b.AltText,
+                b.CategoryId,
+                b.DisplayOrder,
+                b.StartsAtUtc,
+                b.EndsAtUtc,
+                b.IsActive))
             .ToListAsync(cancellationToken);
 
     public async Task<Result<AdminBannerDto>> CreateBannerAsync(
@@ -358,7 +370,24 @@ internal sealed partial class AdminCatalogService(
         Audit(AuditActions.BannerCreated, actorUserId, nameof(Banner), banner.Id, client, now, new { banner.Title });
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
-        return await db.Banners.AsNoTracking().Where(b => b.Id == banner.Id).Select(MapBanner).SingleAsync(cancellationToken);
+        return await db.Banners.AsNoTracking()
+            .Where(b => b.Id == banner.Id)
+            .Select(b => new AdminBannerDto(
+                b.Id,
+                b.Placement,
+                b.Title,
+                b.Subtitle,
+                b.CallToActionText,
+                b.LinkUrl,
+                b.DesktopImageUrl,
+                b.MobileImageUrl,
+                b.AltText,
+                b.CategoryId,
+                b.DisplayOrder,
+                b.StartsAtUtc,
+                b.EndsAtUtc,
+                b.IsActive))
+            .SingleAsync(cancellationToken);
     }
 
     public async Task<Result<AdminBannerDto>> UpdateBannerAsync(
@@ -384,7 +413,24 @@ internal sealed partial class AdminCatalogService(
         Audit(AuditActions.BannerUpdated, actorUserId, nameof(Banner), banner.Id, client, now, new { banner.Title });
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
-        return await db.Banners.AsNoTracking().Where(b => b.Id == id).Select(MapBanner).SingleAsync(cancellationToken);
+        return await db.Banners.AsNoTracking()
+            .Where(b => b.Id == id)
+            .Select(b => new AdminBannerDto(
+                b.Id,
+                b.Placement,
+                b.Title,
+                b.Subtitle,
+                b.CallToActionText,
+                b.LinkUrl,
+                b.DesktopImageUrl,
+                b.MobileImageUrl,
+                b.AltText,
+                b.CategoryId,
+                b.DisplayOrder,
+                b.StartsAtUtc,
+                b.EndsAtUtc,
+                b.IsActive))
+            .SingleAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<AttributeDefinitionDto>> ListAttributeDefinitionsAsync(CancellationToken cancellationToken) =>
@@ -449,22 +495,6 @@ internal sealed partial class AdminCatalogService(
         banner.UpdatedAtUtc = now;
         return banner;
     }
-
-    private static AdminBannerDto MapBanner(Banner b) => new(
-        b.Id,
-        b.Placement,
-        b.Title,
-        b.Subtitle,
-        b.CallToActionText,
-        b.LinkUrl,
-        b.DesktopImageUrl,
-        b.MobileImageUrl,
-        b.AltText,
-        b.CategoryId,
-        b.DisplayOrder,
-        b.StartsAtUtc,
-        b.EndsAtUtc,
-        b.IsActive);
 
     private void Audit(string action, Guid actorUserId, string entityType, Guid entityId, ClientContext client, DateTimeOffset now, object? details = null) =>
         db.AuditLogs.Add(new AuditLog
