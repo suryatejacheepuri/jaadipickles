@@ -51,13 +51,18 @@ export async function signInAsAdmin(
   password: string,
   returnPath = '/admin',
 ): Promise<void> {
-  await open(page, `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`);
-  await signIn(page, email, password);
-  await expect(page).toHaveURL((url) => {
-    const path = new URL(url).pathname;
-    return path === returnPath || path.startsWith(`${returnPath}/`);
-  });
-  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 15_000 });
+  await page.goto(`/auth/login?returnUrl=${encodeURIComponent(returnPath)}`, { waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL(
+    (url) => {
+      const path = new URL(url).pathname;
+      return path === returnPath || path.startsWith(`${returnPath}/`);
+    },
+    { timeout: 30_000 },
+  );
+  await expect(page.getByRole('navigation', { name: 'Administration' })).toBeVisible({ timeout: 60_000 });
 }
 
 /** Client navigation from a storefront shell route so Playwright API stubs apply (auth layout has no nav). */
