@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { open, signIn } from './support';
 
-const OUT = process.env['PHASE3_SCREENSHOT_DIR'] ?? path.join(__dirname, '..', 'screenshots', 'phase3');
+const testsDir = path.dirname(fileURLToPath(import.meta.url));
+const OUT =
+  process.env['PHASE3_SCREENSHOT_DIR'] ?? path.join(testsDir, '..', 'screenshots', 'phase3');
 
 const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
