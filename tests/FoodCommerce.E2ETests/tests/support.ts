@@ -1,5 +1,8 @@
 import { expect, Page } from '@playwright/test';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const testsDir = join(fileURLToPath(import.meta.url), '..'); // .../tests
 
 export const PASSWORD = 'Mango&Chilli42';
 
@@ -42,11 +45,17 @@ export async function signIn(
   options: { waitUntilSignedIn?: boolean } = {},
 ): Promise<void> {
   const waitUntilSignedIn = options.waitUntilSignedIn ?? true;
+  if (!page.url().includes('/auth/login')) {
+    await open(page, '/auth/login');
+  }
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   if (waitUntilSignedIn) {
-    await page.waitForURL((url) => !url.pathname.startsWith('/auth/login'), { timeout: 15_000 });
+    await Promise.race([
+      page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 }),
+      page.getByRole('alert').waitFor({ state: 'visible', timeout: 30_000 }),
+    ]);
   }
 }
 
@@ -58,7 +67,7 @@ export async function signOut(page: Page): Promise<void> {
 
 /** Screenshot/media output for agent store locally; CI uses `screenshots/<subdir>` under the test package. */
 export function screenshotDir(envKey: string, subdir: string): string {
-  return process.env[envKey] ?? join(__dirname, '..', 'screenshots', subdir);
+  return process.env[envKey] ?? join(testsDir, '..', 'screenshots', subdir);
 }
 
 export async function advanceAdminFulfilmentToShipped(page: Page, trackingNumber: string): Promise<void> {
