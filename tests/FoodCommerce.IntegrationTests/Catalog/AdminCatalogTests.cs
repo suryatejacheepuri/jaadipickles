@@ -29,6 +29,16 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     }
 
     [Fact]
+    public async Task Dashboard_returns_for_bootstrap_admin()
+    {
+        var client = _api.CreateApiClient();
+        var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
+        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
+        var response = await client.GetWithTokenAsync("/api/v1/admin/catalog/dashboard", login.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Unpublished_slug_returns_not_found()
     {
         var client = _api.CreateApiClient();
