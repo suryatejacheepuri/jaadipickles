@@ -50,14 +50,15 @@ export async function signInAdmin(
   const loginPath = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
   await open(page, loginPath);
   await signIn(page, email, password);
-  await expect(page).toHaveURL(
-    (url) => {
-      const path = new URL(url).pathname;
-      return path === returnPath || path.startsWith(`${returnPath}/`);
-    },
-    { timeout: 30_000 },
-  );
-  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
+  const adminPathPattern = (pathname: string) =>
+    pathname === returnPath || pathname.startsWith(`${returnPath}/`);
+  const onAdmin = adminPathPattern(new URL(page.url()).pathname);
+  if (!onAdmin) {
+    await page.waitForURL((u) => adminPathPattern(u.pathname), { timeout: 30_000 });
+  }
+  // Full navigation loads the client-only admin shell while the refresh cookie restores the session.
+  await page.goto(returnPath, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('aside[aria-label="Administration"]')).toBeVisible({ timeout: 60_000 });
 }
 
 /** Move between admin screens without a full reload. Caller must already be signed in as admin. */

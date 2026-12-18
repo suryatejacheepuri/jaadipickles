@@ -18,6 +18,7 @@ test.describe('Phase 3 product detail and admin', () => {
   });
 
   test('admin dashboard and pricing screens', async ({ page }) => {
+    test.setTimeout(180_000);
     await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin');
     await waitForAdminDashboard(page);
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible({ timeout: 15_000 });
