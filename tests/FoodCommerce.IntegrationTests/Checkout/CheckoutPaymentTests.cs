@@ -15,7 +15,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     private readonly ApiFactory _api = database.GetApi("checkout-pay", new Dictionary<string, string?>
     {
         ["Database:SeedCatalogOnStartup"] = "true",
-        ["BootstrapAdmin:Email"] = "checkout@test",
+        ["BootstrapAdmin:Email"] = "checkout@example.com",
         ["BootstrapAdmin:Password"] = "Admin&Pickle2026",
         ["BootstrapAdmin:MobileNumber"] = "+919333333333",
         ["Razorpay:Mode"] = "Simulated",
@@ -27,7 +27,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     public async Task Checkout_place_order_and_simulated_capture_marks_paid_server_side()
     {
         var client = _api.CreateApiClient();
-        var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
+        var session = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
         Assert.Equal(HttpStatusCode.OK, session.Response.StatusCode);
         await SeedCartAsync(client, session.AccessToken!);
 
@@ -90,7 +90,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     public async Task Duplicate_webhook_is_ignored_idempotently()
     {
         var client = _api.CreateApiClient();
-        var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
+        var session = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
         Assert.Equal(HttpStatusCode.OK, session.Response.StatusCode);
         await SeedCartAsync(client, session.AccessToken!);
         var orderId = await PlaceOrderAsync(client, session);
@@ -129,7 +129,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     public async Task Verify_checkout_rejects_invalid_signature()
     {
         var client = _api.CreateApiClient();
-        var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
+        var session = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
         Assert.Equal(HttpStatusCode.OK, session.Response.StatusCode);
         await SeedCartAsync(client, session.AccessToken!);
         var orderId = await PlaceOrderAsync(client, session);

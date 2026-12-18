@@ -14,7 +14,7 @@ public sealed class CartTests(SqlServerFixture database)
     private readonly ApiFactory _api = database.GetApi("cart-flow", new Dictionary<string, string?>
     {
         ["Database:SeedCatalogOnStartup"] = "true",
-        ["BootstrapAdmin:Email"] = "admin.catalog@test",
+        ["BootstrapAdmin:Email"] = "admin.catalog@example.com",
         ["BootstrapAdmin:Password"] = "Admin&Pickle2026",
         ["BootstrapAdmin:MobileNumber"] = "+919222222222",
     });
@@ -71,7 +71,7 @@ public sealed class CartTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         string? guestCart = null;
-        var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
         Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
@@ -142,7 +142,7 @@ public sealed class CartTests(SqlServerFixture database)
     public async Task Inventory_outbox_is_written_when_stock_is_adjusted()
     {
         var client = _api.CreateApiClient();
-        var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
         Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
         var products = await client.GetFromJsonAsync<JsonElement>(
             "/api/v1/admin/catalog/products",
