@@ -92,7 +92,7 @@ jobs:
       RateLimiting__Login__PermitLimit: '500'
       RateLimiting__Sensitive__PermitLimit: '500'
       BootstrapAdmin__Email: admin@jaadi.test
-      BootstrapAdmin__Password: Admin&Pickle2026
+      BootstrapAdmin__Password: 'Admin&Pickle2026'
       Database__ApplyMigrationsOnStartup: 'true'
       Database__SeedCatalogOnStartup: 'true'
     steps:
