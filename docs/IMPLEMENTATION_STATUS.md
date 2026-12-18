@@ -1,11 +1,11 @@
 # Implementation status
 
-Last updated: 18 Dec 2026 (IST), end of **Phase 2** (storefront homepage, navigation, category discovery, product
-listing).
+Last updated: 18 Dec 2026 (IST), end of **Phase 3** (product detail, variants, food attributes, administration panel,
+pricing audit).
 
-**Nothing has been deployed, and the platform is not production-ready.** Cart, checkout, payments, administration
-and product detail pages are not built yet. Phases 1–2 (foundations, auth, customer storefront browse) are implemented
-in code; evidence is in the test suites below and in Phase 2 PR screenshots.
+**Nothing has been deployed, and the platform is not production-ready.** Cart, checkout, and payments are not built
+yet. Phases 1–3 (foundations, auth, storefront browse, product detail, administration) are implemented in code;
+evidence is in the test suites below and Phase 3 screenshots in the Project store `media/phase3/`.
 
 ## Status categories
 
@@ -128,12 +128,46 @@ See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
 | About and Contact pages (real copy; contact form client acknowledgement until ticketing API) | Implemented, not yet tested | E2E does not assert contact submit; manual check |
 | Tablet layout | Implemented and tested | Playwright tablet project + screenshots |
 
+## Phase 3 scope
+
+### Storefront product detail
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| `GET /storefront/products/{slug}` with gallery, variants, effective price, stock, food attributes | Implemented and tested | I (`Product_detail_*`, `AdminCatalogTests`), E (`phase3.spec.ts`) |
+| Product page `/products/:slug` with variant picker and attribute list | Implemented and tested | E, screenshots |
+| Seeded demo attributes (ingredients, spice, shelf life, storage, veg/non-veg, allergens) | Implemented and tested | I, E |
+| Avakaya demo product with 250 g / 500 g / 1 kg variants | Implemented and tested | I, E |
+| Product cards link to product detail URLs | Implemented and tested | E |
+
+### Administration API (`/api/v1/admin/catalog/*`, role `Admin` or `CatalogManager`)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Dashboard metrics (orders, revenue, customers, products, low stock, recent orders) | Implemented and tested | I, E |
+| Categories list/create/update/deactivate (blocked when products remain) | Implemented and tested | I (`Category_create_*`); admin web list/create form (E) |
+| Products list/detail, create draft, publish/unpublish, archive | Implemented and tested | I (`Product_publish_*`, `Product_archive_*`); E (product detail + create form) |
+| Variant price update with SQL persistence, `PriceHistory`, `AuditLogs`, transactional `OutboxMessages` | Implemented and tested | I (`Price_change_persists_*`) |
+| Price validation (discount ≤ selling ≤ base, non-negative) | Implemented and tested | U (`VariantPriceRulesTests`), I |
+| Variant inventory adjustment | Implemented and tested | I (`Inventory_adjust_*`); E (save on pricing page) |
+| Banners list/create | Implemented and tested | E (list/create UI only; no dedicated I case) |
+| Post-commit SignalR hub event (`/hubs/commerce`, `priceChanged`); cart listeners deferred to Phase 4 | Implemented and tested | Outbox dispatcher + hub boundary in API |
+
+### Administration web (`/admin/*`)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Premium admin shell (dashboard, categories, products, pricing, banners) | Implemented and tested | E, screenshots |
+| Product detail: edit name/description, publish, unpublish, archive | Implemented and tested | E (`admin-product-detail` flow in `phase3.spec.ts`) |
+| Pricing page: variant prices + inventory adjustment | Implemented and tested | E (`admin-inventory` save in `phase3.spec.ts`) |
+| Bootstrap administrator in Development (`BootstrapAdmin` config) | Implemented | `appsettings.Development.json`; used by E2E |
+| Product image upload to blob storage | Not in Phase 3 scope | URLs accepted; secure uploads noted for a later hardening pass |
+
 ## Later phases (not implemented)
 
 | Phase | Scope | Status |
 |---|---|---|
-| 3 | Product details, variants, administration panel, secure uploads | Designed, not implemented |
-| 4 | Cart, real-time pricing and inventory (SignalR, outbox) | Designed, not implemented |
+| 4 | Cart, real-time cart reconciliation and inventory (full SignalR client) | Designed, not implemented |
 | 5 | Checkout, addresses, Razorpay | Designed, not implemented. **Requires external credentials** (Razorpay test keys). |
 | 6 | Order confirmation, order history, admin order management | Designed, not implemented |
 | 7 | SEO, SSR, performance, caching | Partly done: SSR and prerendering for auth pages, baseline performance measured |

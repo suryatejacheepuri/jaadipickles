@@ -12,6 +12,8 @@ public interface ICatalogQueries
 
     Task<Result<ProductListPageDto>> ListProductsAsync(ProductListRequest request, CancellationToken cancellationToken);
 
+    Task<Result<ProductDetailDto>> GetProductBySlugAsync(string slug, CancellationToken cancellationToken);
+
     Task<Result<SubscribeNewsletterResponse>> SubscribeNewsletterAsync(
         SubscribeNewsletterRequest request,
         CancellationToken cancellationToken);

@@ -34,6 +34,15 @@ public sealed class StorefrontController(ICatalogQueries catalog) : ControllerBa
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
     }
 
+    [HttpGet("products/{slug}")]
+    [ProducesResponseType<ProductDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Product(string slug, CancellationToken cancellationToken)
+    {
+        var result = await catalog.GetProductBySlugAsync(slug, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
     [HttpGet("products")]
     [ProducesResponseType<ProductListPageDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

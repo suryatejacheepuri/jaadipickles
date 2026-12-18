@@ -1,0 +1,21 @@
+.admin-product-detail__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--jp-space-6);
+  margin-bottom: var(--jp-space-8);
+}
+
+.admin-product-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jp-space-3);
+}
+
+.admin-product-detail__form {
+  display: grid;
+  gap: var(--jp-space-4);
+  max-width: 36rem;
+  margin-bottom: var(--jp-space-10);
+}

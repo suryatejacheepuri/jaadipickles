@@ -34,6 +34,12 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<PriceHistory> PriceHistory => Set<PriceHistory>();
 
+    public DbSet<AttributeDefinition> AttributeDefinitions => Set<AttributeDefinition>();
+
+    public DbSet<ProductAttribute> ProductAttributes => Set<ProductAttribute>();
+
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+
     public DbSet<Cart> Carts => Set<Cart>();
 
     public DbSet<Address> Addresses => Set<Address>();

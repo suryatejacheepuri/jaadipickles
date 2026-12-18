@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using FoodCommerce.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -106,6 +107,17 @@ public sealed class StorefrontTests(SqlServerFixture database)
             "/api/v1/storefront/products?q=ribbon-pakoda&inStockOnly=true&pageSize=5");
         Assert.NotNull(inStock);
         Assert.DoesNotContain(inStock!.Items, p => p.Slug == "ribbon-pakoda");
+    }
+
+    [Fact]
+    public async Task Product_detail_includes_multiple_variants()
+    {
+        var client = _api.CreateApiClient();
+        var response = await client.GetAsync("/api/v1/storefront/products/avakaya-mango-pickle");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(json.GetProperty("variants").GetArrayLength() >= 3);
+        Assert.True(json.GetProperty("attributes").GetArrayLength() >= 1);
     }
 
     [Fact]

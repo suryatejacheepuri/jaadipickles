@@ -44,9 +44,8 @@ describe('ProductCardComponent', () => {
     expect(el.textContent).toContain('Bestseller');
   });
 
-  it('links to shop search by slug', () => {
+  it('links to the product detail page', () => {
     const link = fixture.nativeElement.querySelector('a.product-card__media') as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toContain('/shop');
-    expect(link.getAttribute('href')).toContain('avakaya-mango-pickle');
+    expect(link.getAttribute('href')).toBe('/products/avakaya-mango-pickle');
   });
 });

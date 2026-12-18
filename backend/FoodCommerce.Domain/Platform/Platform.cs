@@ -124,4 +124,20 @@ public static class AuditActions
     public const string EmailVerified = "auth.email_verified";
     public const string PasswordResetRequested = "auth.password_reset_requested";
     public const string PasswordReset = "auth.password_reset";
+
+    public const string CategoryCreated = "catalog.category_created";
+    public const string CategoryUpdated = "catalog.category_updated";
+    public const string CategoryDeactivated = "catalog.category_deactivated";
+    public const string ProductCreated = "catalog.product_created";
+    public const string ProductUpdated = "catalog.product_updated";
+    public const string ProductArchived = "catalog.product_archived";
+    public const string VariantPriceChanged = "catalog.variant_price_changed";
+    public const string VariantInventoryAdjusted = "catalog.variant_inventory_adjusted";
+    public const string BannerCreated = "catalog.banner_created";
+    public const string BannerUpdated = "catalog.banner_updated";
+}
+
+public static class OutboxEventTypes
+{
+    public const string PriceChanged = "catalog.price_changed";
 }

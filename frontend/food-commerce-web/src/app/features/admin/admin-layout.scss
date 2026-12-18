@@ -1,0 +1,92 @@
+@use '../../../styles/breakpoints' as bp;
+
+.admin-shell {
+  min-height: 100vh;
+  background: var(--jp-color-bg);
+  display: grid;
+
+  @include bp.up(lg) {
+    grid-template-columns: 240px 1fr;
+  }
+}
+
+.admin-nav {
+  border-bottom: 1px solid var(--jp-color-border);
+  padding: var(--jp-space-4) var(--jp-space-6);
+  background: var(--jp-color-bg-subtle);
+
+  @include bp.up(lg) {
+    border-bottom: none;
+    border-right: 1px solid var(--jp-color-border);
+    min-height: 100vh;
+    padding-block: var(--jp-space-8);
+  }
+}
+
+.admin-nav__brand {
+  font-family: var(--jp-font-display);
+  font-size: var(--jp-text-h3);
+  margin-bottom: var(--jp-space-6);
+}
+
+.admin-nav a {
+  display: block;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--jp-radius-sm);
+  color: var(--jp-color-text);
+  text-decoration: none;
+  font-size: var(--jp-text-sm);
+}
+
+.admin-nav a.active {
+  background: var(--jp-color-surface);
+  border: 1px solid var(--jp-color-border);
+}
+
+.admin-main {
+  padding: var(--jp-space-6) var(--jp-space-4) var(--jp-space-16);
+
+  @include bp.up(md) {
+    padding-inline: var(--jp-space-10);
+  }
+}
+
+.admin-stat-grid {
+  display: grid;
+  gap: var(--jp-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  margin-block: var(--jp-space-8);
+}
+
+.admin-stat {
+  border: 1px solid var(--jp-color-border);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-color-surface);
+  padding: var(--jp-space-4);
+}
+
+.admin-stat dt {
+  font-size: var(--jp-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--jp-color-text-muted);
+}
+
+.admin-stat dd {
+  margin: 0.35rem 0 0;
+  font-family: var(--jp-font-display);
+  font-size: var(--jp-text-h2);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--jp-text-sm);
+}
+
+.admin-table th,
+.admin-table td {
+  text-align: left;
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid var(--jp-color-border);
+}

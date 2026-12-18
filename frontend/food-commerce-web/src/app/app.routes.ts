@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { SiteShell } from './layout/site-shell';
 
 export const routes: Routes = [
@@ -32,6 +32,23 @@ export const routes: Routes = [
       },
     ],
   },
+  // Must be registered before the SiteShell empty-path route; its ** child would otherwise swallow /admin.
+  {
+    path: 'admin',
+    canActivate: [roleGuard('Admin', 'CatalogManager')],
+    loadComponent: () => import('./features/admin/admin-layout').then((m) => m.AdminLayout),
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./features/admin/admin-dashboard.page').then((m) => m.AdminDashboardPage) },
+      { path: 'categories', loadComponent: () => import('./features/admin/admin-categories.page').then((m) => m.AdminCategoriesPage) },
+      { path: 'products', loadComponent: () => import('./features/admin/admin-products.page').then((m) => m.AdminProductsPage) },
+      {
+        path: 'products/:productId',
+        loadComponent: () => import('./features/admin/admin-product-detail.page').then((m) => m.AdminProductDetailPage),
+      },
+      { path: 'pricing', loadComponent: () => import('./features/admin/admin-pricing.page').then((m) => m.AdminPricingPage) },
+      { path: 'banners', loadComponent: () => import('./features/admin/admin-banners.page').then((m) => m.AdminBannersPage) },
+    ],
+  },
   {
     path: '',
     component: SiteShell,
@@ -41,6 +58,10 @@ export const routes: Routes = [
       {
         path: 'categories/:slug',
         loadComponent: () => import('./features/categories/category.page').then((m) => m.CategoryPage),
+      },
+      {
+        path: 'products/:slug',
+        loadComponent: () => import('./features/product/product.page').then((m) => m.ProductPage),
       },
       { path: 'about', loadComponent: () => import('./features/static/about.page').then((m) => m.AboutPage) },
       { path: 'contact', loadComponent: () => import('./features/static/contact.page').then((m) => m.ContactPage) },

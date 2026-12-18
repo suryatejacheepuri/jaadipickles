@@ -1,6 +1,8 @@
 using Asp.Versioning;
 using FoodCommerce.Api.Auth;
 using FoodCommerce.Api.Infrastructure;
+using FoodCommerce.Api.Realtime;
+using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application;
 using FoodCommerce.Application.Auth;
 using FoodCommerce.Infrastructure;
@@ -8,6 +10,7 @@ using FoodCommerce.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
+using System.Text.Json.Serialization;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,9 +32,13 @@ builder.Services
     .AddApiAuthentication(builder.Configuration)
     .AddApiRateLimiting(builder.Configuration);
 
+builder.Services.AddSignalR();
+builder.Services.AddScoped<ICatalogRealtimeNotifier, SignalRCatalogRealtimeNotifier>();
+
 builder.Services
     // Field validation is owned by the application layer (FluentValidation) so the rules live in one place.
-    .AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
+    .AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services
     .AddApiVersioning(options =>
@@ -119,6 +126,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
+app.MapHub<CommerceHub>(CommerceHub.HubPath);
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous().DisableRateLimiting();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous().DisableRateLimiting();
 
