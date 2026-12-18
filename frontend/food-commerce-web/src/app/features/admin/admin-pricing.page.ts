@@ -15,7 +15,8 @@ import { ToastService } from '../../shared/ui/toast';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, Field, Input, Button, CurrencyPipe, DatePipe, Skeleton, ErrorState, Alert],
   template: `
-    <h1 class="jp-h1">Pricing</h1>
+    <section data-testid="admin-pricing-page">
+      <h1 class="jp-h1">Pricing</h1>
     @if (!productId()) {
       <jp-alert tone="info" heading="Choose a product from the Products screen to edit variant prices and audit history." />
     } @else if (loading()) {
@@ -61,6 +62,7 @@ import { ToastService } from '../../shared/ui/toast';
         }
       </div>
     }
+    </section>
   `,
   styleUrl: './admin-layout.scss',
 })

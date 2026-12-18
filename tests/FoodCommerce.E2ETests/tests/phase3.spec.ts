@@ -26,9 +26,11 @@ test.describe('Phase 3 product detail and admin', () => {
     await expect(dashboard.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 30_000 });
     await open(page, '/admin/products');
-    await expect(page.getByTestId('admin-products')).toBeVisible();
-    await page.getByRole('link', { name: 'Pricing' }).first().click();
-    await expect(page.getByTestId('admin-pricing')).toBeVisible();
+    const products = page.getByTestId('admin-products');
+    await expect(products).toBeVisible();
+    await products.getByRole('link', { name: 'Pricing' }).first().click();
+    await expect(page).toHaveURL(/\/admin\/pricing\?productId=/);
+    await expect(page.getByTestId('admin-pricing')).toBeVisible({ timeout: 30_000 });
     await open(page, '/admin/categories');
     await expect(page.getByTestId('admin-categories')).toBeVisible();
     await open(page, '/admin/banners');
