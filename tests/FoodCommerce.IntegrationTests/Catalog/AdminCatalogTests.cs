@@ -41,6 +41,8 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        Assert.True(login.Response.IsSuccessStatusCode);
+        Assert.False(string.IsNullOrEmpty(login.AccessToken));
         var products = await client.GetJsonWithBearerAsync<List<AdminProductJson>>(
             "/api/v1/admin/catalog/products",
             login.AccessToken);
@@ -101,6 +103,7 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     private static async Task<Guid> FirstProductId(HttpClient client, string? token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/catalog/products");
+        request.Headers.TryAddWithoutValidation("X-Requested-With", "JaadiPickles");
         if (token is not null)
         {
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);

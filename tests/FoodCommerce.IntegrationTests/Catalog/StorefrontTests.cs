@@ -99,12 +99,12 @@ public sealed class StorefrontTests(SqlServerFixture database)
     public async Task In_stock_only_excludes_zero_inventory_products()
     {
         var client = _api.CreateApiClient();
-        var all = await client.GetFromJsonAsync<ProductListJson>("/api/v1/storefront/products?q=ribbon-pakoda&pageSize=5");
+        var all = await client.GetFromJsonAsync<ProductListJson>("/api/v1/storefront/products?q=Ribbon%20Pakoda&pageSize=5");
         Assert.NotNull(all);
         Assert.Contains(all!.Items, p => p.Slug == "ribbon-pakoda");
 
         var inStock = await client.GetFromJsonAsync<ProductListJson>(
-            "/api/v1/storefront/products?q=ribbon-pakoda&inStockOnly=true&pageSize=5");
+            "/api/v1/storefront/products?q=Ribbon%20Pakoda&inStockOnly=true&pageSize=5");
         Assert.NotNull(inStock);
         Assert.DoesNotContain(inStock!.Items, p => p.Slug == "ribbon-pakoda");
     }

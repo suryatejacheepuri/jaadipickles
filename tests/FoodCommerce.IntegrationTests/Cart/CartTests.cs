@@ -22,7 +22,7 @@ public sealed class CartTests(SqlServerFixture database)
     [Fact]
     public async Task Add_update_and_remove_cart_item_uses_server_prices()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
 
@@ -46,6 +46,8 @@ public sealed class CartTests(SqlServerFixture database)
         patch.Headers.Add("X-Requested-With", "JaadiPickles");
         var patchResponse = await client.SendAsync(patch);
         Assert.Equal(HttpStatusCode.OK, patchResponse.StatusCode);
+        var patched = await patchResponse.Content.ReadFromJsonAsync<JsonElement>();
+        rowVersion = patched.GetProperty("rowVersion").GetString();
 
         using var delete = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/cart/items/{lineId}")
         {
@@ -61,8 +63,9 @@ public sealed class CartTests(SqlServerFixture database)
     [Fact]
     public async Task Price_change_surfaces_as_cart_issue_until_acknowledged()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        Assert.True(login.Response.IsSuccessStatusCode);
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
 
@@ -119,7 +122,7 @@ public sealed class CartTests(SqlServerFixture database)
     [Fact]
     public async Task Inventory_outbox_is_written_when_stock_is_adjusted()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
         var products = await client.GetJsonWithBearerAsync<JsonElement>(
             "/api/v1/admin/catalog/products",
