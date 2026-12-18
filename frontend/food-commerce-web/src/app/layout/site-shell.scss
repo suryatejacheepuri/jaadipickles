@@ -127,6 +127,7 @@
 }
 
 .header__icon-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -138,15 +139,33 @@
   color: var(--jp-color-text-muted);
   cursor: not-allowed;
 
-  &:not(:disabled) {
+  &:not(:disabled),
+  &:is(a) {
     cursor: pointer;
     color: var(--jp-color-text);
+    text-decoration: none;
 
     &:hover {
       border-color: var(--jp-color-border);
       background: var(--jp-color-surface);
     }
   }
+}
+
+.header__badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: var(--jp-radius-full);
+  background: var(--jp-color-accent);
+  color: var(--jp-color-accent-on);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.125rem;
+  text-align: center;
 }
 
 .header__signup {

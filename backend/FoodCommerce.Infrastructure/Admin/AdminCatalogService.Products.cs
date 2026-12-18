@@ -3,6 +3,7 @@ using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Platform;
+using FoodCommerce.Infrastructure.Catalog;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoodCommerce.Infrastructure.Admin;
@@ -175,14 +176,27 @@ internal sealed partial class AdminCatalogService
         await ApplyAttributesAsync(product, request.Attributes, cancellationToken);
 
         Audit(AuditActions.ProductUpdated, actorUserId, nameof(Product), product.Id, client, now, new { product.Name, product.Slug, product.Status });
+        if (wasPublished != (product.Status == ProductStatus.Published))
+        {
+            EnqueueProductAvailability(product, client, now);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateAll();
+        if (wasPublished != (product.Status == ProductStatus.Published))
+        {
+            await outboxDispatcher.DispatchPendingAsync(cancellationToken);
+        }
+
         return await MapProductAsync(product.Id, cancellationToken);
     }
 
     public async Task<Result> ArchiveProductAsync(Guid id, Guid actorUserId, ClientContext client, CancellationToken cancellationToken)
     {
-        var product = await db.Products.SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
+        var product = await db.Products
+            .Include(p => p.Variants)
+            .ThenInclude(v => v.Inventory)
+            .SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
         if (product is null)
         {
             return new Error(AdminErrorCodes.ProductNotFound, "Product not found.", ErrorType.NotFound);
@@ -192,8 +206,10 @@ internal sealed partial class AdminCatalogService
         product.Status = ProductStatus.Archived;
         product.UpdatedAtUtc = now;
         Audit(AuditActions.ProductArchived, actorUserId, nameof(Product), product.Id, client, now);
+        EnqueueProductAvailability(product, client, now);
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateAll();
+        await outboxDispatcher.DispatchPendingAsync(cancellationToken);
         return Result.Success();
     }
 
@@ -233,9 +249,35 @@ internal sealed partial class AdminCatalogService
         variant.Inventory.UpdatedAtUtc = now;
         variant.UpdatedAtUtc = now;
         Audit(AuditActions.VariantInventoryAdjusted, actorUserId, nameof(ProductVariant), variant.Id, client, now, new { request.QuantityOnHand, request.Reason });
+
+        await db.Entry(variant).Reference(v => v.Product).LoadAsync(cancellationToken);
+        var available = variant.Inventory!.QuantityOnHand - variant.Inventory.QuantityReserved;
+        var inStock = !variant.Inventory.TrackInventory || available > 0;
+        var inventoryEvt = new InventoryChangedRealtimeEvent(
+            variant.Id,
+            variant.ProductId,
+            variant.Product.Slug,
+            Math.Max(0, available),
+            inStock);
+        OutboxWriter.Enqueue(db, OutboxEventTypes.InventoryChanged, inventoryEvt, client, now);
+
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateAll();
+        await outboxDispatcher.DispatchPendingAsync(cancellationToken);
         return await MapVariantAsync(variant.Id, cancellationToken);
+    }
+
+    private void EnqueueProductAvailability(Product product, ClientContext client, DateTimeOffset now)
+    {
+        var inStock = product.Variants.Any(v =>
+            v.IsActive
+            && (v.Inventory == null || !v.Inventory.TrackInventory || v.Inventory.QuantityOnHand - v.Inventory.QuantityReserved > 0));
+        var evt = new ProductAvailabilityRealtimeEvent(
+            product.Id,
+            product.Slug,
+            product.Status == ProductStatus.Published,
+            inStock);
+        OutboxWriter.Enqueue(db, OutboxEventTypes.ProductAvailabilityChanged, evt, client, now);
     }
 
     private async Task<Result<AdminProductDetailDto>> MapProductAsync(Guid id, CancellationToken cancellationToken)

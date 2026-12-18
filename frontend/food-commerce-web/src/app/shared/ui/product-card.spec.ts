@@ -5,6 +5,7 @@ import { ProductCardComponent } from './product-card';
 
 const sample: Product = {
   id: '1',
+  defaultVariantId: 'v1',
   name: 'Avakaya Mango Pickle',
   slug: 'avakaya-mango-pickle',
   shortDescription: 'Stone-ground raw mango.',
@@ -15,6 +16,7 @@ const sample: Product = {
   price: 249,
   compareAtPrice: 299,
   currency: 'INR',
+  priceVersion: 1,
   inStock: true,
   isBestseller: true,
   isNewArrival: false,

@@ -9,7 +9,7 @@ namespace FoodCommerce.Infrastructure.Catalog;
 
 internal sealed partial class OutboxDispatcher(
     IApplicationDbContext db,
-    ICatalogRealtimeNotifier notifier,
+    ICommerceRealtimeNotifier notifier,
     TimeProvider timeProvider,
     ILogger<OutboxDispatcher> logger) : IOutboxDispatcher
 {
@@ -26,11 +26,45 @@ internal sealed partial class OutboxDispatcher(
         {
             try
             {
-                if (message.Type == OutboxEventTypes.PriceChanged)
+                switch (message.Type)
                 {
-                    var evt = JsonSerializer.Deserialize<PriceChangedRealtimeEvent>(message.PayloadJson)
-                        ?? throw new InvalidOperationException("Invalid outbox payload.");
-                    await notifier.PublishPriceChangedAsync(evt, cancellationToken);
+                    case OutboxEventTypes.PriceChanged:
+                    {
+                        var evt = JsonSerializer.Deserialize<PriceChangedRealtimeEvent>(message.PayloadJson)
+                            ?? throw new InvalidOperationException("Invalid outbox payload.");
+                        await notifier.PublishPriceChangedAsync(evt, cancellationToken);
+                        break;
+                    }
+                    case OutboxEventTypes.InventoryChanged:
+                    {
+                        var evt = JsonSerializer.Deserialize<InventoryChangedRealtimeEvent>(message.PayloadJson)
+                            ?? throw new InvalidOperationException("Invalid outbox payload.");
+                        await notifier.PublishInventoryChangedAsync(evt, cancellationToken);
+                        break;
+                    }
+                    case OutboxEventTypes.ProductAvailabilityChanged:
+                    {
+                        var evt = JsonSerializer.Deserialize<ProductAvailabilityRealtimeEvent>(message.PayloadJson)
+                            ?? throw new InvalidOperationException("Invalid outbox payload.");
+                        await notifier.PublishProductAvailabilityAsync(evt, cancellationToken);
+                        break;
+                    }
+                    case OutboxEventTypes.CategoryVisibilityChanged:
+                    {
+                        var evt = JsonSerializer.Deserialize<CategoryVisibilityRealtimeEvent>(message.PayloadJson)
+                            ?? throw new InvalidOperationException("Invalid outbox payload.");
+                        await notifier.PublishCategoryVisibilityAsync(evt, cancellationToken);
+                        break;
+                    }
+                    case OutboxEventTypes.BannerChanged:
+                    {
+                        var evt = JsonSerializer.Deserialize<BannerChangedRealtimeEvent>(message.PayloadJson)
+                            ?? throw new InvalidOperationException("Invalid outbox payload.");
+                        await notifier.PublishBannerChangedAsync(evt, cancellationToken);
+                        break;
+                    }
+                    default:
+                        throw new InvalidOperationException($"Unknown outbox message type '{message.Type}'.");
                 }
 
                 message.ProcessedAtUtc = now;

@@ -143,7 +143,7 @@ export class AdminPricingPage implements OnInit {
           this.load();
         },
         error: (err) => {
-          this.toast.danger(err?.error?.title ?? 'Update failed');
+          this.toast.show(err?.error?.title ?? 'Update failed', 'danger');
           this.savingId.set(null);
         },
       });
