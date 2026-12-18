@@ -13,7 +13,7 @@ public sealed class OrderManagementTests(SqlServerFixture database)
     private readonly ApiFactory _api = database.GetApi("orders-mgmt", new Dictionary<string, string?>
     {
         ["Database:SeedCatalogOnStartup"] = "true",
-        ["BootstrapAdmin:Email"] = "orders.admin@test",
+        ["BootstrapAdmin:Email"] = "orders.admin@example.com",
         ["BootstrapAdmin:Password"] = AdminPassword,
         ["BootstrapAdmin:MobileNumber"] = "+919444444444",
         ["Razorpay:Mode"] = "Simulated",
@@ -56,7 +56,7 @@ public sealed class OrderManagementTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var customer = await client.RegisterAsync(TestUser.Random(AdminPassword));
-        var admin = await client.LoginAsync("orders.admin@test", AdminPassword);
+        var admin = await client.LoginAsync("orders.admin@example.com", AdminPassword);
         var orderId = await PlacePaidOrderAsync(client, customer.AccessToken!);
 
         var adminDetail = await (await client.GetWithTokenAsync($"/api/v1/admin/orders/{orderId}", admin.AccessToken)).ReadJsonAsync();
@@ -88,7 +88,7 @@ public sealed class OrderManagementTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var customer = await client.RegisterAsync(TestUser.Random(AdminPassword));
-        var admin = await client.LoginAsync("orders.admin@test", AdminPassword);
+        var admin = await client.LoginAsync("orders.admin@example.com", AdminPassword);
         var orderId = await PlacePaidOrderAsync(client, customer.AccessToken!);
 
         var adminDetail = await (await client.GetWithTokenAsync($"/api/v1/admin/orders/{orderId}", admin.AccessToken)).ReadJsonAsync();
