@@ -28,7 +28,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
-        await SeedCartAsync(client);
+        await SeedCartAsync(client, session.AccessToken!);
 
         var preview = await (await client.GetWithTokenAsync("/api/v1/checkout/preview", session.AccessToken)).ReadJsonAsync();
         var rowVersion = preview.GetProperty("cart").GetProperty("rowVersion").GetString();
@@ -88,7 +88,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
-        await SeedCartAsync(client);
+        await SeedCartAsync(client, session.AccessToken!);
         var orderId = await PlaceOrderAsync(client, session);
 
         Payment? paymentEntity = null;
@@ -127,7 +127,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
         var client = _api.CreateApiClient();
         var customer = await client.RegisterAsync(TestUser.Random("Admin&Pickle2026"));
         var admin = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
-        await SeedCartAsync(client);
+        await SeedCartAsync(client, customer.AccessToken!);
         var orderId = await PlaceOrderAsync(client, customer);
 
         using var complete = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/payments/orders/{orderId}/complete-simulated");
@@ -149,7 +149,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
-        await SeedCartAsync(client);
+        await SeedCartAsync(client, session.AccessToken!);
         var orderId = await PlaceOrderAsync(client, session);
 
         Payment? paymentEntity = null;
@@ -182,7 +182,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var session = await client.LoginAsync("checkout@test", "Admin&Pickle2026");
-        await SeedCartAsync(client);
+        await SeedCartAsync(client, session.AccessToken!);
         var orderId = await PlaceOrderAsync(client, session);
 
         Payment? paymentEntity = null;
@@ -207,7 +207,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    private static async Task SeedCartAsync(HttpClient client)
+    private static async Task SeedCartAsync(HttpClient client, string accessToken)
     {
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
@@ -215,6 +215,7 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
         {
             Content = JsonContent.Create(new { variantId, quantity = 1 }),
         };
+        add.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
         add.Headers.Add("X-Requested-With", "JaadiPickles");
         Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(add)).StatusCode);
     }

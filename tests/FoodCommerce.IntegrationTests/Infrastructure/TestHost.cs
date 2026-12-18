@@ -60,7 +60,7 @@ public sealed class ApiFactory(string connectionString, IReadOnlyDictionary<stri
         var client = CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
-            HandleCookies = false,
+            HandleCookies = true,
             AllowAutoRedirect = false,
         });
         client.DefaultRequestHeaders.Add("X-Requested-With", "JaadiPickles");
@@ -90,6 +90,8 @@ public sealed class ApiFactory(string connectionString, IReadOnlyDictionary<stri
             ["RateLimiting:Register:PermitLimit"] = "100000",
             ["RateLimiting:Refresh:PermitLimit"] = "100000",
             ["RateLimiting:Sensitive:PermitLimit"] = "100000",
+            ["RateLimiting:LoginPerEmail:PermitLimit"] = "100000",
+            ["RateLimiting:UseSqlServerStore"] = "false",
             ["Serilog:MinimumLevel:Default"] = "Warning",
         };
         foreach (var (key, value) in overrides)

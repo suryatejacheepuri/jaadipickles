@@ -60,6 +60,8 @@ public sealed partial class DatabaseInitializer(
             now);
         db.Users.Add(admin);
         admin.ConfirmEmail(now);
+        await db.SaveChangesAsync(cancellationToken);
+
         foreach (var roleId in new[] { Roles.AdminId, Roles.CustomerId })
         {
             admin.AssignRole(await db.Roles.SingleAsync(r => r.Id == roleId, cancellationToken), now);

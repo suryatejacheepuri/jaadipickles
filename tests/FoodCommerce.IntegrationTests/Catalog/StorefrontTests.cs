@@ -47,11 +47,11 @@ public sealed class StorefrontTests(SqlServerFixture database)
     {
         var client = _api.CreateApiClient();
         var page = await client.GetFromJsonAsync<ProductListJson>(
-            "/api/v1/storefront/products?minPrice=400&maxPrice=500&pageSize=50");
+            "/api/v1/storefront/products?minPrice=240&maxPrice=260&pageSize=50");
 
         Assert.NotNull(page);
         Assert.NotEmpty(page!.Items);
-        Assert.All(page.Items, p => Assert.InRange(p.Price, 400, 500));
+        Assert.All(page.Items, p => Assert.InRange(p.Price, 240, 260));
     }
 
     [Fact]

@@ -171,6 +171,6 @@ public sealed class OrderManagementTests(SqlServerFixture database)
         };
         add.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
         add.Headers.Add("X-Requested-With", "JaadiPickles");
-        await client.SendAsync(add);
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(add)).StatusCode);
     }
 }

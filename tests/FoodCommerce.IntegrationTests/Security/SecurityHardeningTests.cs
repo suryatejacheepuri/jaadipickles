@@ -84,8 +84,10 @@ public sealed class SecurityHardeningTests(SqlServerFixture database)
                 isActive = true,
             }),
         };
+        Assert.NotNull(admin.AccessToken);
         create.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", admin.AccessToken);
         create.Headers.Add("X-Requested-With", "JaadiPickles");
+        Assert.Equal(HttpStatusCode.OK, admin.Response.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(create)).StatusCode);
     }
 }
