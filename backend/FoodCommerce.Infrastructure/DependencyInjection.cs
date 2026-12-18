@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using FoodCommerce.Application.Common;
-using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Admin;
 using FoodCommerce.Application.Cart;
 using FoodCommerce.Application.Checkout;
@@ -8,7 +7,10 @@ using FoodCommerce.Application.Payments;
 using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Infrastructure.Admin;
+using FoodCommerce.Infrastructure.Checkout;
 using FoodCommerce.Infrastructure.Catalog;
+using FoodCommerce.Infrastructure.Payments;
+using FoodCommerce.Infrastructure.ShoppingCart;
 using FoodCommerce.Infrastructure.Email;
 using FoodCommerce.Infrastructure.Persistence;
 using FoodCommerce.Infrastructure.Security;
