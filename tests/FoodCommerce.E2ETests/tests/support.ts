@@ -35,7 +35,14 @@ export async function signUp(page: Page, customer: TestCustomer): Promise<void> 
 }
 
 export async function signIn(page: Page, email: string, password = PASSWORD): Promise<void> {
+  if (!page.url().includes('/auth/login')) {
+    await open(page, '/auth/login');
+  }
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await Promise.race([
+    page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 }),
+    page.getByRole('alert').waitFor({ state: 'visible', timeout: 30_000 }),
+  ]);
 }

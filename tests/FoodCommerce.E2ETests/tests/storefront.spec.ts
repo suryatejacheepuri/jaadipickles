@@ -15,7 +15,7 @@ test.describe('Storefront happy paths', () => {
   test('homepage shows hero and product rails', async ({ page }) => {
     await open(page, '/');
     await expect(page.getByRole('heading', { name: /Shop by category/i })).toBeVisible();
-    await expect(page.getByText('Bestsellers')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bestsellers' })).toBeVisible();
   });
 
   test('shop lists products and supports search', async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe('Storefront edge cases', () => {
     });
     await open(page, '/');
     await expect(page.locator('jp-site-shell')).toBeVisible();
-    await expect(page.getByText('Our story')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Test' })).toBeVisible();
   });
 
   test('no search hits shows empty state', async ({ page }) => {
@@ -67,12 +67,12 @@ test.describe('Storefront edge cases', () => {
     await page.getByLabel('Min price (₹)').fill('900');
     await page.getByLabel('Max price (₹)').fill('100');
     await page.getByRole('button', { name: 'Apply filters' }).click();
-    await expect(page.getByRole('alert')).toContainText(/Minimum price/i);
+    await expect(page.getByRole('alert')).toContainText(/Minimum price cannot be greater/i);
   });
 
   test('out of stock filter hides ribbon pakoda', async ({ page }) => {
     await open(page, '/shop?q=ribbon');
-    await expect(page.getByText('Ribbon Pakoda')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ribbon Pakoda', exact: true }).first()).toBeVisible();
     await page.getByLabel('In stock only').check();
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page.getByTestId('shop-empty')).toBeVisible();
@@ -82,7 +82,9 @@ test.describe('Storefront edge cases', () => {
     await open(page, '/shop');
     const before = await page.getByTestId('shop-grid').locator('jp-product-card').count();
     await page.getByTestId('shop-load-more').click();
-    await expect(page.getByTestId('shop-grid').locator('jp-product-card').count()).toBeGreaterThan(before);
+    await expect
+      .poll(async () => page.getByTestId('shop-grid').locator('jp-product-card').count())
+      .toBeGreaterThan(before);
   });
 
   test('mobile nav opens and closes', async ({ page }, testInfo) => {
@@ -95,6 +97,7 @@ test.describe('Storefront edge cases', () => {
   });
 
   test('homepage server error shows retry', async ({ page }) => {
+    await stubJson(page, '/api/v1/storefront/navigation', []);
     await stubJson(page, '/api/v1/storefront/homepage', { title: 'Server error' }, 500);
     await open(page, '/');
     await expect(page.getByRole('button', { name: /Try again/i })).toBeVisible();
