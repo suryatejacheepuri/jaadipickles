@@ -40,54 +40,27 @@ const ADMIN_NAV: Record<`/admin${string}`, string> = {
   '/admin/orders': 'Orders',
 };
 
-const API_CSRF_HEADER = { 'X-Requested-With': 'JaadiPickles' };
-
-/** Establish an admin session via the API, then load the client-only admin shell in the browser. */
+/** Sign in and client-navigate to an admin route (keeps the in-memory access token). */
 export async function signInAdmin(
   page: Page,
   email: string,
   password: string,
   returnPath: `/admin${string}` = '/admin',
 ): Promise<void> {
-  await page.goto('/auth/login', { waitUntil: 'domcontentloaded' });
-  const origin = new URL(page.url()).origin;
-  const loginRes = await page.request.post(`${origin}/api/v1/auth/login`, {
-    data: { email, password },
-    headers: { ...API_CSRF_HEADER, 'Content-Type': 'application/json' },
-  });
-  if (!loginRes.ok()) {
-    throw new Error(`Admin login API failed (${loginRes.status()}): ${await loginRes.text()}`);
-  }
-  const session = (await loginRes.json()) as { user?: { roles?: string[] } };
-  const roles = session.user?.roles ?? [];
-  if (!roles.some((r) => r === 'Admin' || r === 'CatalogManager' || r === 'OrderManager')) {
-    throw new Error(`Admin login missing admin roles: ${JSON.stringify(roles)}`);
-  }
+  const onAdminPath = (pathname: string) => pathname === returnPath || pathname.startsWith(`${returnPath}/`);
 
-  const onDashboard = returnPath === '/admin';
-  const dashboardLoad = onDashboard
-    ? page.waitForResponse(
-        (r) => r.url().includes('/admin/catalog/dashboard') && r.request().method() === 'GET',
-        { timeout: 60_000 },
-      )
-    : null;
-
-  await page.goto(returnPath, { waitUntil: 'load' });
-  await expect(page).toHaveURL(
-    (url) => {
-      const path = url.pathname;
-      return path === returnPath || path.startsWith(`${returnPath}/`);
-    },
-    { timeout: 30_000 },
-  );
+  await page.goto(`/auth/login?returnUrl=${encodeURIComponent(returnPath)}`, { waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL((url) => !new URL(url).pathname.startsWith('/auth'), { timeout: 30_000 });
+  if (!onAdminPath(new URL(page.url()).pathname)) {
+    await page.goto(returnPath, { waitUntil: 'domcontentloaded' });
+  }
+  await expect(page.getByRole('alert')).not.toBeVisible();
   await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
-  await expect(
-    page.locator('aside[aria-label="Administration"]').getByRole('link', { name: 'Dashboard' }),
-  ).toBeVisible({ timeout: 30_000 });
-
-  if (onDashboard && dashboardLoad) {
-    const dashboardResponse = await dashboardLoad;
-    expect(dashboardResponse.ok()).toBeTruthy();
+  if (returnPath === '/admin') {
+    await waitForAdminDashboard(page);
   }
 }
 
