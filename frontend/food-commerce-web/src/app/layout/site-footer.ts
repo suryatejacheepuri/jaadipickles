@@ -23,11 +23,11 @@ import { Field, Input } from '../shared/ui/field';
           <p class="site-footer__tagline jp-small">Small-batch pickles, podis and snacks from South India.</p>
           <div class="site-footer__photo" aria-hidden="true">
             <img
-              src="/images/brand/spice-spoons-1200.jpg"
+              src="/images/brand/kitchen-jars-800.jpg"
               alt=""
-              width="640"
-              height="420"
-              loading="lazy"
+              width="800"
+              height="533"
+              loading="eager"
               decoding="async"
             />
           </div>
