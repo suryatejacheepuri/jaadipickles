@@ -37,7 +37,6 @@ export const CATALOG_IMAGE_FALLBACK = '/images/catalog/fallback.jpg';
       display: block;
       width: 100%;
       height: 100%;
-      min-height: 100%;
       overflow: hidden;
       background-color: var(--jp-color-bg-subtle);
       background-image: url('/images/catalog/fallback.jpg');

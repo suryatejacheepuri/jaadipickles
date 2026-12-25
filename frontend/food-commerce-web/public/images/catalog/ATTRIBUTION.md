@@ -1,5 +1,7 @@
 # Catalog photography
 
-Storefront merchandising JPEGs under `products/`, `categories/`, and `banners/` are **committed per-slug assets**. When the set is regenerated, run `fetch-catalog-assets.sh` (distinct Picsum seeds per slug).
+Merchandising JPEGs are committed per slug under `products/`, `categories/`, and `banners/`.
 
-Brand/auth imagery remains under `public/images/brand/` (see `brand/ATTRIBUTION.md`).
+Regenerate with `fetch-catalog-assets.sh`, which downloads **food** imagery from [Unsplash](https://unsplash.com/license) using the photo IDs in that script. Brand kitchen shots (`brand-story.jpg`, `fallback.jpg`) are copied from `public/images/brand/`.
+
+See also `public/images/brand/ATTRIBUTION.md`.
