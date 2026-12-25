@@ -48,11 +48,20 @@ internal sealed partial class AdminCatalogService(
                 v.Inventory.LowStockThreshold))
             .ToListAsync(cancellationToken);
 
-        var recent = await db.Orders.AsNoTracking()
+        var recentRows = await db.Orders.AsNoTracking()
             .OrderByDescending(o => o.PlacedAtUtc)
             .Take(8)
-            .Select(o => new AdminRecentOrderDto(o.Id, o.OrderNumber, o.Status.ToString(), o.PaymentStatus.ToString(), o.GrandTotal, o.PlacedAtUtc))
+            .Select(o => new { o.Id, o.OrderNumber, o.Status, o.PaymentStatus, o.GrandTotal, o.PlacedAtUtc })
             .ToListAsync(cancellationToken);
+        var recent = recentRows
+            .Select(o => new AdminRecentOrderDto(
+                o.Id,
+                o.OrderNumber,
+                o.Status.ToString(),
+                o.PaymentStatus.ToString(),
+                o.GrandTotal,
+                o.PlacedAtUtc))
+            .ToList();
 
         var bestsellers = await db.Products.AsNoTracking()
             .Where(p => p.Status == ProductStatus.Published && p.IsBestseller)
@@ -374,24 +383,8 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking()
-            .Where(b => b.Id == banner.Id)
-            .Select(b => new AdminBannerDto(
-                b.Id,
-                b.Placement,
-                b.Title,
-                b.Subtitle,
-                b.CallToActionText,
-                b.LinkUrl,
-                b.DesktopImageUrl,
-                b.MobileImageUrl,
-                b.AltText,
-                b.CategoryId,
-                b.DisplayOrder,
-                b.StartsAtUtc,
-                b.EndsAtUtc,
-                b.IsActive))
-            .SingleAsync(cancellationToken);
+        var created = await db.Banners.AsNoTracking().SingleAsync(b => b.Id == banner.Id, cancellationToken);
+        return MapBanner(created);
     }
 
     public async Task<Result<AdminBannerDto>> UpdateBannerAsync(
@@ -419,24 +412,8 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking()
-            .Where(b => b.Id == id)
-            .Select(b => new AdminBannerDto(
-                b.Id,
-                b.Placement,
-                b.Title,
-                b.Subtitle,
-                b.CallToActionText,
-                b.LinkUrl,
-                b.DesktopImageUrl,
-                b.MobileImageUrl,
-                b.AltText,
-                b.CategoryId,
-                b.DisplayOrder,
-                b.StartsAtUtc,
-                b.EndsAtUtc,
-                b.IsActive))
-            .SingleAsync(cancellationToken);
+        var updated = await db.Banners.AsNoTracking().SingleAsync(b => b.Id == id, cancellationToken);
+        return MapBanner(updated);
     }
 
     public async Task<IReadOnlyList<AttributeDefinitionDto>> ListAttributeDefinitionsAsync(CancellationToken cancellationToken) =>
@@ -501,6 +478,22 @@ internal sealed partial class AdminCatalogService(
         banner.UpdatedAtUtc = now;
         return banner;
     }
+
+    private static AdminBannerDto MapBanner(global::FoodCommerce.Domain.Commerce.Banner b) => new(
+        b.Id,
+        b.Placement,
+        b.Title,
+        b.Subtitle,
+        b.CallToActionText,
+        b.LinkUrl,
+        b.DesktopImageUrl,
+        b.MobileImageUrl,
+        b.AltText,
+        b.CategoryId,
+        b.DisplayOrder,
+        b.StartsAtUtc,
+        b.EndsAtUtc,
+        b.IsActive);
 
     private void Audit(string action, Guid actorUserId, string entityType, Guid entityId, ClientContext client, DateTimeOffset now, object? details = null) =>
         db.AuditLogs.Add(new AuditLog

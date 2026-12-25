@@ -105,6 +105,11 @@ internal sealed partial class CatalogQueries(
             return new Error(CatalogErrorCodes.InvalidPriceRange, "Min price cannot exceed max price.", ErrorType.Validation);
         }
 
+        if (request.MinPrice is not null && request.MaxPrice is not null && request.MinPrice > request.MaxPrice)
+        {
+            return new Error(CatalogErrorCodes.InvalidPriceRange, "Minimum price cannot be greater than maximum price.", ErrorType.Validation);
+        }
+
         var products = db.Products.AsNoTracking().Published();
 
         if (!string.IsNullOrWhiteSpace(request.CategorySlug))

@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { open } from './support';
 import * as fs from 'node:fs';
-import { join } from 'node:path';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { open } from './support';
 
+const testsDir = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR =
-  process.env['PHASE2_SCREENSHOT_DIR'] ?? join(process.env['SCREENSHOT_DIR'] ?? 'screenshots', 'phase2');
+  process.env['PHASE2_SCREENSHOT_DIR'] ?? path.join(testsDir, '..', 'screenshots', 'phase2');
 
 test.describe('Phase 2 screenshots @screenshots', () => {
   test.beforeAll(() => {
@@ -20,14 +22,14 @@ test.describe('Phase 2 screenshots @screenshots', () => {
       await page.setViewportSize(viewport);
       await open(page, '/');
       await expect(page.getByRole('heading', { name: 'Bestsellers', exact: true })).toBeVisible();
-      await page.screenshot({ path: join(OUT_DIR, `homepage-${name}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(OUT_DIR, `homepage-${name}.png`), fullPage: true });
     });
 
     test(`capture shop ${name}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await open(page, '/shop');
       await expect(page.getByTestId('shop-grid')).toBeVisible();
-      await page.screenshot({ path: join(OUT_DIR, `shop-${name}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(OUT_DIR, `shop-${name}.png`), fullPage: true });
     });
   }
 
@@ -36,6 +38,6 @@ test.describe('Phase 2 screenshots @screenshots', () => {
     await open(page, '/');
     await page.getByTestId('mobile-menu-open').click();
     await expect(page.getByTestId('mobile-nav')).toBeVisible();
-    await page.screenshot({ path: join(OUT_DIR, 'mobile-nav-open.png'), fullPage: true });
+    await page.screenshot({ path: path.join(OUT_DIR, 'mobile-nav-open.png'), fullPage: true });
   });
 });

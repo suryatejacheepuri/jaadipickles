@@ -46,12 +46,32 @@ public sealed partial class DatabaseInitializer(
         }
 
         var normalized = User.NormalizeEmail(email);
-        if (await db.Users.AnyAsync(u => u.NormalizedEmail == normalized, cancellationToken))
+        var now = timeProvider.GetUtcNow();
+        var existing = await db.Users
+            .Include(u => u.Roles)
+            .FirstOrDefaultAsync(u => u.NormalizedEmail == normalized, cancellationToken);
+        if (existing is not null)
         {
+            var updated = false;
+            foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.CustomerId })
+            {
+                if (existing.Roles.Any(r => r.RoleId == roleId))
+                {
+                    continue;
+                }
+
+                existing.AssignRole(await db.Roles.SingleAsync(r => r.Id == roleId, cancellationToken), now);
+                updated = true;
+            }
+
+            if (updated)
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+
             return;
         }
 
-        var now = timeProvider.GetUtcNow();
         var admin = User.Register(
             section["FullName"] ?? "Store Administrator",
             email,
@@ -60,7 +80,7 @@ public sealed partial class DatabaseInitializer(
             now);
         db.Users.Add(admin);
         admin.ConfirmEmail(now);
-        foreach (var roleId in new[] { Roles.AdminId, Roles.CustomerId })
+        foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.CustomerId })
         {
             admin.AssignRole(await db.Roles.SingleAsync(r => r.Id == roleId, cancellationToken), now);
         }
