@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 import {
   advanceAdminFulfilmentToShipped,
+  goToCart,
   newCustomer,
   open,
+  openFirstOrderFromHistory,
   signOut,
   signUp,
-  signIn,
+  signInTo,
   signInAsAdmin,
   waitForAdminOrders,
   PASSWORD,
@@ -20,7 +22,7 @@ test.describe('Phase 6 orders', () => {
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
     await page.getByRole('button', { name: 'Add to cart' }).click();
-    await page.goto('/cart');
+    await goToCart(page);
     await page.getByTestId('cart-checkout').click();
     await page.getByLabel('Address line 1').fill('42 Pickle Street');
     await page.getByLabel('City').fill('Hyderabad');
@@ -39,7 +41,7 @@ test.describe('Phase 6 orders', () => {
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
     await page.getByRole('button', { name: 'Add to cart' }).click();
-    await page.goto('/cart');
+    await goToCart(page);
     await page.getByTestId('cart-checkout').click();
     await page.getByLabel('Address line 1').fill('7 Mango Lane');
     await page.getByLabel('City').fill('Hyderabad');
@@ -58,7 +60,7 @@ test.describe('Phase 6 orders', () => {
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
     await page.getByRole('button', { name: 'Add to cart' }).click();
-    await page.goto('/cart');
+    await goToCart(page);
     await page.getByTestId('cart-checkout').click();
     await page.getByLabel('Address line 1').fill('Admin Flow Road');
     await page.getByLabel('City').fill('Hyderabad');
@@ -79,10 +81,8 @@ test.describe('Phase 6 orders', () => {
     await advanceAdminFulfilmentToShipped(page, 'JP-TRACK-99');
 
     await signOut(page);
-    await open(page, '/auth/login');
-    await signIn(page, customer.email, PASSWORD);
-    await open(page, '/account/orders');
-    await page.getByTestId('my-orders').locator('a').first().click();
+    await signInTo(page, customer.email, PASSWORD, '/account/orders');
+    await openFirstOrderFromHistory(page);
     await expect(page.getByTestId('order-tracking')).toContainText('JP-TRACK-99');
   });
 });
