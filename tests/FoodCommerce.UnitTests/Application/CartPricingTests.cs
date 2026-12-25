@@ -80,7 +80,7 @@ public sealed class CartPricingTests
       true,
       true);
 
-    var tax = new Domain.Catalog.TaxClass
+    var tax = new FoodCommerce.Domain.Catalog.TaxClass
     {
       Code = "GST5",
       Name = "GST 5%",

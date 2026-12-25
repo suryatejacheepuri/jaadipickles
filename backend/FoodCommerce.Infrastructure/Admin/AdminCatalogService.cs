@@ -374,7 +374,24 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking().Where(b => b.Id == banner.Id).Select(MapBanner).SingleAsync(cancellationToken);
+        return await db.Banners.AsNoTracking()
+            .Where(b => b.Id == banner.Id)
+            .Select(b => new AdminBannerDto(
+                b.Id,
+                b.Placement,
+                b.Title,
+                b.Subtitle,
+                b.CallToActionText,
+                b.LinkUrl,
+                b.DesktopImageUrl,
+                b.MobileImageUrl,
+                b.AltText,
+                b.CategoryId,
+                b.DisplayOrder,
+                b.StartsAtUtc,
+                b.EndsAtUtc,
+                b.IsActive))
+            .SingleAsync(cancellationToken);
     }
 
     public async Task<Result<AdminBannerDto>> UpdateBannerAsync(
@@ -402,7 +419,24 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking().Where(b => b.Id == id).Select(MapBanner).SingleAsync(cancellationToken);
+        return await db.Banners.AsNoTracking()
+            .Where(b => b.Id == id)
+            .Select(b => new AdminBannerDto(
+                b.Id,
+                b.Placement,
+                b.Title,
+                b.Subtitle,
+                b.CallToActionText,
+                b.LinkUrl,
+                b.DesktopImageUrl,
+                b.MobileImageUrl,
+                b.AltText,
+                b.CategoryId,
+                b.DisplayOrder,
+                b.StartsAtUtc,
+                b.EndsAtUtc,
+                b.IsActive))
+            .SingleAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<AttributeDefinitionDto>> ListAttributeDefinitionsAsync(CancellationToken cancellationToken) =>

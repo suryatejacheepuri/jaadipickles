@@ -9,6 +9,7 @@ using FoodCommerce.Infrastructure.Catalog;
 using FoodCommerce.Infrastructure.Email;
 using FoodCommerce.Infrastructure.Persistence;
 using FoodCommerce.Infrastructure.Security;
+using FoodCommerce.Infrastructure.Shopping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
