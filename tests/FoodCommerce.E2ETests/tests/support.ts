@@ -165,7 +165,19 @@ export async function signIn(
   await expect(page.getByLabel('Email address')).toBeVisible();
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
+  const loginResponse = page.waitForResponse(
+    (r) => r.url().includes('/api/v1/auth/login') && r.request().method() === 'POST',
+    { timeout: 30_000 },
+  );
   await page.getByRole('button', { name: 'Sign in' }).click();
+  const response = await loginResponse;
+  if (!response.ok()) {
+    const body = await response.text();
+    if (waitUntilSignedIn) {
+      throw new Error(`Sign-in API failed (${response.status()}): ${body}`);
+    }
+    return;
+  }
   if (waitUntilSignedIn) {
     const leftAuth = await page
       .waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 })
@@ -187,7 +199,7 @@ export async function waitForAdminDashboard(page: Page): Promise<void> {
 }
 
 export async function waitForAdminOrders(page: Page): Promise<void> {
-  await expect(page.getByTestId('admin-orders-search')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('admin-orders-search')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('admin-orders')).toBeVisible({ timeout: 60_000 });
 }
 

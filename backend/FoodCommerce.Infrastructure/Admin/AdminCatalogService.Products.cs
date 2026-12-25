@@ -4,6 +4,7 @@ using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Platform;
 using FoodCommerce.Infrastructure.Catalog;
+using FoodCommerce.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoodCommerce.Infrastructure.Admin;

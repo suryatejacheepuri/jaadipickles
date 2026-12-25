@@ -63,8 +63,7 @@ export class LoginPage {
   protected readonly submitted = signal(false);
   protected readonly problem = signal<ApiProblem | null>(null);
 
-  private readonly returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
-  protected readonly returnQuery = this.returnUrl === '/' ? {} : { returnUrl: this.returnUrl };
+  protected readonly returnQuery = this.buildReturnQuery();
   protected readonly sessionExpired = this.route.snapshot.queryParamMap.get('reason') === 'session-expired';
 
   constructor() {
@@ -73,6 +72,22 @@ export class LoginPage {
 
   protected error(name: 'email' | 'password', label: string): string | null {
     return controlError(this.form.controls[name], label, this.submitted());
+  }
+
+  /** Prerendered auth shells can hydrate without query params on the route snapshot; read the live URL too. */
+  private resolveReturnUrl(): string {
+    const fromSnapshot = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (fromSnapshot) {
+      return safeReturnUrl(fromSnapshot);
+    }
+
+    const fromRouter = this.router.parseUrl(this.router.url).queryParams['returnUrl'];
+    return safeReturnUrl(typeof fromRouter === 'string' ? fromRouter : null);
+  }
+
+  private buildReturnQuery(): { returnUrl?: string } {
+    const returnUrl = this.resolveReturnUrl();
+    return returnUrl === '/' ? {} : { returnUrl };
   }
 
   protected submit(): void {
@@ -91,7 +106,7 @@ export class LoginPage {
     this.submitting.set(true);
     const { email, password } = this.form.getRawValue();
     this.auth.login({ email: email.trim(), password }).subscribe({
-      next: () => void this.router.navigateByUrl(this.returnUrl),
+      next: () => void this.router.navigateByUrl(this.resolveReturnUrl()),
       error: (err: unknown) => {
         const problem = toApiProblem(err);
         this.submitting.set(false);

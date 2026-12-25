@@ -308,8 +308,31 @@ internal sealed partial class AuthService(
         var check = passwordHasher.Verify(user.PasswordHash, password);
         if (check == PasswordCheck.Failed)
         {
-            var lockedNow = user.RecordFailedSignIn(now, _options.MaxFailedSignInAttempts, _options.LockoutDuration);
-            Audit(lockedNow ? AuditActions.AccountLockedOut : AuditActions.SignInFailed, user.Id, client, now, new { reason = "wrong_password" });
+            await ApplySignInFailureDelayAsync(user.AccessFailedCount, cancellationToken);
+
+            var recentLockouts = await db.AuditLogs.CountAsync(
+                a => a.UserId == user.Id
+                    && a.Action == AuditActions.AccountLockedOut
+                    && a.OccurredAtUtc >= now.Subtract(_options.LockoutRollingWindow),
+                cancellationToken);
+
+            var suppressLockout = recentLockouts >= _options.MaxLockoutsPerRollingDay;
+            var lockedNow = false;
+            if (suppressLockout)
+            {
+                user.RecordFailedSignInWithoutLockout(now, _options.MaxFailedSignInAttempts);
+                Audit(AuditActions.SignInFailed, user.Id, client, now, new { reason = "wrong_password", lockoutSuppressed = true });
+            }
+            else
+            {
+                lockedNow = user.RecordFailedSignIn(
+                    now,
+                    _options.MaxFailedSignInAttempts,
+                    _options.LockoutDuration,
+                    _options.MaxLockoutDuration);
+                Audit(lockedNow ? AuditActions.AccountLockedOut : AuditActions.SignInFailed, user.Id, client, now, new { reason = "wrong_password" });
+            }
+
             await db.SaveChangesAsync(cancellationToken);
             if (lockedNow)
             {
@@ -507,6 +530,21 @@ internal sealed partial class AuthService(
             .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName))
             .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
         return Error.Validation(errors);
+    }
+
+    private async Task ApplySignInFailureDelayAsync(int priorFailedCount, CancellationToken cancellationToken)
+    {
+        if (_options.MaxSignInFailureDelayMilliseconds <= 0)
+        {
+            return;
+        }
+
+        var exponent = Math.Min(Math.Max(priorFailedCount, 0), 10);
+        var delayMs = Math.Min((int)(250 * Math.Pow(2, exponent)), _options.MaxSignInFailureDelayMilliseconds);
+        if (delayMs > 0)
+        {
+            await Task.Delay(delayMs, cancellationToken);
+        }
     }
 
     private static Error LockedError(DateTimeOffset lockoutEnd, DateTimeOffset now)

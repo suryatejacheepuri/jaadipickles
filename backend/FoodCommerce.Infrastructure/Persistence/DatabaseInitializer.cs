@@ -50,25 +50,18 @@ public sealed partial class DatabaseInitializer(
         var existing = await db.Users
             .Include(u => u.Roles)
             .FirstOrDefaultAsync(u => u.NormalizedEmail == normalized, cancellationToken);
+
         if (existing is not null)
         {
-            var updated = false;
-            foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.OrderManagerId, Roles.CustomerId })
+            if (passwordHasher.Verify(existing.PasswordHash, password) == PasswordCheck.Failed)
             {
-                if (existing.Roles.Any(r => r.RoleId == roleId))
-                {
-                    continue;
-                }
-
-                existing.AssignRole(await db.Roles.SingleAsync(r => r.Id == roleId, cancellationToken), now);
-                updated = true;
+                existing.UpgradePasswordHash(passwordHasher.Hash(password));
             }
 
-            if (updated)
-            {
-                await db.SaveChangesAsync(cancellationToken);
-            }
-
+            existing.ConfirmEmail(now);
+            await EnsureBootstrapAdminRolesAsync(existing, now, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            LogAdminEnsured(logger, normalized);
             return;
         }
 
@@ -80,13 +73,22 @@ public sealed partial class DatabaseInitializer(
             now);
         db.Users.Add(admin);
         admin.ConfirmEmail(now);
-        foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.OrderManagerId, Roles.CustomerId })
-        {
-            admin.AssignRole(await db.Roles.SingleAsync(r => r.Id == roleId, cancellationToken), now);
-        }
-
+        await EnsureBootstrapAdminRolesAsync(admin, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         LogAdminCreated(logger, normalized);
+    }
+
+    private async Task EnsureBootstrapAdminRolesAsync(User admin, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        foreach (var roleId in new[] { Roles.AdminId, Roles.CatalogManagerId, Roles.OrderManagerId, Roles.CustomerId })
+        {
+            if (admin.Roles.Any(r => r.RoleId == roleId))
+            {
+                continue;
+            }
+
+            admin.AssignRole(await db.Roles.SingleAsync(r => r.Id == roleId, cancellationToken), now);
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Database migrations applied")]
@@ -94,4 +96,7 @@ public sealed partial class DatabaseInitializer(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bootstrap administrator {Email} created")]
     private static partial void LogAdminCreated(ILogger logger, string email);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bootstrap administrator {Email} synchronized")]
+    private static partial void LogAdminEnsured(ILogger logger, string email);
 }

@@ -173,7 +173,7 @@ internal sealed class PaymentService(
         }
 
         var refundResponse = await razorpay.CreateRefundAsync(
-            new RazorpayRefundRequest(payment.ProviderPaymentId, CheckoutService.ToPaise(request.Amount), request.Reason),
+            new RazorpayRefundRequest(payment.ProviderPaymentId, FoodCommerce.Infrastructure.Checkout.CheckoutService.ToPaise(request.Amount), request.Reason),
             cancellationToken);
 
         var refund = new Refund

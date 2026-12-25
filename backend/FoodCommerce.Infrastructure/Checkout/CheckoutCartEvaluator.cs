@@ -4,6 +4,7 @@ using FoodCommerce.Application.Commerce;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
+using CommerceCart = FoodCommerce.Domain.Commerce.Cart;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoodCommerce.Infrastructure.Checkout;
@@ -133,5 +134,5 @@ internal static class CheckoutCartEvaluator
         }
     }
 
-    internal sealed record EvaluatedCart(Cart Cart, IReadOnlyList<PricedCartLine> Lines, CartTotalsDto Totals);
+    internal sealed record EvaluatedCart(CommerceCart Cart, IReadOnlyList<PricedCartLine> Lines, CartTotalsDto Totals);
 }

@@ -1,5 +1,6 @@
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
+using CommerceCart = FoodCommerce.Domain.Commerce.Cart;
 using FoodCommerce.Domain.Identity;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Payments;
@@ -43,7 +44,7 @@ public interface IApplicationDbContext
 
     DbSet<ProductImage> ProductImages { get; }
 
-    DbSet<global::FoodCommerce.Domain.Commerce.Cart> Carts { get; }
+    DbSet<CommerceCart> Carts { get; }
 
     DbSet<Coupon> Coupons { get; }
 
@@ -62,6 +63,8 @@ public interface IApplicationDbContext
     DbSet<AuditLog> AuditLogs { get; }
 
     DbSet<OutboxMessage> OutboxMessages { get; }
+
+    DbSet<RateLimitCounter> RateLimitCounters { get; }
 
     DbSet<ContactMessage> ContactMessages { get; }
 

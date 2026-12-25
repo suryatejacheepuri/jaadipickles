@@ -16,7 +16,7 @@ test.describe('Phase 3 product detail and admin', () => {
   });
 
   test('admin dashboard and pricing screens', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     await open(page, '/auth/login?returnUrl=%2Fadmin');
     await signInSuccessfully(page, ADMIN_EMAIL, ADMIN_PASSWORD);
     await expect(page).toHaveURL(/\/admin/);

@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using FoodCommerce.Application.Common;
+using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Admin;
 using FoodCommerce.Application.Checkout;
 using FoodCommerce.Application.Orders;
 using FoodCommerce.Application.Payments;
 using FoodCommerce.Application.ShoppingCart;
-using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Infrastructure.Admin;
 using FoodCommerce.Infrastructure.Checkout;
@@ -73,6 +73,7 @@ public static class DependencyInjection
         services.AddSingleton<IEmailSender>(sp =>
             new LoggingEmailSender(sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<LoggingEmailSender>>(), logEmailLinks));
         services.AddMemoryCache();
+        services.AddScoped<IRateLimitCounterStore, SqlRateLimitCounterStore>();
         services.AddScoped<DatabaseInitializer>();
         services.AddScoped<CatalogSeeder>();
         services.AddScoped<ICatalogQueries, CatalogQueries>();
@@ -100,18 +101,20 @@ public static class DependencyInjection
             })
             .ValidateOnStart();
 
-        services.AddHttpClient<HttpRazorpayClient>();
-        services.AddSingleton<SimulatedRazorpayClient>();
+        services.AddHttpClient<global::FoodCommerce.Infrastructure.Payments.HttpRazorpayClient>();
+        services.AddSingleton<global::FoodCommerce.Infrastructure.Payments.SimulatedRazorpayClient>();
         services.AddSingleton<IRazorpayClient>(sp =>
         {
             var mode = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<RazorpayOptions>>().Value;
-            return mode.IsSimulated ? sp.GetRequiredService<SimulatedRazorpayClient>() : sp.GetRequiredService<HttpRazorpayClient>();
+            return mode.IsSimulated
+                ? sp.GetRequiredService<global::FoodCommerce.Infrastructure.Payments.SimulatedRazorpayClient>()
+                : sp.GetRequiredService<global::FoodCommerce.Infrastructure.Payments.HttpRazorpayClient>();
         });
 
-        services.AddScoped<IAddressService, AddressService>();
-        services.AddScoped<ICheckoutService, CheckoutService>();
-        services.AddScoped<PaymentCaptureProcessor>();
-        services.AddScoped<IPaymentService, PaymentService>();
+        services.AddScoped<IAddressService, global::FoodCommerce.Infrastructure.Checkout.AddressService>();
+        services.AddScoped<ICheckoutService, global::FoodCommerce.Infrastructure.Checkout.CheckoutService>();
+        services.AddScoped<global::FoodCommerce.Infrastructure.Payments.PaymentCaptureProcessor>();
+        services.AddScoped<IPaymentService, global::FoodCommerce.Infrastructure.Payments.PaymentService>();
         services.AddScoped<IOrderService, OrderService>();
 
         return services;

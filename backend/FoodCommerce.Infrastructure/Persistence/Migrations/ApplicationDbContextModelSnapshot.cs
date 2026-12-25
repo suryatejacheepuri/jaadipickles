@@ -1122,6 +1122,9 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("LockoutEndUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int>("LockoutStreak")
+                        .HasColumnType("int");
+
                     b.Property<bool>("MobileConfirmed")
                         .HasColumnType("bit");
 
@@ -1176,6 +1179,8 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                     b.ToTable("Users", "auth", t =>
                         {
                             t.HasCheckConstraint("CK_Users_AccessFailedCount", "[AccessFailedCount] >= 0");
+
+                            t.HasCheckConstraint("CK_Users_LockoutStreak", "[LockoutStreak] >= 0");
 
                             t.HasCheckConstraint("CK_Users_MobileNumber_E164", "[MobileNumber] LIKE '+%'");
                         });
@@ -1944,6 +1949,30 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                         .HasFilter("[ProcessedAtUtc] IS NULL");
 
                     b.ToTable("OutboxMessages", "platform");
+                });
+
+            modelBuilder.Entity("FoodCommerce.Domain.Platform.RateLimitCounter", b =>
+                {
+                    b.Property<string>("PartitionKey")
+                        .HasMaxLength(256)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<int>("PermitCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WindowSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("WindowStartUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("PartitionKey");
+
+                    b.ToTable("RateLimitCounters", "platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_RateLimitCounters_PermitCount", "[PermitCount] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("FoodCommerce.Domain.Catalog.Category", b =>

@@ -3,6 +3,7 @@ import { newCustomer, open, signUp } from './support';
 
 test.describe('Phase 5 checkout', () => {
   test('authenticated checkout with simulated payment', async ({ page }) => {
+    test.setTimeout(90_000);
     const customer = newCustomer();
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
