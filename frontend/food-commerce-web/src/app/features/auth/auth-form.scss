@@ -34,8 +34,15 @@
 }
 
 .form__aside {
-  font-size: var(--jp-text-sm);
-  font-weight: var(--jp-weight-semibold);
+  font-size: var(--jp-text-xs);
+  font-weight: var(--jp-weight-medium);
+  color: var(--jp-color-text-muted);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--jp-color-primary);
+    text-decoration: underline;
+  }
 }
 
 .switch {

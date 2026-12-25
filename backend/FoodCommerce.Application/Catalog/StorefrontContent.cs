@@ -9,7 +9,7 @@ public static class StorefrontContent
         Body: "Jaadi Pickles started in a family kitchen in Andhra Pradesh — stone-ground podis, sun-dried mangoes, "
             + "and spice blends measured by memory, not machines. Every jar is crafted in limited runs so flavour stays "
             + "honest and ingredients stay traceable.",
-        ImageUrl: "https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&w=960&q=80",
+        ImageUrl: "/images/catalog/brand-story.jpg",
         ImageAlt: "Assorted spice powders in wooden bowls");
 
     public static IReadOnlyList<TestimonialDto> Testimonials { get; } =

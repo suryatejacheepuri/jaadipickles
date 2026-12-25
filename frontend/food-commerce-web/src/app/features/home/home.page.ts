@@ -1,46 +1,25 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { Homepage } from '../../core/catalog/catalog.models';
-import { toApiProblem } from '../../core/api/api';
 import { SeoService } from '../../core/seo/seo.service';
-import { emailAddress } from '../../shared/validation/validators';
-import { Alert } from '../../shared/ui/feedback';
-import { Button } from '../../shared/ui/button';
-import { Logo } from '../../shared/ui/brand';
 import { CategoryCard } from '../../shared/ui/category-card';
-import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedback';
-import { Field, Input } from '../../shared/ui/field';
+import { ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { HeroCarousel } from '../../shared/ui/hero-carousel';
 import { Icon } from '../../shared/ui/icon';
 import { ProductRail } from '../../shared/ui/product-rail';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { ProductCardComponent } from '../../shared/ui/product-card';
+import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-image';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'jp-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    RouterLink,
-    ReactiveFormsModule,
-    Button,
-    Logo,
-    CategoryCard,
-    HeroCarousel,
-    ProductRail,
-    SectionHeader,
-    ProductCardComponent,
-    Alert,
-    Skeleton,
-    ErrorState,
-    Field,
-    Input,
-  ],
+  imports: [RouterLink, CategoryCard, HeroCarousel, ProductRail, SectionHeader, ProductCardComponent, CatalogImage, Skeleton, ErrorState],
   template: `
     @if (auth.isAuthenticated()) {
       <section class="welcome-band">
@@ -103,7 +82,11 @@ type LoadState = 'loading' | 'ready' | 'error';
               <div class="jp-container promo__grid">
                 @for (banner of home.promoBanners; track banner.id) {
                   <a class="promo-card" [routerLink]="promoLink(banner.linkUrl).path" [queryParams]="promoLink(banner.linkUrl).query">
-                    <img [src]="banner.desktopImageUrl" [alt]="banner.altText" width="640" height="360" loading="lazy" />
+                    <jp-catalog-image
+                      [src]="banner.desktopImageUrl || fallback"
+                      [width]="640"
+                      [height]="360"
+                    />
                     <div class="promo-card__copy">
                       <h3 class="jp-h3">{{ banner.title }}</h3>
                       @if (banner.subtitle) {
@@ -162,9 +145,12 @@ type LoadState = 'loading' | 'ready' | 'error';
                 <p class="jp-lead">{{ home.brandStory.body }}</p>
                 <a jpButton routerLink="/about">Read our story</a>
               </div>
-              @if (home.brandStory.imageUrl; as src) {
-                <img class="brand-story__image" [src]="src" [alt]="home.brandStory.imageAlt" width="720" height="540" loading="lazy" />
-              }
+              <jp-catalog-image
+                class="brand-story__image"
+                [src]="home.brandStory.imageUrl ?? fallback"
+                [width]="720"
+                [height]="540"
+              />
             </div>
           </section>
 
@@ -196,66 +182,17 @@ type LoadState = 'loading' | 'ready' | 'error';
       }
     }
 
-    <footer class="site-footer">
-      <div class="jp-container site-footer__grid">
-        <div class="site-footer__brand">
-          <jp-logo inverse />
-          <p class="site-footer__tagline jp-small">Small-batch pickles, podis and snacks from South India.</p>
-        </div>
-        <div class="site-footer__links">
-          <h2 class="jp-h3 site-footer__heading">Shop</h2>
-          <ul>
-            <li><a routerLink="/shop">All products</a></li>
-            <li><a routerLink="/categories/pickles">Pickles</a></li>
-            <li><a routerLink="/categories/podis">Podis</a></li>
-            <li><a routerLink="/categories/snacks">Snacks</a></li>
-          </ul>
-        </div>
-        <div class="site-footer__links">
-          <h2 class="jp-h3 site-footer__heading">Company</h2>
-          <ul>
-            <li><a routerLink="/about">About us</a></li>
-            <li><a routerLink="/contact">Contact</a></li>
-            <li><a routerLink="/auth/login">Sign in</a></li>
-          </ul>
-        </div>
-        <div class="site-footer__newsletter">
-          <h2 class="jp-h3 site-footer__heading">Newsletter</h2>
-          <p class="jp-small">New batches, seasonal drops and recipes in your inbox.</p>
-          <form [formGroup]="newsletter" (ngSubmit)="submitNewsletter()">
-            <jp-field label="Email address" [error]="newsletterError()">
-              <input jpInput type="email" formControlName="email" autocomplete="email" />
-            </jp-field>
-            <button jpButton type="submit" [loading]="newsletterBusy()" [disabled]="newsletterBusy()">Subscribe</button>
-          </form>
-          @if (newsletterSuccess()) {
-            <jp-alert tone="success" heading="You are on the list">We will write when the next batch is ready.</jp-alert>
-          }
-        </div>
-      </div>
-      <div class="jp-container site-footer__bottom">
-        <p class="jp-small">&copy; {{ year }} Jaadi Pickles. All rights reserved.</p>
-      </div>
-    </footer>
   `,
   styleUrl: './home.page.scss',
 })
 export class HomePage implements OnInit {
+  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
   protected readonly auth = inject(AuthService);
   private readonly catalog = inject(CatalogService);
-  private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly page = signal<Homepage | null>(null);
-  protected readonly year = new Date().getFullYear();
-
-  protected readonly newsletter = this.fb.nonNullable.group({
-    email: ['', [Validators.required, emailAddress]],
-  });
-  protected readonly newsletterBusy = signal(false);
-  protected readonly newsletterError = signal<string | null>(null);
-  protected readonly newsletterSuccess = signal(false);
 
   constructor() {
     const seo = inject(SeoService);
@@ -304,29 +241,4 @@ export class HomePage implements OnInit {
     return { path, query };
   }
 
-  protected submitNewsletter(): void {
-    this.newsletter.markAllAsTouched();
-    this.newsletterError.set(null);
-    if (this.newsletter.invalid) {
-      const email = this.newsletter.controls.email;
-      this.newsletterError.set(email.errors?.['email'] ? 'Enter a valid email address.' : 'Email is required.');
-      return;
-    }
-    this.newsletterBusy.set(true);
-    this.catalog
-      .subscribeNewsletter({ email: this.newsletter.controls.email.value.trim() })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.newsletterBusy.set(false);
-          this.newsletterSuccess.set(true);
-          this.newsletter.reset();
-        },
-        error: (err) => {
-          this.newsletterBusy.set(false);
-          const problem = toApiProblem(err);
-          this.newsletterError.set(problem.fieldErrors['email']?.[0] ?? problem.title);
-        },
-      });
-  }
 }

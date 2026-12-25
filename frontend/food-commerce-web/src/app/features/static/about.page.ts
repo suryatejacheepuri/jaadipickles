@@ -9,16 +9,30 @@ import { Card } from '../../shared/ui/brand';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, Button, Card],
   template: `
-    <article class="jp-container static-page">
-      <p class="jp-eyebrow">About Jaadi Pickles</p>
-      <h1 class="jp-h1">Heritage recipes, honest ingredients</h1>
-      <p class="jp-lead static-page__lead">
-        We are a family-owned kitchen in South India crafting pickles, podis and snacks in small batches. Every recipe
-        comes from home — not a factory line — and we publish ingredients and batch dates on every jar.
-      </p>
-      <jp-card class="static-page__panel">
+    <article class="about jp-container">
+      <header class="about__hero">
+        <div class="about__copy">
+          <p class="jp-eyebrow">About Jaadi Pickles</p>
+          <h1 class="jp-h1">Heritage recipes, honest ingredients</h1>
+          <p class="jp-lead">
+            We are a family-owned kitchen in South India crafting pickles, podis and snacks in small batches. Every
+            recipe comes from home — not a factory line.
+          </p>
+        </div>
+        <figure class="about__figure">
+          <img
+            src="/images/brand/kitchen-jars-1200.jpg"
+            alt="Glass jars of pickles and preserves on a wooden kitchen table"
+            width="1200"
+            height="900"
+            loading="eager"
+            decoding="async"
+          />
+        </figure>
+      </header>
+      <jp-card class="about__panel">
         <h2 class="jp-h2">How we work</h2>
-        <ul class="static-page__list">
+        <ul class="about__list">
           <li>Sun-drying and stone-grinding where the recipe calls for it, never shortcuts for scale.</li>
           <li>Cold-pressed oils and spice sourcing from trusted farms we have worked with for years.</li>
           <li>Limited weekly production so shelves reflect what is actually fresh.</li>
@@ -28,23 +42,48 @@ import { Card } from '../../shared/ui/brand';
     </article>
   `,
   styles: `
-    .static-page {
-      padding-block: var(--jp-space-10) var(--jp-space-16);
-      max-width: 48rem;
+    .about {
+      padding-block: var(--jp-space-10) var(--jp-space-12);
     }
-    .static-page__lead {
-      margin-block: var(--jp-space-4) var(--jp-space-8);
+    .about__hero {
+      display: grid;
+      gap: var(--jp-space-8);
+      align-items: center;
+      margin-bottom: var(--jp-space-10);
     }
-    .static-page__panel {
+    @media (min-width: 768px) {
+      .about__hero {
+        grid-template-columns: 1fr 1.05fr;
+        gap: var(--jp-space-12);
+      }
+    }
+    .about__copy {
       display: grid;
       gap: var(--jp-space-4);
     }
-    .static-page__list {
+    .about__figure {
+      margin: 0;
+      overflow: hidden;
+      border: 1px solid var(--jp-color-border);
+      border-radius: var(--jp-radius-lg);
+      aspect-ratio: 4 / 3;
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+    }
+    .about__panel {
+      display: grid;
+      gap: var(--jp-space-4);
+      max-width: 40rem;
+    }
+    .about__list {
       margin: 0;
       padding-left: 1.2rem;
       display: grid;
       gap: var(--jp-space-2);
-      font-size: var(--jp-text-body);
       line-height: 1.6;
     }
   `,

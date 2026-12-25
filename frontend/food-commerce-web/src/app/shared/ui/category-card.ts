@@ -1,20 +1,21 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FeaturedCategory } from '../../core/catalog/catalog.models';
-import { Icon } from './icon';
+import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
 
 @Component({
   selector: 'jp-category-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, CatalogImage],
   template: `
     <a class="category-card" [routerLink]="['/categories', category().slug]">
       <div class="category-card__media">
-        @if (category().imageUrl; as src) {
-          <img [src]="src" [alt]="" width="480" height="320" loading="lazy" />
-        } @else {
-          <div class="category-card__placeholder" aria-hidden="true"><jp-icon name="jar" [size]="28" /></div>
-        }
+        <jp-catalog-image
+          [src]="category().imageUrl ?? fallback"
+          [width]="480"
+          [height]="320"
+          priority
+        />
       </div>
       <h3 class="category-card__title jp-h3">{{ category().name }}</h3>
       @if (category().description) {
@@ -48,10 +49,9 @@ import { Icon } from './icon';
       border-radius: var(--jp-radius-sm);
       background: var(--jp-color-bg-subtle);
 
-      img {
+      jp-catalog-image {
         width: 100%;
         height: 100%;
-        object-fit: cover;
       }
     }
     .category-card__placeholder {
@@ -76,4 +76,6 @@ import { Icon } from './icon';
 })
 export class CategoryCard {
   readonly category = input.required<FeaturedCategory>();
+
+  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
 }

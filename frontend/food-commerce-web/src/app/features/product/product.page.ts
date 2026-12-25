@@ -11,13 +11,14 @@ import { SeoService } from '../../core/seo/seo.service';
 import { productStructuredData } from '../../core/seo/structured-data';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
+import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-image';
 
 type State = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'jp-product-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Button, ErrorState, Skeleton, Alert],
+  imports: [RouterLink, Button, CatalogImage, ErrorState, Skeleton, Alert],
   template: `
     <div class="jp-container product">
       @switch (state()) {
@@ -37,13 +38,20 @@ type State = 'loading' | 'ready' | 'error';
             <div class="product__layout" data-testid="product-detail">
               <div class="product__gallery">
                 @if (primaryImage(); as img) {
-                  <img
+                  <jp-catalog-image
+                    class="product__primary-image"
                     [src]="img.url"
-                    [alt]="img.altText"
-                    width="800"
-                    height="800"
-                    fetchpriority="high"
-                    decoding="async"
+                    [width]="800"
+                    [height]="800"
+                    priority
+                  />
+                } @else {
+                  <jp-catalog-image
+                    class="product__primary-image"
+                    [src]="fallback"
+                    [width]="800"
+                    [height]="800"
+                    priority
                   />
                 }
               </div>
@@ -117,6 +125,8 @@ type State = 'loading' | 'ready' | 'error';
   styleUrl: './product.page.scss',
 })
 export class ProductPage implements OnInit {
+  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
+
   private readonly route = inject(ActivatedRoute);
   private readonly catalog = inject(CatalogService);
   private readonly cart = inject(CartService);

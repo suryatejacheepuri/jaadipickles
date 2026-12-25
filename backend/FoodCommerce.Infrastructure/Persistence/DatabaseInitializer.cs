@@ -32,6 +32,11 @@ public sealed partial class DatabaseInitializer(
             await catalogSeeder.SeedAsync(cancellationToken);
         }
 
+        if (configuration.GetValue("Database:RefreshCatalogMediaOnStartup", false))
+        {
+            await catalogSeeder.RefreshMediaAsync(cancellationToken);
+        }
+
         await BootstrapAdminAsync(cancellationToken);
     }
 

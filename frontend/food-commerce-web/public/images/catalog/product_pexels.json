@@ -1,0 +1,62 @@
+{
+  "license": "Pexels / Unsplash (see entries)",
+  "products_pexels": {
+    "avakaya-mango-pickle": 38521742,
+    "sweet-mango-pickle": 11584813,
+    "tender-mango-thokku": 38521741,
+    "andhra-lemon-pickle": 32026596,
+    "nimmakaya-lemon-pickle": 7494444,
+    "garlic-pickle-extra-hot": 38826528,
+    "mixed-vegetable-pickle": 28645471,
+    "gongura-pickle": 9025060,
+    "tomato-pickle": 28996268,
+    "chettinad-chicken-podi": 33694443,
+    "rice-flour-murukku": 9832636,
+    "butter-murukku": 12865863,
+    "kara-boondi-mixture": 11461742,
+    "ribbon-pakoda": 33104648,
+    "idli-gunpowder-podi": 32830296,
+    "curry-leaf-podi": 32144901,
+    "sambar-powder": 7925765,
+    "rasam-powder": 36598383,
+    "besan-laddu": 18488312,
+    "coconut-burfi": 34153206,
+    "carrot-halwa-jar": 35782620,
+    "wheat-halwa": 39572208,
+    "pulihora-mix": 4595312,
+    "lemon-rice-mix": 38973005,
+    "appalam-papad": 39900587,
+    "rice-papad": 34347890
+  },
+  "products_unsplash": {
+    "chicken-pickle-andhra": "photo-1604908176997-125f25cc6f3d"
+  },
+  "categories": {
+    "pickles": 38521742,
+    "mango-pickles": 11584813,
+    "lemon-pickles": 7494444,
+    "garlic-pickles": 38826528,
+    "mixed-pickles": 14363801,
+    "andhra-flavours": 38521741,
+    "snacks": 9832636,
+    "murukku": 12865863,
+    "mixture": 7936011,
+    "podis": 32830296,
+    "gunpowder-podi": 7925765,
+    "sambar-podi": 33694443,
+    "tamil-heritage": 34159107,
+    "sweets": 40000006,
+    "laddu": 7133661,
+    "halwa": 35782620,
+    "traditional-foods": 4595312,
+    "rice-mixes": 38973005,
+    "papad": 39900587
+  },
+  "banners": {
+    "hero-1": 38521742,
+    "hero-2": 9832636,
+    "hero-3": 40000006,
+    "promo-1": 7936011,
+    "promo-2": 38521742
+  }
+}

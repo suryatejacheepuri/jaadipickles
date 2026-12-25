@@ -12,31 +12,25 @@ import {
 import { RouterLink } from '@angular/router';
 import { Banner } from '../../core/catalog/catalog.models';
 import { Button } from './button';
+import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
 import { Icon } from './icon';
 
 @Component({
   selector: 'jp-hero-carousel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Button, Icon],
+  imports: [RouterLink, Button, CatalogImage, Icon],
   template: `
     <section class="hero" [attr.aria-label]="ariaLabel()" [attr.aria-roledescription]="slides().length > 1 ? 'carousel' : null">
       @for (slide of slides(); track slide.id; let i = $index) {
         @if (i === index()) {
           <div class="hero__slide" [attr.aria-hidden]="false">
-            <picture>
-              @if (slide.mobileImageUrl; as mobile) {
-                <source media="(max-width: 767px)" [srcset]="mobile" />
-              }
-              <img
-                class="hero__image"
-                [src]="slide.desktopImageUrl"
-                [alt]="slide.altText"
-                width="1440"
-                height="560"
-                fetchpriority="high"
-                decoding="async"
-              />
-            </picture>
+            <jp-catalog-image
+              class="hero__image"
+              [src]="slide.desktopImageUrl || slide.mobileImageUrl || fallback"
+              [width]="1440"
+              [height]="560"
+              priority
+            />
             <div class="hero__veil" aria-hidden="true"></div>
             <div class="hero__copy jp-container">
               @if (primaryHeading()) {
@@ -92,6 +86,8 @@ import { Icon } from './icon';
 export class HeroCarousel implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
 
   readonly slides = input.required<readonly Banner[]>();
   readonly ariaLabel = input('Featured collections');
