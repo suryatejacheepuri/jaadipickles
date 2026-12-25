@@ -1,4 +1,4 @@
-using FoodCommerce.Application.Cart;
+using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Domain.Commerce;
 using Xunit;

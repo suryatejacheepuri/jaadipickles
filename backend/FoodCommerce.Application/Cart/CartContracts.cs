@@ -1,4 +1,4 @@
-namespace FoodCommerce.Application.Cart;
+namespace FoodCommerce.Application.ShoppingCart;
 
 public static class CartErrorCodes
 {

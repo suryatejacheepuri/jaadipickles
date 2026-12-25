@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Admin;
-using FoodCommerce.Application.Cart;
+using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Infrastructure.Admin;

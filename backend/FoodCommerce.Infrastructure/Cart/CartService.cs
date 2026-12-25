@@ -1,5 +1,5 @@
 using FluentValidation;
-using FoodCommerce.Application.Cart;
+using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Catalog;
@@ -7,7 +7,7 @@ using FoodCommerce.Domain.Commerce;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-namespace FoodCommerce.Infrastructure.Cart;
+namespace FoodCommerce.Infrastructure.Shopping;
 
 internal sealed class CartService(
     IApplicationDbContext db,
