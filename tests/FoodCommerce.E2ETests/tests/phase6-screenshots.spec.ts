@@ -1,7 +1,16 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { newCustomer, open, signOut, signUp, signInAdmin, waitForAdminOrders, screenshotDir } from './support';
+import {
+  goToCart,
+  newCustomer,
+  open,
+  signOut,
+  signUp,
+  signInAdmin,
+  waitForAdminOrders,
+  screenshotDir,
+} from './support';
 
 const MEDIA_DIR = screenshotDir('PHASE6_MEDIA_DIR', 'phase6');
 
@@ -19,7 +28,7 @@ test.describe('Phase 6 screenshots', () => {
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
     await page.getByRole('button', { name: 'Add to cart' }).click();
-    await page.goto('/cart');
+    await goToCart(page);
     await page.getByTestId('cart-checkout').click();
     await page.getByLabel('Address line 1').fill('42 Pickle Street');
     await page.getByLabel('City').fill('Hyderabad');
