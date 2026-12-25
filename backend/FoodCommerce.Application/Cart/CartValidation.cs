@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace FoodCommerce.Application.Cart;
+namespace FoodCommerce.Application.ShoppingCart;
 
 internal sealed class AddCartItemRequestValidator : AbstractValidator<AddCartItemRequest>
 {

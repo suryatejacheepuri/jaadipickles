@@ -1,5 +1,5 @@
 using FluentValidation;
-using FoodCommerce.Application.Cart;
+using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Catalog;
@@ -7,7 +7,7 @@ using FoodCommerce.Domain.Commerce;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-namespace FoodCommerce.Infrastructure.ShoppingCart;
+namespace FoodCommerce.Infrastructure.Shopping;
 
 internal sealed class CartService(
     IApplicationDbContext db,
@@ -68,6 +68,7 @@ internal sealed class CartService(
         {
             cart.Items.Add(new CartItem
             {
+                CartId = cart.Id,
                 VariantId = variant.Id,
                 Quantity = request.Quantity,
                 LastSeenUnitPrice = variant.EffectivePrice,
@@ -109,10 +110,6 @@ internal sealed class CartService(
         {
             return new Error(CartErrorCodes.ItemNotFound, "Cart line not found.", ErrorType.NotFound);
         }
-
-        await db.Entry(item).Reference(i => i.Variant).LoadAsync(cancellationToken);
-        await db.Entry(item.Variant).Reference(v => v.Product).LoadAsync(cancellationToken);
-        await db.Entry(item.Variant).Reference(v => v.Inventory).LoadAsync(cancellationToken);
 
         var sellable = SellableState.From(item.Variant);
         if (sellable.Error is { } se)
@@ -297,7 +294,6 @@ internal sealed class CartService(
         var now = timeProvider.GetUtcNow();
         foreach (var item in cart.Items)
         {
-            await db.Entry(item).Reference(i => i.Variant).LoadAsync(cancellationToken);
             item.LastSeenUnitPrice = item.Variant.EffectivePrice;
             item.LastSeenPriceVersion = item.Variant.PriceVersion;
             item.UpdatedAtUtc = now;
@@ -350,6 +346,7 @@ internal sealed class CartService(
             {
                 userCart.Items.Add(new CartItem
                 {
+                    CartId = userCart.Id,
                     VariantId = guestItem.VariantId,
                     Quantity = qty,
                     LastSeenUnitPrice = variant.EffectivePrice,
@@ -489,10 +486,19 @@ internal sealed class CartService(
         return cart;
     }
 
+    private IQueryable<Cart> TrackedCartQuery() =>
+        db.Carts
+            .Include(c => c.Items)
+            .ThenInclude(i => i.Variant)
+            .ThenInclude(v => v.Inventory)
+            .Include(c => c.Items)
+            .ThenInclude(i => i.Variant)
+            .ThenInclude(v => v.Product);
+
     private Task<Cart?> LoadTrackedCartAsync(CartOwner owner, CancellationToken cancellationToken) =>
         owner.UserId is { } uid
-            ? db.Carts.Include(c => c.Items).SingleOrDefaultAsync(c => c.UserId == uid, cancellationToken)
-            : db.Carts.Include(c => c.Items).SingleOrDefaultAsync(c => c.GuestId == owner.GuestId, cancellationToken);
+            ? TrackedCartQuery().SingleOrDefaultAsync(c => c.UserId == uid, cancellationToken)
+            : TrackedCartQuery().SingleOrDefaultAsync(c => c.GuestId == owner.GuestId, cancellationToken);
 
     private async Task<SellableVariant?> LoadSellableVariantAsync(Guid variantId, CancellationToken cancellationToken)
     {

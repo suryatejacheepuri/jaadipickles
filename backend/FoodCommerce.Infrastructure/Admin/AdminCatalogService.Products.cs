@@ -220,7 +220,10 @@ internal sealed partial class AdminCatalogService
         ClientContext client,
         CancellationToken cancellationToken)
     {
-        var variant = await db.ProductVariants.Include(v => v.Inventory).SingleOrDefaultAsync(v => v.Id == variantId, cancellationToken);
+        var variant = await db.ProductVariants
+            .Include(v => v.Inventory)
+            .Include(v => v.Product)
+            .SingleOrDefaultAsync(v => v.Id == variantId, cancellationToken);
         if (variant is null)
         {
             return new Error(AdminErrorCodes.VariantNotFound, "Variant not found.", ErrorType.NotFound);
@@ -258,7 +261,6 @@ internal sealed partial class AdminCatalogService
         variant.UpdatedAtUtc = now;
         Audit(AuditActions.VariantInventoryAdjusted, actorUserId, nameof(ProductVariant), variant.Id, client, now, new { request.QuantityOnHand, request.Reason });
 
-        await db.Entry(variant).Reference(v => v.Product).LoadAsync(cancellationToken);
         var available = variant.Inventory!.QuantityOnHand - variant.Inventory.QuantityReserved;
         var inStock = !variant.Inventory.TrackInventory || available > 0;
         var inventoryEvt = new InventoryChangedRealtimeEvent(

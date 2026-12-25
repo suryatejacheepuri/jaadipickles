@@ -34,6 +34,8 @@ public static class AuthClientExtensions
 {
     public const string RefreshCookieName = "__Secure-jp_refresh";
 
+    public const string GuestCartCookieName = "__Secure-jp_guest_cart";
+
     public static async Task<AuthResult> RegisterAsync(this HttpClient client, TestUser user) =>
         await ToAuthResultAsync(await client.PostAsJsonAsync("/api/v1/auth/register", user.RegisterBody()));
 
@@ -77,6 +79,22 @@ public static class AuthClientExtensions
         response.Headers.TryGetValues("Set-Cookie", out var values)
             ? values.FirstOrDefault(v => v.StartsWith(name + "=", StringComparison.Ordinal))
             : null;
+
+    public static string? GuestCartCookieHeader(this HttpResponseMessage response)
+    {
+        var setCookie = response.GetSetCookie(GuestCartCookieName);
+        return setCookie?.Split(';')[0];
+    }
+
+    public static void WithGuestCartCookie(this HttpRequestMessage request, string? cookieHeader)
+    {
+        if (string.IsNullOrEmpty(cookieHeader))
+        {
+            return;
+        }
+
+        request.Headers.Add("Cookie", cookieHeader);
+    }
 
     public static async Task<JsonElement> ReadJsonAsync(this HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
