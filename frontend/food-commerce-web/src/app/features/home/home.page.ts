@@ -12,13 +12,14 @@ import { Icon } from '../../shared/ui/icon';
 import { ProductRail } from '../../shared/ui/product-rail';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { ProductCardComponent } from '../../shared/ui/product-card';
+import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-image';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'jp-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CategoryCard, HeroCarousel, ProductRail, SectionHeader, ProductCardComponent, Skeleton, ErrorState],
+  imports: [RouterLink, CategoryCard, HeroCarousel, ProductRail, SectionHeader, ProductCardComponent, CatalogImage, Skeleton, ErrorState],
   template: `
     @if (auth.isAuthenticated()) {
       <section class="welcome-band">
@@ -81,7 +82,11 @@ type LoadState = 'loading' | 'ready' | 'error';
               <div class="jp-container promo__grid">
                 @for (banner of home.promoBanners; track banner.id) {
                   <a class="promo-card" [routerLink]="promoLink(banner.linkUrl).path" [queryParams]="promoLink(banner.linkUrl).query">
-                    <img [src]="banner.desktopImageUrl" [alt]="banner.altText" width="640" height="360" loading="lazy" />
+                    <jp-catalog-image
+                      [src]="banner.desktopImageUrl || fallback"
+                      [width]="640"
+                      [height]="360"
+                    />
                     <div class="promo-card__copy">
                       <h3 class="jp-h3">{{ banner.title }}</h3>
                       @if (banner.subtitle) {
@@ -140,9 +145,12 @@ type LoadState = 'loading' | 'ready' | 'error';
                 <p class="jp-lead">{{ home.brandStory.body }}</p>
                 <a jpButton routerLink="/about">Read our story</a>
               </div>
-              @if (home.brandStory.imageUrl; as src) {
-                <img class="brand-story__image" [src]="src" [alt]="home.brandStory.imageAlt" width="720" height="540" loading="lazy" />
-              }
+              <jp-catalog-image
+                class="brand-story__image"
+                [src]="home.brandStory.imageUrl ?? fallback"
+                [width]="720"
+                [height]="540"
+              />
             </div>
           </section>
 
@@ -178,6 +186,7 @@ type LoadState = 'loading' | 'ready' | 'error';
   styleUrl: './home.page.scss',
 })
 export class HomePage implements OnInit {
+  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
   protected readonly auth = inject(AuthService);
   private readonly catalog = inject(CatalogService);
   private readonly destroyRef = inject(DestroyRef);

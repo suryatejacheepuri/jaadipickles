@@ -11,18 +11,42 @@ for (const f of await readdir(outDir)) {
 }
 
 const viewports = [
+  { tag: 'phone-375', width: 375, height: 812 },
   { tag: 'phone-390', width: 390, height: 844 },
-  { tag: 'desktop-1440', width: 1440, height: 900 },
+  { tag: 'phone-414', width: 414, height: 896 },
+  { tag: 'laptop-1280', width: 1280, height: 800 },
+  { tag: 'laptop-1440', width: 1440, height: 900 },
+  { tag: 'laptop-1920', width: 1920, height: 1080 },
 ];
 
 const staticRoutes = [
   { path: '/auth/login', name: 'login', wait: 'Sign in to Jaadi' },
-  { path: '/auth/signup', name: 'signup', wait: 'Create your account' },
   { path: '/', name: 'home', wait: 'Shop by category' },
   { path: '/shop', name: 'shop', wait: 'All products' },
   { path: '/products/avakaya-mango-pickle', name: 'product', wait: 'Avakaya Mango Pickle' },
   { path: '/about', name: 'about', wait: 'Heritage recipes' },
 ];
+
+async function waitForCatalogImages(page) {
+  await page.waitForFunction(
+    () => {
+      const imgs = document.querySelectorAll('jp-catalog-image img, .hero__image img');
+      if (!imgs.length) return true;
+      return [...imgs].every((img) => img.complete && img.naturalWidth > 0);
+    },
+    { timeout: 60000 },
+  );
+  await page.waitForFunction(
+    () => {
+      const broken = document.querySelectorAll('img');
+      return [...broken].every((img) => {
+        if (!img.getAttribute('src')) return true;
+        return img.complete && img.naturalWidth > 0;
+      });
+    },
+    { timeout: 15000 },
+  ).catch(() => {});
+}
 
 const browser = await chromium.launch();
 for (const vp of viewports) {
@@ -41,7 +65,8 @@ for (const vp of viewports) {
     await page.getByRole('heading', { name: new RegExp(route.wait, 'i') }).first().waitFor({
       timeout: 60000,
     });
-    await page.waitForTimeout(600);
+    await waitForCatalogImages(page);
+    await page.waitForTimeout(400);
     await page.screenshot({
       path: join(outDir, `${route.name}-${vp.tag}.png`),
       fullPage: true,
@@ -57,7 +82,8 @@ for (const vp of viewports) {
   await page.getByRole('heading', { name: 'Your bag', exact: true }).waitFor({
     timeout: 60000,
   });
-  await page.waitForTimeout(600);
+  await waitForCatalogImages(page);
+  await page.waitForTimeout(400);
   await page.screenshot({
     path: join(outDir, `cart-${vp.tag}.png`),
     fullPage: true,

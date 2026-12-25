@@ -5,11 +5,12 @@ import { SeoService } from '../../core/seo/seo.service';
 import { CartLine } from '../../core/cart/cart.models';
 import { Button } from '../../shared/ui/button';
 import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedback';
+import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-image';
 
 @Component({
   selector: 'jp-cart-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Button, Alert, EmptyState, ErrorState, Skeleton],
+  imports: [RouterLink, Button, CatalogImage, Alert, EmptyState, ErrorState, Skeleton],
   template: `
     <div class="jp-container cart-page">
       <h1 class="jp-h1">Your bag</h1>
@@ -40,9 +41,12 @@ import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedbac
               <ul class="cart-lines">
                 @for (line of lines(); track line.id) {
                   <li class="cart-line" [attr.data-testid]="'cart-line-' + line.sku">
-                    @if (line.imageUrl; as img) {
-                      <img class="cart-line__img" [src]="img" [alt]="line.productName" width="96" height="96" />
-                    }
+                    <jp-catalog-image
+                      class="cart-line__img"
+                      [src]="line.imageUrl ?? fallback"
+                      [width]="96"
+                      [height]="96"
+                    />
                     <div class="cart-line__body">
                       <a class="cart-line__title" [routerLink]="['/products', line.productSlug]">{{ line.productName }}</a>
                       <p class="jp-small jp-muted">{{ line.variantName }} · {{ line.sku }}</p>
@@ -124,8 +128,8 @@ import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedbac
     .cart-line__img {
       width: 96px;
       height: 96px;
-      object-fit: cover;
       border-radius: var(--jp-radius-md);
+      overflow: hidden;
     }
     .cart-line__title {
       font-weight: 600;
@@ -183,6 +187,7 @@ import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedbac
   `,
 })
 export class CartPage implements OnInit {
+  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
   protected readonly cartService = inject(CartService);
   private readonly seo = inject(SeoService);
   private readonly busySignal = signal(false);

@@ -3,21 +3,21 @@ import { RouterLink } from '@angular/router';
 import { discountPercent, productCompareLabel, productPriceLabel } from '../../core/catalog/catalog.format';
 import { ProductCard as Product } from '../../core/catalog/catalog.models';
 import { CommerceRealtimeService } from '../../core/realtime/commerce-realtime.service';
-import { Icon } from './icon';
+import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
 
 @Component({
   selector: 'jp-product-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'jp-product-card' },
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, CatalogImage],
   template: `
     <article class="product-card">
       <a class="product-card__media" [routerLink]="shopLink()" [queryParams]="shopQuery()" [attr.aria-label]="product().name">
-        @if (product().imageUrl; as src) {
-          <img [src]="src" [alt]="product().imageAlt ?? product().name" width="400" height="400" loading="lazy" />
-        } @else {
-          <div class="product-card__placeholder" aria-hidden="true"><jp-icon name="jar" [size]="32" /></div>
-        }
+        <jp-catalog-image
+          [src]="product().imageUrl ?? fallback"
+          [width]="400"
+          [height]="400"
+        />
         <ul class="product-card__badges">
           @if (!inStock()) {
             <li class="product-card__badge product-card__badge--muted">Out of stock</li>
@@ -54,6 +54,8 @@ import { Icon } from './icon';
 export class ProductCardComponent {
   private readonly realtime = inject(CommerceRealtimeService);
   readonly product = input.required<Product>();
+
+  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
 
   private readonly liveProduct = computed(() => {
     const p = this.product();

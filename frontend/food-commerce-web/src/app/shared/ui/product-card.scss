@@ -26,22 +26,21 @@
   text-decoration: none;
   background: var(--jp-color-bg-subtle);
 
-  img {
+  jp-catalog-image {
     width: 100%;
     height: 100%;
-    object-fit: cover;
     transition: transform var(--jp-duration-slow) var(--jp-ease-out);
   }
 
-  &:hover img {
+  &:hover jp-catalog-image {
     transform: scale(1.03);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    img {
+    jp-catalog-image {
       transition: none;
     }
-    &:hover img {
+    &:hover jp-catalog-image {
       transform: none;
     }
   }
