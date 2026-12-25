@@ -23,7 +23,7 @@ public sealed class OrderManagementTests(SqlServerFixture database)
     [Fact]
     public async Task Customer_sees_only_own_orders()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var alice = await client.RegisterAsync(TestUser.Random(AdminPassword));
         var bob = await client.RegisterAsync(TestUser.Random(AdminPassword));
 
@@ -42,7 +42,7 @@ public sealed class OrderManagementTests(SqlServerFixture database)
     [Fact]
     public async Task Paid_order_gets_delivery_estimate_on_capture()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var user = await client.RegisterAsync(TestUser.Random(AdminPassword));
         var orderId = await PlacePaidOrderAsync(client, user.AccessToken!);
 
@@ -54,7 +54,7 @@ public sealed class OrderManagementTests(SqlServerFixture database)
     [Fact]
     public async Task Admin_updates_tracking_and_customer_sees_it()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var customer = await client.RegisterAsync(TestUser.Random(AdminPassword));
         var admin = await client.LoginAsync("orders.admin@example.com", AdminPassword);
         Assert.Equal(HttpStatusCode.OK, admin.Response.StatusCode);
@@ -80,7 +80,7 @@ public sealed class OrderManagementTests(SqlServerFixture database)
     [Fact]
     public async Task Customer_cannot_cancel_shipped_order()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var customer = await client.RegisterAsync(TestUser.Random(AdminPassword));
         var admin = await client.LoginAsync("orders.admin@example.com", AdminPassword);
         Assert.Equal(HttpStatusCode.OK, admin.Response.StatusCode);

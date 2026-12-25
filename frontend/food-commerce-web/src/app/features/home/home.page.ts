@@ -258,10 +258,13 @@ export class HomePage implements OnInit {
   protected readonly newsletterSuccess = signal(false);
 
   constructor() {
-    inject(SeoService).setPage({
+    const seo = inject(SeoService);
+    seo.setPage({
       title: 'Jaadi Pickles',
       description: 'Homemade pickles, podis and traditional snacks from Jaadi Pickles.',
+      canonicalPath: '/',
     });
+    seo.setOrganization();
   }
 
   ngOnInit(): void {

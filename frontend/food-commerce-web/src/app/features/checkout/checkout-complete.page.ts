@@ -2,6 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CheckoutService } from '../../core/checkout/checkout.service';
+import { SeoService } from '../../core/seo/seo.service';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { formatOrderStatus } from '../orders/order-status';
@@ -124,6 +125,7 @@ import { formatOrderStatus } from '../orders/order-status';
 export class CheckoutCompletePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly checkout = inject(CheckoutService);
+  private readonly seo = inject(SeoService);
 
   readonly orderId = signal('');
   readonly orderNumber = signal('');
@@ -135,6 +137,7 @@ export class CheckoutCompletePage implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('orderId');
+    this.seo.setPage({ title: 'Order confirmed', noindex: true });
     if (id) {
       this.orderId.set(id);
       void this.load();

@@ -158,6 +158,8 @@ public sealed record ProductDetailDto(
     string? SeoDescription,
     string? SeoKeywords);
 
+public sealed record SitemapEntryDto(string Path, DateTimeOffset? LastModifiedUtc);
+
 public sealed record SubmitContactRequest(string Name, string Email, string Message);
 
 public sealed record SubmitContactResponse(Guid Id, bool Received);

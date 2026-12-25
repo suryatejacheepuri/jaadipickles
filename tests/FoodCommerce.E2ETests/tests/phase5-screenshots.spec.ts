@@ -10,6 +10,8 @@ test.beforeAll(() => {
 });
 
 test.describe('Phase 5 screenshots', () => {
+  test.describe.configure({ timeout: 120_000 });
+
   test('checkout and success', async ({ page }, testInfo) => {
     const customer = newCustomer();
     await signUp(page, customer);

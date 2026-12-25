@@ -3,9 +3,9 @@ using FluentValidation;
 using FoodCommerce.Application.Checkout;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Payments;
+using FoodCommerce.Infrastructure.Checkout;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Payments;
-using FoodCommerce.Infrastructure.Checkout;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 

@@ -5,6 +5,7 @@ import { CheckoutService } from '../../core/checkout/checkout.service';
 import { CheckoutPreview, UpsertAddress } from '../../core/checkout/checkout.models';
 import { CartService } from '../../core/cart/cart.service';
 import { toApiProblem } from '../../core/api/api';
+import { SeoService } from '../../core/seo/seo.service';
 import { Button } from '../../shared/ui/button';
 import { Field, Input } from '../../shared/ui/field';
 import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedback';
@@ -260,6 +261,7 @@ export class CheckoutPage implements OnInit {
   private readonly cartService = inject(CartService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly seo = inject(SeoService);
 
   readonly states = INDIAN_STATES;
   readonly status = signal<'loading' | 'ready' | 'error'>('loading');
@@ -291,6 +293,7 @@ export class CheckoutPage implements OnInit {
   readonly noteControl = this.fb.nonNullable.control('');
 
   ngOnInit(): void {
+    this.seo.setPage({ title: 'Checkout', noindex: true });
     void this.load();
   }
 

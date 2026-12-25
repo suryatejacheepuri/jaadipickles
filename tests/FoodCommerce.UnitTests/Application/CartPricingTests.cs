@@ -1,5 +1,6 @@
 using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Commerce;
+using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
 using Xunit;
 

@@ -55,12 +55,17 @@ public sealed class ApiFactory(string connectionString, IReadOnlyDictionary<stri
 {
     public CapturingEmailSender Emails { get; } = new();
 
-    public HttpClient CreateApiClient()
+    public HttpClient CreateApiClient() => CreateClientInternal(handleCookies: false);
+
+    /// <summary>Anonymous guest carts rely on the guest-cart cookie surviving across requests.</summary>
+    public HttpClient CreateCartApiClient() => CreateClientInternal(handleCookies: true);
+
+    private HttpClient CreateClientInternal(bool handleCookies)
     {
         var client = CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
-            HandleCookies = false,
+            HandleCookies = handleCookies,
             AllowAutoRedirect = false,
         });
         client.DefaultRequestHeaders.Add("X-Requested-With", "JaadiPickles");

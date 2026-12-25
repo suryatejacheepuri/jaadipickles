@@ -7,7 +7,7 @@ import {
   open,
   signOut,
   signUp,
-  signInAsAdmin,
+  signInAdmin,
   waitForAdminOrders,
   screenshotDir,
 } from './support';
@@ -55,7 +55,7 @@ test.describe('Phase 6 screenshots', () => {
     });
 
     await signOut(page);
-    await signInAsAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
+    await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
     await waitForAdminOrders(page);
     await page.screenshot({
       path: path.join(MEDIA_DIR, `admin-orders-${testInfo.project.name}.png`),

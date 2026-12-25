@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
+import { SeoService } from '../../core/seo/seo.service';
 import { CartLine } from '../../core/cart/cart.models';
 import { Button } from '../../shared/ui/button';
 import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedback';
@@ -183,6 +184,7 @@ import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedbac
 })
 export class CartPage implements OnInit {
   protected readonly cartService = inject(CartService);
+  private readonly seo = inject(SeoService);
   private readonly busySignal = signal(false);
 
   readonly busy = this.busySignal.asReadonly();
@@ -196,6 +198,7 @@ export class CartPage implements OnInit {
   );
 
   ngOnInit(): void {
+    this.seo.setPage({ title: 'Your bag', noindex: true });
     void this.reload();
   }
 

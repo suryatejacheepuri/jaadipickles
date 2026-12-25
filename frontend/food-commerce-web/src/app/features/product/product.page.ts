@@ -6,7 +6,9 @@ import { ProductDetail, ProductVariantDetail } from '../../core/catalog/catalog.
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { CartService } from '../../core/cart/cart.service';
 import { CommerceRealtimeService } from '../../core/realtime/commerce-realtime.service';
+import { SITE_BASE_URL } from '../../core/seo/site-url';
 import { SeoService } from '../../core/seo/seo.service';
+import { productStructuredData } from '../../core/seo/structured-data';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 
@@ -35,7 +37,14 @@ type State = 'loading' | 'ready' | 'error';
             <div class="product__layout" data-testid="product-detail">
               <div class="product__gallery">
                 @if (primaryImage(); as img) {
-                  <img [src]="img.url" [alt]="img.altText" width="800" height="800" />
+                  <img
+                    [src]="img.url"
+                    [alt]="img.altText"
+                    width="800"
+                    height="800"
+                    fetchpriority="high"
+                    decoding="async"
+                  />
                 }
               </div>
               <div>
@@ -113,6 +122,7 @@ export class ProductPage implements OnInit {
   private readonly cart = inject(CartService);
   private readonly realtime = inject(CommerceRealtimeService);
   private readonly seo = inject(SeoService);
+  private readonly siteBase = inject(SITE_BASE_URL);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly state = signal<State>('loading');
@@ -163,10 +173,40 @@ export class ProductPage implements OnInit {
           const def = detail.variants.find((v) => v.isDefault) ?? detail.variants[0];
           this.selectedVariantId.set(def?.id ?? null);
           this.state.set('ready');
+          const description =
+            detail.seoDescription ?? detail.shortDescription ?? detail.description ?? detail.name;
+          const image = detail.images.find((i) => i.isPrimary) ?? detail.images[0];
           this.seo.setPage({
             title: detail.seoTitle ?? detail.name,
-            description: detail.seoDescription ?? detail.shortDescription ?? detail.description ?? detail.name,
+            description,
+            canonicalPath: `/products/${detail.slug}`,
+            ogType: 'product',
+            ogImage: image?.url,
+            ogImageAlt: image?.altText ?? detail.name,
           });
+          this.seo.setBreadcrumbList([
+            { name: 'Home', path: '/' },
+            { name: 'Shop', path: '/shop' },
+            { name: detail.categoryName, path: `/categories/${detail.categorySlug}` },
+            { name: detail.name, path: `/products/${detail.slug}` },
+          ]);
+          const variant = def;
+          if (variant) {
+            this.seo.setJsonLd(
+              'product',
+              productStructuredData(this.siteBase, {
+                name: detail.name,
+                description,
+                slug: detail.slug,
+                imageUrl: image?.url,
+                sku: variant.sku,
+                price: variant.effectivePrice,
+                currency: variant.currency,
+                inStock: variant.inStock,
+                categoryName: detail.categoryName,
+              }),
+            );
+          }
         },
         error: () => this.state.set('error'),
       });

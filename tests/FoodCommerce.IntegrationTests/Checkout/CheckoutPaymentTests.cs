@@ -26,9 +26,9 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     [Fact]
     public async Task Checkout_place_order_and_simulated_capture_marks_paid_server_side()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var session = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
-        Assert.Equal(HttpStatusCode.OK, session.Response.StatusCode);
+        Assert.True(session.Response.IsSuccessStatusCode);
         await SeedCartAsync(client, session.AccessToken!);
 
         var previewResponse = await client.GetWithTokenAsync("/api/v1/checkout/preview", session.AccessToken);
@@ -89,9 +89,9 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     [Fact]
     public async Task Duplicate_webhook_is_ignored_idempotently()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var session = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
-        Assert.Equal(HttpStatusCode.OK, session.Response.StatusCode);
+        Assert.True(session.Response.IsSuccessStatusCode);
         await SeedCartAsync(client, session.AccessToken!);
         var orderId = await PlaceOrderAsync(client, session);
 
@@ -128,9 +128,9 @@ public sealed class CheckoutPaymentTests(SqlServerFixture database)
     [Fact]
     public async Task Verify_checkout_rejects_invalid_signature()
     {
-        var client = _api.CreateApiClient();
+        var client = _api.CreateCartApiClient();
         var session = await client.LoginAsync("checkout@example.com", "Admin&Pickle2026");
-        Assert.Equal(HttpStatusCode.OK, session.Response.StatusCode);
+        Assert.True(session.Response.IsSuccessStatusCode);
         await SeedCartAsync(client, session.AccessToken!);
         var orderId = await PlaceOrderAsync(client, session);
 

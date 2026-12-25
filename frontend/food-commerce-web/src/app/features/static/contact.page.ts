@@ -96,6 +96,7 @@ export class ContactPage {
     inject(SeoService).setPage({
       title: 'Contact',
       description: 'Contact Jaadi Pickles for orders, bulk requests and product questions.',
+      canonicalPath: '/contact',
     });
   }
 

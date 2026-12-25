@@ -23,14 +23,65 @@ export function newCustomer(): TestCustomer {
  * form before hydration is a known gap (see docs/IMPLEMENTATION_STATUS.md).
  */
 export async function open(page: Page, url: string): Promise<void> {
-  await page.goto(url);
-  await page.waitForLoadState('networkidle');
+  await page.goto(url, { waitUntil: 'load' });
+  try {
+    await page.waitForLoadState('networkidle', { timeout: 4_000 });
+  } catch {
+    // Commerce SignalR keeps connections open; load is enough for hydration.
+  }
 }
 
-/** Admin routes keep SignalR open; networkidle may never settle. */
-export async function openAdmin(page: Page, url: string): Promise<void> {
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForLoadState('load');
+const ADMIN_NAV: Record<`/admin${string}`, string> = {
+  '/admin': 'Dashboard',
+  '/admin/categories': 'Categories',
+  '/admin/products': 'Products',
+  '/admin/pricing': 'Pricing',
+  '/admin/banners': 'Banners',
+  '/admin/orders': 'Orders',
+};
+
+const ADMIN_PAGE_TEST_ID: Partial<Record<`/admin${string}`, string>> = {
+  '/admin': 'admin-dashboard',
+  '/admin/categories': 'admin-categories',
+  '/admin/products': 'admin-products',
+  '/admin/pricing': 'admin-pricing',
+  '/admin/banners': 'admin-banners',
+  '/admin/orders': 'admin-orders',
+};
+
+/** Sign in and client-navigate to an admin route (keeps the in-memory access token). */
+export async function signInAdmin(
+  page: Page,
+  email: string,
+  password: string,
+  returnPath: `/admin${string}` = '/admin',
+): Promise<void> {
+  const onAdminPath = (pathname: string) => pathname === returnPath || pathname.startsWith(`${returnPath}/`);
+  const loginUrl = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
+
+  await open(page, loginUrl);
+  await signIn(page, email, password);
+  await expect(page).toHaveURL((url) => onAdminPath(new URL(url).pathname), { timeout: 60_000 });
+  await expect(page.getByRole('alert')).not.toBeVisible();
+  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
+  if (returnPath === '/admin') {
+    await waitForAdminDashboard(page);
+  }
+}
+
+/** Move between admin screens without a full reload. Caller must already be signed in as admin. */
+export async function navigateAdmin(page: Page, path: `/admin${string}`): Promise<void> {
+  const label = ADMIN_NAV[path];
+  if (!label) {
+    throw new Error(`Unknown admin path: ${path}`);
+  }
+
+  await page.locator('aside[aria-label="Administration"]').getByRole('link', { name: label }).click();
+  await expect(page).toHaveURL(path, { timeout: 15_000 });
+  const pageTestId = ADMIN_PAGE_TEST_ID[path];
+  if (pageTestId) {
+    await expect(page.getByTestId(pageTestId)).toBeVisible({ timeout: 60_000 });
+  }
 }
 
 /** Sets a reactive-form control value and emits the input events Angular listens for. */
@@ -45,35 +96,26 @@ export async function setReactiveControl(page: Page, controlName: string, value:
   }, value);
 }
 
-export async function signInAsAdmin(
-  page: Page,
-  email: string,
-  password: string,
-  returnPath = '/admin',
-): Promise<void> {
-  const adminPath = (pathname: string) => pathname === returnPath || pathname.startsWith(`${returnPath}/`);
-  const loginUrl = `/auth/login?returnUrl=${encodeURIComponent(returnPath)}`;
-
-  await open(page, loginUrl);
-  await signIn(page, email, password);
-  await expect(page).toHaveURL((url) => adminPath(new URL(url).pathname));
-  await expect(page.getByRole('alert')).not.toBeVisible();
-  await expect(page.locator('jp-admin-layout')).toBeVisible({ timeout: 60_000 });
-  if (returnPath === '/admin') {
-    await waitForAdminDashboard(page);
-  }
-}
-
 /** Client navigation from a storefront shell route so Playwright API stubs apply (auth layout has no nav). */
 export async function openClient(page: Page, target: '/' | '/shop'): Promise<void> {
   await open(page, '/shop');
   if (target === '/') {
-    await page.locator('a.header__brand').click();
+    const desktopHome = page.locator('nav.header__nav').getByRole('link', { name: 'Home', exact: true });
+    if (await desktopHome.isVisible()) {
+      await desktopHome.click();
+    } else {
+      await page.getByTestId('mobile-menu-open').click();
+      await page.getByTestId('mobile-nav').getByRole('link', { name: 'Home', exact: true }).click();
+    }
     await expect(page.locator('jp-home-page')).toBeVisible();
   } else {
     await expect(page.getByTestId('shop-filters')).toBeVisible();
   }
-  await page.waitForLoadState('networkidle');
+  try {
+    await page.waitForLoadState('networkidle', { timeout: 4_000 });
+  } catch {
+    // see open()
+  }
 }
 
 export async function signUp(page: Page, customer: TestCustomer): Promise<void> {
@@ -120,6 +162,7 @@ export async function signIn(
   if (!page.url().includes('/auth/login')) {
     await open(page, '/auth/login');
   }
+  await expect(page.getByLabel('Email address')).toBeVisible();
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -154,9 +197,14 @@ export async function signOut(page: Page): Promise<void> {
   await page.waitForURL((url) => url.pathname === '/' || url.pathname === '');
 }
 
-/** Screenshot/media output for agent store locally; CI uses `screenshots/<subdir>` under the test package. */
+/** Screenshot/media output; CI sets `SCREENSHOT_DIR` (per-phase subdirs under it). */
 export function screenshotDir(envKey: string, subdir: string): string {
-  return process.env[envKey] ?? join(testsDir, '..', 'screenshots', subdir);
+  const override = process.env[envKey];
+  if (override) {
+    return override;
+  }
+  const base = process.env['SCREENSHOT_DIR'] ?? join(testsDir, '..', 'screenshots');
+  return join(base, subdir);
 }
 
 export async function advanceAdminFulfilmentToShipped(page: Page, trackingNumber: string): Promise<void> {

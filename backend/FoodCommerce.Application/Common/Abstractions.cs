@@ -4,6 +4,8 @@ using FoodCommerce.Domain.Identity;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Payments;
 using FoodCommerce.Domain.Platform;
+using Banner = FoodCommerce.Domain.Commerce.Banner;
+using Coupon = FoodCommerce.Domain.Commerce.Coupon;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
