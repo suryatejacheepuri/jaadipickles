@@ -2,7 +2,7 @@ using System.Security.Claims;
 using Asp.Versioning;
 using FoodCommerce.Api.Auth;
 using FoodCommerce.Api.Infrastructure;
-using FoodCommerce.Application.Cart;
+using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Commerce;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

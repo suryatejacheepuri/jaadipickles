@@ -1,4 +1,4 @@
-using FoodCommerce.Application.Cart;
+using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
@@ -81,7 +81,7 @@ public sealed class CartPricingTests
       true,
       true);
 
-    var tax = new TaxClass
+    var tax = new FoodCommerce.Domain.Catalog.TaxClass
     {
       Code = "GST5",
       Name = "GST 5%",

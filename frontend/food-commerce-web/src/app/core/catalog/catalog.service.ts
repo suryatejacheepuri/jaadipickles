@@ -12,6 +12,8 @@ import {
   ProductListParams,
   SubscribeNewsletterRequest,
   SubscribeNewsletterResponse,
+  SubmitContactRequest,
+  SubmitContactResponse,
 } from './catalog.models';
 
 export type CatalogLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -113,5 +115,9 @@ export class CatalogService {
 
   invalidateHomepage(): void {
     /* Homepage pages refetch via storefront revision bump in CommerceRealtimeService consumers if needed. */
+  }
+
+  submitContact(request: SubmitContactRequest): Observable<SubmitContactResponse> {
+    return this.http.post<SubmitContactResponse>(`${this.api}/storefront/contact`, request);
   }
 }

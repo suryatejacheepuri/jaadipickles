@@ -1,6 +1,6 @@
 using FoodCommerce.Application.Common;
 
-namespace FoodCommerce.Application.Cart;
+namespace FoodCommerce.Application.ShoppingCart;
 
 public sealed record CartOwner(Guid? UserId, Guid? GuestId);
 

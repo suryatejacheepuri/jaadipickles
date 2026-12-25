@@ -13,9 +13,8 @@ test.beforeAll(() => {
 });
 
 test.describe('Phase 3 screenshots', () => {
-  test.describe.configure({ timeout: 120_000 });
-
   test('capture product and admin surfaces', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
     const project = testInfo.project.name;
     const shot = (name: string) => path.join(OUT, `${project}-${name}.png`);
 

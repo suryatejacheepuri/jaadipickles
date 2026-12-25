@@ -1,7 +1,7 @@
 using System.Globalization;
 using FluentValidation;
 using FoodCommerce.Application.Auth;
-using FoodCommerce.Application.Cart;
+using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Checkout;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Application.Common;
