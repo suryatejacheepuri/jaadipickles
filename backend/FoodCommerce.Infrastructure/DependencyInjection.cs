@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Admin;
 using FoodCommerce.Application.Checkout;
+using FoodCommerce.Application.Orders;
 using FoodCommerce.Application.Payments;
 using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Catalog;
@@ -11,6 +12,7 @@ using FoodCommerce.Infrastructure.Checkout;
 using FoodCommerce.Infrastructure.Catalog;
 using FoodCommerce.Infrastructure.Payments;
 using FoodCommerce.Infrastructure.Email;
+using FoodCommerce.Infrastructure.Orders;
 using FoodCommerce.Infrastructure.Persistence;
 using FoodCommerce.Infrastructure.Security;
 using FoodCommerce.Infrastructure.Shopping;
@@ -110,6 +112,7 @@ public static class DependencyInjection
         services.AddScoped<ICheckoutService, CheckoutService>();
         services.AddScoped<PaymentCaptureProcessor>();
         services.AddScoped<IPaymentService, PaymentService>();
+        services.AddScoped<IOrderService, OrderService>();
 
         return services;
     }

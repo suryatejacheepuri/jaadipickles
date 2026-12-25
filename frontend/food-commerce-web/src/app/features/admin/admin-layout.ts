@@ -19,6 +19,7 @@ import { Logo } from '../../shared/ui/brand';
           <a routerLink="/admin/products" routerLinkActive="active">Products</a>
           <a routerLink="/admin/pricing" routerLinkActive="active">Pricing</a>
           <a routerLink="/admin/banners" routerLinkActive="active">Banners</a>
+          <a routerLink="/admin/orders" routerLinkActive="active">Orders</a>
           <a routerLink="/">← Storefront</a>
         </nav>
       </aside>

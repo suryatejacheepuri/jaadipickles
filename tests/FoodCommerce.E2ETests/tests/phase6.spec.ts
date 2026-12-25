@@ -1,0 +1,88 @@
+import { expect, test } from '@playwright/test';
+import {
+  advanceAdminFulfilmentToShipped,
+  goToCart,
+  newCustomer,
+  open,
+  openFirstOrderFromHistory,
+  signOut,
+  signUp,
+  signInTo,
+  signInAsAdmin,
+  waitForAdminOrders,
+  PASSWORD,
+} from './support';
+
+const ADMIN_EMAIL = 'admin@jaadi.test';
+const ADMIN_PASSWORD = 'Admin&Pickle2026';
+
+test.describe('Phase 6 orders', () => {
+  test('order success links to my orders and history shows payment', async ({ page }) => {
+    const customer = newCustomer();
+    await signUp(page, customer);
+    await open(page, '/products/avakaya-mango-pickle');
+    await page.getByRole('button', { name: 'Add to cart' }).click();
+    await goToCart(page);
+    await page.getByTestId('cart-checkout').click();
+    await page.getByLabel('Address line 1').fill('42 Pickle Street');
+    await page.getByLabel('City').fill('Hyderabad');
+    await page.getByLabel('PIN code').fill('500032');
+    await page.getByTestId('checkout-pay').click();
+    await expect(page.getByTestId('checkout-success')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('complete-eta')).toBeVisible();
+    await expect(page.getByTestId('my-orders-link')).toBeVisible();
+    await page.getByTestId('my-orders-link').click();
+    await expect(page.getByTestId('my-orders')).toBeVisible();
+    await expect(page.getByTestId('my-orders').locator('a').first()).toBeVisible();
+  });
+
+  test('customer order detail after checkout', async ({ page }) => {
+    const customer = newCustomer();
+    await signUp(page, customer);
+    await open(page, '/products/avakaya-mango-pickle');
+    await page.getByRole('button', { name: 'Add to cart' }).click();
+    await goToCart(page);
+    await page.getByTestId('cart-checkout').click();
+    await page.getByLabel('Address line 1').fill('7 Mango Lane');
+    await page.getByLabel('City').fill('Hyderabad');
+    await page.getByLabel('PIN code').fill('500032');
+    await page.getByTestId('checkout-pay').click();
+    await expect(page.getByTestId('checkout-success')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('my-orders-link').click();
+    await openFirstOrderFromHistory(page);
+    await expect(page.getByTestId('order-detail')).toBeVisible();
+    await expect(page.getByTestId('order-payment-status')).toContainText(/Paid/i);
+  });
+
+  test('admin order search and tracking update', async ({ page }) => {
+    test.setTimeout(240_000);
+    const customer = newCustomer();
+    await signUp(page, customer);
+    await open(page, '/products/avakaya-mango-pickle');
+    await page.getByRole('button', { name: 'Add to cart' }).click();
+    await goToCart(page);
+    await page.getByTestId('cart-checkout').click();
+    await page.getByLabel('Address line 1').fill('Admin Flow Road');
+    await page.getByLabel('City').fill('Hyderabad');
+    await page.getByLabel('PIN code').fill('500032');
+    await page.getByTestId('checkout-pay').click();
+    await expect(page.getByTestId('complete-order-number')).toBeVisible({ timeout: 30_000 });
+    const orderNumber = await page.getByTestId('complete-order-number').innerText();
+
+    await signOut(page);
+    await signInAsAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
+    await waitForAdminOrders(page);
+    await page.getByTestId('admin-orders-search').fill(orderNumber.trim());
+    await page.getByRole('button', { name: 'Apply' }).click();
+    const orderLink = page.getByRole('link', { name: orderNumber.trim() });
+    await expect(orderLink).toBeVisible({ timeout: 30_000 });
+    await orderLink.click();
+    await expect(page.getByTestId('admin-order-detail')).toBeVisible();
+    await advanceAdminFulfilmentToShipped(page, 'JP-TRACK-99');
+
+    await signOut(page);
+    await signInTo(page, customer.email, PASSWORD, '/account/orders');
+    await openFirstOrderFromHistory(page);
+    await expect(page.getByTestId('order-tracking')).toContainText('JP-TRACK-99');
+  });
+});

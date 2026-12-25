@@ -47,7 +47,7 @@ public interface IApplicationDbContext
 
     DbSet<Address> Addresses { get; }
 
-    DbSet<Order> Orders { get; }
+    DbSet<global::FoodCommerce.Domain.Ordering.Order> Orders { get; }
 
     DbSet<Payment> Payments { get; }
 
@@ -65,11 +65,12 @@ public interface IApplicationDbContext
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
-    EntityEntry<TEntity> Entry<TEntity>(TEntity entity)
-        where TEntity : class;
-
     /// <summary>Discards all tracked entities, e.g. before retrying after an optimistic concurrency conflict.</summary>
     void ResetTracking();
+
+    DbSet<TEntity> Set<TEntity>() where TEntity : class;
+
+    EntityEntry<TEntity> Entry<TEntity>(TEntity entity) where TEntity : class;
 }
 
 /// <summary>Thrown by the persistence layer when a unique index rejects a write (e.g. a registration race).</summary>

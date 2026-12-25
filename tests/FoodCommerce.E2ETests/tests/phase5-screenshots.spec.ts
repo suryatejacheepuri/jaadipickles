@@ -1,12 +1,9 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { newCustomer, open, signUp } from './support';
+import { goToCart, newCustomer, open, screenshotDir, signUp } from './support';
 
-const testsDir = path.dirname(fileURLToPath(import.meta.url));
-const MEDIA_DIR =
-  process.env['PHASE5_MEDIA_DIR'] ?? path.join(testsDir, '..', 'screenshots', 'phase5');
+const MEDIA_DIR = screenshotDir('PHASE5_MEDIA_DIR', 'phase5');
 
 test.beforeAll(() => {
   fs.mkdirSync(MEDIA_DIR, { recursive: true });
@@ -18,7 +15,7 @@ test.describe('Phase 5 screenshots', () => {
     await signUp(page, customer);
     await open(page, '/products/avakaya-mango-pickle');
     await page.getByRole('button', { name: 'Add to cart' }).click();
-    await page.goto('/cart');
+    await goToCart(page);
     await page.getByTestId('cart-checkout').click();
     await expect(page.getByTestId('checkout-layout')).toBeVisible();
     await page.screenshot({

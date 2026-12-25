@@ -428,5 +428,12 @@ internal sealed class CheckoutService(
                 order.ShippingAddress.State,
                 order.ShippingAddress.PostalCode,
                 order.ShippingAddress.CountryCode),
-            order.PlacedAtUtc);
+            order.PlacedAtUtc,
+            order.EstimatedDeliveryDate,
+            order.Carrier,
+            order.TrackingNumber,
+            order.TrackingUrl,
+            order.DeliveredAtUtc,
+            order.CancelledAtUtc,
+            order.CancellationReason);
 }

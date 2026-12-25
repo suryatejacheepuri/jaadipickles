@@ -1,12 +1,9 @@
 import { test, expect } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { open } from './support';
+import { open, screenshotDir } from './support';
 
-const testsDir = path.dirname(fileURLToPath(import.meta.url));
-const OUT_DIR =
-  process.env['PHASE2_SCREENSHOT_DIR'] ?? path.join(testsDir, '..', 'screenshots', 'phase2');
+const OUT_DIR = screenshotDir('PHASE2_SCREENSHOT_DIR', 'phase2');
 
 test.describe('Phase 2 screenshots @screenshots', () => {
   test.beforeAll(() => {
