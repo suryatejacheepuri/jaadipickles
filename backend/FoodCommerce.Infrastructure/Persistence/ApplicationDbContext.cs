@@ -42,6 +42,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Cart> Carts => Set<Cart>();
 
+    public DbSet<Coupon> Coupons => Set<Coupon>();
+
     public DbSet<Address> Addresses => Set<Address>();
 
     public DbSet<Order> Orders => Set<Order>();

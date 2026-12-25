@@ -1,11 +1,10 @@
 # Implementation status
 
-Last updated: 18 Dec 2026 (IST), end of **Phase 3** (product detail, variants, food attributes, administration panel,
-pricing audit).
+Last updated: 18 Dec 2026 (IST), end of **Phase 4** (server-validated cart, realtime catalogue events, SignalR client).
 
-**Nothing has been deployed, and the platform is not production-ready.** Cart, checkout, and payments are not built
-yet. Phases 1–3 (foundations, auth, storefront browse, product detail, administration) are implemented in code;
-evidence is in the test suites below and Phase 3 screenshots in the Project store `media/phase3/`.
+**Nothing has been deployed, and the platform is not production-ready.** Checkout and payments are not built yet.
+Phases 1–4 are implemented in code; evidence is in the test suites below and screenshots in the Project store
+`media/phase4/` (and `media/phase3/` for administration).
 
 ## Status categories
 
@@ -43,7 +42,7 @@ backend integration (real SQL Server), **F** is frontend unit and **E** is Playw
 |---|---|---|
 | Full schema design for every spec §14 entity | Implemented | [DATABASE_DESIGN.md](database/DATABASE_DESIGN.md). |
 | EF Core model and initial migration for all entities (31 tables, 102 indexes, 38 foreign keys, 24 check constraints) | Implemented and tested | Applied to SQL Server 2022 in Docker and verified by querying the catalogue. I applies migrations on every run. CI runs `has-pending-model-changes`. |
-| Feature code using non-auth tables (catalogue, cart, orders, payments, etc.) | Designed, not implemented | Tables exist. Behaviour comes in Phases 2 to 6. |
+| Feature code using cart tables | Implemented and tested | Phase 4 (`CartTests`, U `CartPricingTests`, E `phase4.spec.ts`). Orders/payments tables remain schema-only until Phases 5–6. |
 
 ### Design system
 
@@ -163,11 +162,38 @@ See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
 | Bootstrap administrator in Development (`BootstrapAdmin` config) | Implemented | `appsettings.Development.json`; used by E2E |
 | Product image upload to blob storage | Not in Phase 3 scope | URLs accepted; secure uploads noted for a later hardening pass |
 
+## Phase 4 scope
+
+### Cart API (`/api/v1/cart/*`)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Persistent cart (guest cookie + authenticated user), add / remove / quantity / variant change | Implemented and tested | I (`CartTests.Add_update_and_remove_cart_item_uses_server_prices`) |
+| Server-calculated subtotal, catalogue discount, GST, delivery, coupon, grand total | Implemented and tested | U (`CartPricingTests`), I |
+| Inventory validation, unavailable products, optimistic concurrency (`RowVersion`) | Implemented and tested | I, cart error codes |
+| Price drift detection (`LastSeen*` vs live variant), acknowledge-prices | Implemented and tested | I (`Price_change_surfaces_as_cart_issue_until_acknowledged`) |
+| Guest cart merge after login | Implemented and tested | API `POST /cart/merge`; web calls after `AuthService.ensureInitialized` |
+
+### Real-time (spec §13)
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Outbox after commit for price, inventory, availability, category visibility, banners | Implemented and tested | I (`Price_change_persists_*`, `Inventory_outbox_is_written_when_stock_is_adjusted`) |
+| SignalR hub `/hubs/commerce` + client with reconnect and API reconciliation | Implemented, not yet tested | Angular `CommerceRealtimeService`; manual/E2E partial (`phase4.spec.ts`) |
+| Live product card price/stock overrides without full page reload | Implemented, not yet tested | `CommerceRealtimeService` + `ProductCardComponent` |
+
+### Storefront web
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Cart page `/cart` with summary breakdown and price-change alerts | Implemented and tested | E `phase4.spec.ts`, screenshots spec |
+| Header bag badge, product detail add-to-cart | Implemented and tested | E |
+| `@microsoft/signalr` client, proxy `/hubs` in dev | Implemented | `proxy.conf.json`, `package.json` |
+
 ## Later phases (not implemented)
 
 | Phase | Scope | Status |
 |---|---|---|
-| 4 | Cart, real-time cart reconciliation and inventory (full SignalR client) | Designed, not implemented |
 | 5 | Checkout, addresses, Razorpay | Designed, not implemented. **Requires external credentials** (Razorpay test keys). |
 | 6 | Order confirmation, order history, admin order management | Designed, not implemented |
 | 7 | SEO, SSR, performance, caching | Partly done: SSR and prerendering for auth pages, baseline performance measured |

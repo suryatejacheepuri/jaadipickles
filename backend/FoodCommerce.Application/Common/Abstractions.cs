@@ -42,6 +42,8 @@ public interface IApplicationDbContext
 
     DbSet<Cart> Carts { get; }
 
+    DbSet<Coupon> Coupons { get; }
+
     DbSet<Address> Addresses { get; }
 
     DbSet<Order> Orders { get; }

@@ -140,4 +140,8 @@ public static class AuditActions
 public static class OutboxEventTypes
 {
     public const string PriceChanged = "catalog.price_changed";
+    public const string InventoryChanged = "catalog.inventory_changed";
+    public const string ProductAvailabilityChanged = "catalog.product_availability_changed";
+    public const string CategoryVisibilityChanged = "catalog.category_visibility_changed";
+    public const string BannerChanged = "catalog.banner_changed";
 }

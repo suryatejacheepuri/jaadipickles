@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, tap, throwError } from 'rxjs';
 import { API_BASE_URL } from '../api/api';
+import type { LiveVariantPrice, LiveVariantStock } from '../realtime/commerce-realtime.service';
 import {
   CategoryPage,
   Homepage,
@@ -92,6 +93,28 @@ export class CatalogService {
 
   subscribeNewsletter(request: SubscribeNewsletterRequest): Observable<SubscribeNewsletterResponse> {
     return this.http.post<SubscribeNewsletterResponse>(`${this.api}/storefront/newsletter/subscribe`, request);
+  }
+
+  patchLivePrice(_evt: LiveVariantPrice): void {
+    /* Product cards read overrides from CommerceRealtimeService. */
+  }
+
+  patchLiveStock(_evt: LiveVariantStock): void {
+    /* Stock badges read overrides from CommerceRealtimeService. */
+  }
+
+  async invalidateStorefrontCaches(): Promise<void> {
+    this.navigationStatus.set('idle');
+    this.reloadNavigation().subscribe({ error: () => undefined });
+  }
+
+  invalidateNavigation(): void {
+    this.navigationStatus.set('idle');
+    this.reloadNavigation().subscribe({ error: () => undefined });
+  }
+
+  invalidateHomepage(): void {
+    /* Homepage pages refetch via storefront revision bump in CommerceRealtimeService consumers if needed. */
   }
 
   submitContact(request: SubmitContactRequest): Observable<SubmitContactResponse> {

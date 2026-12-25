@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { discountPercent, productCompareLabel, productPriceLabel } from '../../core/catalog/catalog.format';
 import { ProductCard as Product } from '../../core/catalog/catalog.models';
+import { CommerceRealtimeService } from '../../core/realtime/commerce-realtime.service';
 import { Icon } from './icon';
 
 @Component({
@@ -18,7 +19,7 @@ import { Icon } from './icon';
           <div class="product-card__placeholder" aria-hidden="true"><jp-icon name="jar" [size]="32" /></div>
         }
         <ul class="product-card__badges">
-          @if (!product().inStock) {
+          @if (!inStock()) {
             <li class="product-card__badge product-card__badge--muted">Out of stock</li>
           }
           @if (product().isBestseller) {
@@ -51,18 +52,38 @@ import { Icon } from './icon';
   styleUrl: './product-card.scss',
 })
 export class ProductCardComponent {
+  private readonly realtime = inject(CommerceRealtimeService);
   readonly product = input.required<Product>();
 
+  private readonly liveProduct = computed(() => {
+    const p = this.product();
+    const live = this.realtime.livePrices()[p.defaultVariantId];
+  if (!live) {
+      return p;
+    }
+
+    return {
+      ...p,
+      price: live.effectivePrice,
+      priceVersion: live.priceVersion,
+    };
+  });
+
   protected price(): string {
-    return productPriceLabel(this.product());
+    return productPriceLabel(this.liveProduct());
   }
 
   protected compare(): string | null {
-    return productCompareLabel(this.product());
+    return productCompareLabel(this.liveProduct());
   }
 
   protected discount(): number | null {
-    return discountPercent(this.product());
+    return discountPercent(this.liveProduct());
+  }
+
+  protected inStock(): boolean {
+    const p = this.product();
+    return this.realtime.inStockForVariant(p.defaultVariantId, p.inStock);
   }
 
   protected shopLink(): string[] {

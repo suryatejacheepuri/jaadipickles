@@ -12,7 +12,9 @@ import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
+import { CartService } from '../core/cart/cart.service';
 import { CatalogService } from '../core/catalog/catalog.service';
+import { CommerceRealtimeService } from '../core/realtime/commerce-realtime.service';
 import { MobileNavItem, NavItem } from './nav-items';
 import { Button } from '../shared/ui/button';
 import { Logo } from '../shared/ui/brand';
@@ -78,9 +80,12 @@ import { Icon } from '../shared/ui/icon';
           <button type="button" class="header__icon-btn" disabled aria-disabled="true" aria-label="Wishlist (coming soon)">
             <jp-icon name="heart" [size]="20" />
           </button>
-          <button type="button" class="header__icon-btn" disabled aria-disabled="true" aria-label="Cart (coming soon)">
+          <a routerLink="/cart" class="header__icon-btn" aria-label="View bag" data-testid="header-cart">
             <jp-icon name="bag" [size]="20" />
-          </button>
+            @if (cart.itemCount() > 0) {
+              <span class="header__badge">{{ cart.itemCount() }}</span>
+            }
+          </a>
           @switch (auth.status()) {
             @case ('unknown') {
               <jp-skeleton width="112px" height="40px" radius="999px" />
@@ -142,6 +147,8 @@ import { Icon } from '../shared/ui/icon';
 export class SiteShell implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly catalog = inject(CatalogService);
+  protected readonly cart = inject(CartService);
+  private readonly realtime = inject(CommerceRealtimeService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -152,6 +159,13 @@ export class SiteShell implements OnInit {
   ngOnInit(): void {
     if (this.isBrowser) {
       this.catalog.ensureNavigationLoaded();
+      this.realtime.start();
+      void this.cart.ensureLoaded();
+      void this.auth.ensureInitialized().then(() => {
+        if (this.auth.isAuthenticated()) {
+          void this.cart.mergeGuestAfterLogin();
+        }
+      });
     }
     if (!this.isBrowser) {
       return;

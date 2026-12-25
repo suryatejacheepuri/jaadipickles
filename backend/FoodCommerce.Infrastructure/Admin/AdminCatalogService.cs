@@ -180,8 +180,10 @@ internal sealed partial class AdminCatalogService(
         category.SeoKeywords = request.SeoKeywords;
         category.UpdatedAtUtc = now;
         Audit(AuditActions.CategoryUpdated, actorUserId, nameof(Category), category.Id, client, now, new { category.Name, category.Slug });
+        EnqueueCategoryVisibility(category, client, now);
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateAll();
+        await outboxDispatcher.DispatchPendingAsync(cancellationToken);
         return await MapCategoryAsync(category.Id, cancellationToken);
     }
 
@@ -205,8 +207,10 @@ internal sealed partial class AdminCatalogService(
         category.ShowInNavigation = false;
         category.UpdatedAtUtc = now;
         Audit(AuditActions.CategoryDeactivated, actorUserId, nameof(Category), category.Id, client, now);
+        EnqueueCategoryVisibility(category, client, now);
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateAll();
+        await outboxDispatcher.DispatchPendingAsync(cancellationToken);
         return Result.Success();
     }
 
@@ -366,8 +370,10 @@ internal sealed partial class AdminCatalogService(
         var banner = MapToBanner(new Banner(), request, now);
         db.Banners.Add(banner);
         Audit(AuditActions.BannerCreated, actorUserId, nameof(Banner), banner.Id, client, now, new { banner.Title });
+        EnqueueBannerChanged(banner, client, now);
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
+        await outboxDispatcher.DispatchPendingAsync(cancellationToken);
         return await db.Banners.AsNoTracking()
             .Where(b => b.Id == banner.Id)
             .Select(b => new AdminBannerDto(
@@ -409,8 +415,10 @@ internal sealed partial class AdminCatalogService(
         var now = timeProvider.GetUtcNow();
         MapToBanner(banner, request, now);
         Audit(AuditActions.BannerUpdated, actorUserId, nameof(Banner), banner.Id, client, now, new { banner.Title });
+        EnqueueBannerChanged(banner, client, now);
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
+        await outboxDispatcher.DispatchPendingAsync(cancellationToken);
         return await db.Banners.AsNoTracking()
             .Where(b => b.Id == id)
             .Select(b => new AdminBannerDto(
@@ -507,6 +515,23 @@ internal sealed partial class AdminCatalogService(
             CorrelationId = client.CorrelationId,
             OccurredAtUtc = now,
         });
+
+    private void EnqueueCategoryVisibility(Category category, ClientContext client, DateTimeOffset now)
+    {
+        var evt = new CategoryVisibilityRealtimeEvent(
+            category.Id,
+            category.Slug,
+            category.IsVisible,
+            category.IsActive,
+            category.ShowInNavigation);
+        OutboxWriter.Enqueue(db, OutboxEventTypes.CategoryVisibilityChanged, evt, client, now);
+    }
+
+    private void EnqueueBannerChanged(Banner banner, ClientContext client, DateTimeOffset now)
+    {
+        var evt = new BannerChangedRealtimeEvent(banner.Id, banner.Placement.ToString(), banner.IsActive);
+        OutboxWriter.Enqueue(db, OutboxEventTypes.BannerChanged, evt, client, now);
+    }
 
     private static async Task<Error?> ValidateAsync<T>(IValidator<T> validator, T instance, CancellationToken cancellationToken)
     {

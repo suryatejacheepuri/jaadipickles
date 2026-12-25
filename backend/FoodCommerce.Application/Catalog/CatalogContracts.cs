@@ -26,6 +26,7 @@ public sealed record FeaturedCategoryDto(
 
 public sealed record ProductCardDto(
     Guid Id,
+    Guid DefaultVariantId,
     string Name,
     string Slug,
     string? ShortDescription,
@@ -36,6 +37,7 @@ public sealed record ProductCardDto(
     decimal Price,
     decimal? CompareAtPrice,
     string Currency,
+    int PriceVersion,
     bool InStock,
     bool IsBestseller,
     bool IsNewArrival,

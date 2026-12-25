@@ -4,6 +4,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
 import { ProductDetail, ProductVariantDetail } from '../../core/catalog/catalog.models';
 import { CatalogService } from '../../core/catalog/catalog.service';
+import { CartService } from '../../core/cart/cart.service';
+import { CommerceRealtimeService } from '../../core/realtime/commerce-realtime.service';
 import { SeoService } from '../../core/seo/seo.service';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
@@ -79,7 +81,9 @@ type State = 'loading' | 'ready' | 'error';
                   <jp-alert tone="info" [heading]="cartNote()!" />
                 }
                 <p style="margin-top: var(--jp-space-6)">
-                  <button jpButton type="button" (click)="addToCartPlaceholder()" [disabled]="!selectedVariant()?.inStock">Add to cart</button>
+                  <button jpButton type="button" (click)="addToCart()" [disabled]="!selectedVariant()?.inStock || adding()">
+                    {{ adding() ? 'Adding…' : 'Add to cart' }}
+                  </button>
                 </p>
                 @if (p.description) {
                   <p style="margin-top: var(--jp-space-8)">{{ p.description }}</p>
@@ -106,6 +110,8 @@ type State = 'loading' | 'ready' | 'error';
 export class ProductPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly catalog = inject(CatalogService);
+  private readonly cart = inject(CartService);
+  private readonly realtime = inject(CommerceRealtimeService);
   private readonly seo = inject(SeoService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -113,6 +119,7 @@ export class ProductPage implements OnInit {
   readonly product = signal<ProductDetail | null>(null);
   readonly selectedVariantId = signal<string | null>(null);
   readonly cartNote = signal<string | null>(null);
+  readonly adding = signal(false);
 
   readonly selectedVariant = computed(() => {
     const p = this.product();
@@ -120,7 +127,17 @@ export class ProductPage implements OnInit {
     if (!p) {
       return null;
     }
-    return p.variants.find((v) => v.id === id) ?? p.variants.find((v) => v.isDefault) ?? p.variants[0] ?? null;
+    const base = p.variants.find((v) => v.id === id) ?? p.variants.find((v) => v.isDefault) ?? p.variants[0] ?? null;
+    if (!base) {
+      return null;
+    }
+
+    const live = this.realtime.livePrices()[base.id];
+    if (!live) {
+      return base;
+    }
+
+    return { ...base, effectivePrice: live.effectivePrice, priceVersion: live.priceVersion };
   });
 
   readonly primaryImage = computed(() => {
@@ -188,7 +205,21 @@ export class ProductPage implements OnInit {
     return null;
   }
 
-  addToCartPlaceholder(): void {
-    this.cartNote.set('Cart checkout arrives in Phase 4. Prices shown are always loaded from the server.');
+  async addToCart(): Promise<void> {
+    const variant = this.selectedVariant();
+    if (!variant) {
+      return;
+    }
+
+    this.adding.set(true);
+    this.cartNote.set(null);
+    try {
+      await this.cart.addVariant(variant.id, 1);
+      this.cartNote.set('Added to your bag. Totals are always calculated on the server.');
+    } catch {
+      this.cartNote.set('Could not add to bag. Please try again.');
+    } finally {
+      this.adding.set(false);
+    }
   }
 }

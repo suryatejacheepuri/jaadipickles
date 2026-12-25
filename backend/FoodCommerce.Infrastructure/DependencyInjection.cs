@@ -1,12 +1,15 @@
 using System.Security.Cryptography;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Admin;
+using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Catalog;
+using FoodCommerce.Application.Commerce;
 using FoodCommerce.Infrastructure.Admin;
 using FoodCommerce.Infrastructure.Catalog;
 using FoodCommerce.Infrastructure.Email;
 using FoodCommerce.Infrastructure.Persistence;
 using FoodCommerce.Infrastructure.Security;
+using FoodCommerce.Infrastructure.Shopping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -70,6 +73,8 @@ public static class DependencyInjection
         services.AddScoped<CatalogCacheInvalidator>();
         services.AddScoped<IAdminCatalogService, AdminCatalogService>();
         services.AddScoped<IOutboxDispatcher, OutboxDispatcher>();
+        services.AddOptions<CommerceCartOptions>().Bind(configuration.GetSection(CommerceCartOptions.SectionName));
+        services.AddScoped<ICartService, CartService>();
 
         return services;
     }

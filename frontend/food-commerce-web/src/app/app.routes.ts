@@ -63,6 +63,7 @@ export const routes: Routes = [
         path: 'products/:slug',
         loadComponent: () => import('./features/product/product.page').then((m) => m.ProductPage),
       },
+      { path: 'cart', loadComponent: () => import('./features/cart/cart.page').then((m) => m.CartPage) },
       { path: 'about', loadComponent: () => import('./features/static/about.page').then((m) => m.AboutPage) },
       { path: 'contact', loadComponent: () => import('./features/static/contact.page').then((m) => m.ContactPage) },
       {

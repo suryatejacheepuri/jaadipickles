@@ -12,6 +12,7 @@ internal static class ProductCardProjection
     internal static IQueryable<ProductCardDto> ToProductCards(this IQueryable<Product> products) =>
         products.Select(p => new ProductCardDto(
             p.Id,
+            p.Variants.Where(v => v.IsDefault && v.IsActive).Select(v => v.Id).First(),
             p.Name,
             p.Slug,
             p.ShortDescription,
@@ -40,6 +41,7 @@ internal static class ProductCardProjection
                     : null)
                 .FirstOrDefault(),
             p.Variants.Where(v => v.IsDefault && v.IsActive).Select(v => v.Currency).First(),
+            p.Variants.Where(v => v.IsDefault && v.IsActive).Select(v => v.PriceVersion).First(),
             p.Variants
                 .Where(v => v.IsDefault && v.IsActive)
                 .Select(v =>

@@ -29,6 +29,7 @@ export interface FeaturedCategory {
 
 export interface ProductCard {
   readonly id: string;
+  readonly defaultVariantId: string;
   readonly name: string;
   readonly slug: string;
   readonly shortDescription: string | null;
@@ -39,6 +40,7 @@ export interface ProductCard {
   readonly price: number;
   readonly compareAtPrice: number | null;
   readonly currency: string;
+  readonly priceVersion: number;
   readonly inStock: boolean;
   readonly isBestseller: boolean;
   readonly isNewArrival: boolean;
