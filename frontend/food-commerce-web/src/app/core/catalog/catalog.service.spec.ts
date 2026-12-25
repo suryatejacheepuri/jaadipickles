@@ -26,6 +26,7 @@ const productPage: ProductListPage = {
   items: [
     {
       id: 'p1',
+      defaultVariantId: 'v1',
       name: 'Avakaya',
       slug: 'avakaya',
       shortDescription: null,
@@ -36,6 +37,7 @@ const productPage: ProductListPage = {
       price: 249,
       compareAtPrice: 299,
       currency: 'INR',
+      priceVersion: 1,
       inStock: true,
       isBestseller: true,
       isNewArrival: false,
