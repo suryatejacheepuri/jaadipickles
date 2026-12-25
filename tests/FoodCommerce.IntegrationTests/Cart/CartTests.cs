@@ -14,7 +14,7 @@ public sealed class CartTests(SqlServerFixture database)
     private readonly ApiFactory _api = database.GetApi("cart-flow", new Dictionary<string, string?>
     {
         ["Database:SeedCatalogOnStartup"] = "true",
-        ["BootstrapAdmin:Email"] = "admin.catalog@test",
+        ["BootstrapAdmin:Email"] = "admin.catalog@test.com",
         ["BootstrapAdmin:Password"] = "Admin&Pickle2026",
         ["BootstrapAdmin:MobileNumber"] = "+919222222222",
     });
@@ -33,6 +33,7 @@ public sealed class CartTests(SqlServerFixture database)
         add.Headers.Add("X-Requested-With", "JaadiPickles");
         var addResponse = await client.SendAsync(add);
         Assert.Equal(HttpStatusCode.OK, addResponse.StatusCode);
+        var guestCartCookie = addResponse.GuestCartCookieHeader();
         var cart = await addResponse.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(2, cart.GetProperty("itemCount").GetInt32());
         var lineId = cart.GetProperty("lines")[0].GetProperty("id").GetGuid();
@@ -44,6 +45,7 @@ public sealed class CartTests(SqlServerFixture database)
             Content = JsonContent.Create(new { quantity = 1, rowVersion }),
         };
         patch.Headers.Add("X-Requested-With", "JaadiPickles");
+        patch.WithGuestCartCookie(guestCartCookie);
         var patchResponse = await client.SendAsync(patch);
         Assert.Equal(HttpStatusCode.OK, patchResponse.StatusCode);
 
@@ -52,6 +54,7 @@ public sealed class CartTests(SqlServerFixture database)
             Content = JsonContent.Create(new { rowVersion }),
         };
         delete.Headers.Add("X-Requested-With", "JaadiPickles");
+        delete.WithGuestCartCookie(guestCartCookie);
         var deleteResponse = await client.SendAsync(delete);
         Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
         var empty = await deleteResponse.Content.ReadFromJsonAsync<JsonElement>();
@@ -62,7 +65,7 @@ public sealed class CartTests(SqlServerFixture database)
     public async Task Price_change_surfaces_as_cart_issue_until_acknowledged()
     {
         var client = _api.CreateApiClient();
-        var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        var login = await client.LoginAsync("admin.catalog@test.com", "Admin&Pickle2026");
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
 
@@ -71,7 +74,9 @@ public sealed class CartTests(SqlServerFixture database)
             Content = JsonContent.Create(new { variantId, quantity = 1 }),
         };
         add.Headers.Add("X-Requested-With", "JaadiPickles");
-        var cart = await (await client.SendAsync(add)).Content.ReadFromJsonAsync<JsonElement>();
+        var addResponse = await client.SendAsync(add);
+        var guestCartCookie = addResponse.GuestCartCookieHeader();
+        var cart = await addResponse.Content.ReadFromJsonAsync<JsonElement>();
 
         var products = await AdminHttpJsonExtensions.GetFromJsonAsync<JsonElement>(
             client,
@@ -102,6 +107,7 @@ public sealed class CartTests(SqlServerFixture database)
 
         using var getCart = new HttpRequestMessage(HttpMethod.Get, "/api/v1/cart");
         getCart.Headers.Add("X-Requested-With", "JaadiPickles");
+        getCart.WithGuestCartCookie(guestCartCookie);
         var refreshed = await (await client.SendAsync(getCart)).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains(
             refreshed.GetProperty("issues").EnumerateArray(),
@@ -112,6 +118,7 @@ public sealed class CartTests(SqlServerFixture database)
             Content = JsonContent.Create(new { rowVersion = refreshed.GetProperty("rowVersion").GetString() }),
         };
         ack.Headers.Add("X-Requested-With", "JaadiPickles");
+        ack.WithGuestCartCookie(guestCartCookie);
         var acked = await (await client.SendAsync(ack)).Content.ReadFromJsonAsync<JsonElement>();
         Assert.DoesNotContain(
             acked.GetProperty("lines").EnumerateArray(),
@@ -122,7 +129,7 @@ public sealed class CartTests(SqlServerFixture database)
     public async Task Inventory_outbox_is_written_when_stock_is_adjusted()
     {
         var client = _api.CreateApiClient();
-        var login = await client.LoginAsync("admin.catalog@test", "Admin&Pickle2026");
+        var login = await client.LoginAsync("admin.catalog@test.com", "Admin&Pickle2026");
         var products = await AdminHttpJsonExtensions.GetFromJsonAsync<JsonElement>(
             client,
             "/api/v1/admin/catalog/products",
