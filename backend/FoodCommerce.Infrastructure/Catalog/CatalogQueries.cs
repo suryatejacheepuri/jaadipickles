@@ -5,6 +5,7 @@ using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
+using FoodCommerce.Domain.Platform;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
@@ -16,6 +17,7 @@ internal sealed partial class CatalogQueries(
     IMemoryCache cache,
     TimeProvider timeProvider,
     IValidator<SubscribeNewsletterRequest> newsletterValidator,
+    IValidator<SubmitContactRequest> contactValidator,
     ILogger<CatalogQueries> logger) : ICatalogQueries
 {
     private static readonly TimeSpan NavigationCacheDuration = TimeSpan.FromMinutes(5);
@@ -74,7 +76,34 @@ internal sealed partial class CatalogQueries(
 
     public async Task<Result<ProductListPageDto>> ListProductsAsync(ProductListRequest request, CancellationToken cancellationToken)
     {
-        var pageSize = request.PageSize is > 0 and <= MaxPageSize ? request.PageSize : 24;
+        if (request.PageSize is <= 0 or > MaxPageSize)
+        {
+            return new Error(
+                CatalogErrorCodes.InvalidPageSize,
+                $"Page size must be between 1 and {MaxPageSize}.",
+                ErrorType.Validation,
+                new Dictionary<string, string[]> { ["pageSize"] = [$"Page size must be between 1 and {MaxPageSize}."] });
+        }
+
+        if (request.MinPrice is not null && request.MaxPrice is not null && request.MinPrice > request.MaxPrice)
+        {
+            return new Error(
+                CatalogErrorCodes.InvalidPriceRange,
+                "Minimum price cannot be greater than maximum price.",
+                ErrorType.Validation,
+                new Dictionary<string, string[]>
+                {
+                    ["minPrice"] = ["Adjust the minimum price."],
+                    ["maxPrice"] = ["Adjust the maximum price."],
+                });
+        }
+
+        var pageSize = request.PageSize;
+
+        if (request.MinPrice is not null && request.MaxPrice is not null && request.MinPrice > request.MaxPrice)
+        {
+            return new Error(CatalogErrorCodes.InvalidPriceRange, "Min price cannot exceed max price.", ErrorType.Validation);
+        }
 
         if (request.MinPrice is not null && request.MaxPrice is not null && request.MinPrice > request.MaxPrice)
         {
@@ -205,6 +234,36 @@ internal sealed partial class CatalogQueries(
         return new SubscribeNewsletterResponse(true);
     }
 
+    public async Task<Result<SubmitContactResponse>> SubmitContactAsync(
+        SubmitContactRequest request,
+        ClientContext client,
+        CancellationToken cancellationToken)
+    {
+        var validation = await contactValidator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+        {
+            var errors = validation.Errors
+                .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName))
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
+            return Error.Validation(errors);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var message = ContactMessage.Create(
+            request.Name.Trim(),
+            request.Email.Trim(),
+            request.Message.Trim(),
+            now,
+            client.IpAddress,
+            client.UserAgent);
+
+        db.ContactMessages.Add(message);
+        await db.SaveChangesAsync(cancellationToken);
+
+        LogContactSubmitted(logger, message.Id, message.Email);
+        return new SubmitContactResponse(message.Id, true);
+    }
+
     private async Task<IReadOnlyList<NavigationCategoryDto>> LoadNavigationAsync(CancellationToken cancellationToken)
     {
         var categories = await db.Categories.AsNoTracking()
@@ -298,6 +357,9 @@ internal sealed partial class CatalogQueries(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Newsletter subscription requested for {Email}")]
     private static partial void LogNewsletterSubscription(ILogger logger, string email);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Contact form submitted {ContactMessageId} from {Email}")]
+    private static partial void LogContactSubmitted(ILogger logger, Guid contactMessageId, string email);
 
     private static IQueryable<Product> ApplySort(IQueryable<Product> products, ProductListSort sort) =>
         sort switch

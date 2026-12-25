@@ -49,7 +49,7 @@ test.describe('Phase 6 orders', () => {
     await page.getByTestId('checkout-pay').click();
     await expect(page.getByTestId('checkout-success')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('my-orders-link').click();
-    await page.getByTestId('my-orders').locator('a').first().click();
+    await openFirstOrderFromHistory(page);
     await expect(page.getByTestId('order-detail')).toBeVisible();
     await expect(page.getByTestId('order-payment-status')).toContainText(/Paid/i);
   });

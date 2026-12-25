@@ -10,6 +10,7 @@ using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Platform;
 using FoodCommerce.Infrastructure.Catalog;
 using Microsoft.EntityFrameworkCore;
+
 namespace FoodCommerce.Infrastructure.Admin;
 
 internal sealed partial class AdminCatalogService(
@@ -346,7 +347,21 @@ internal sealed partial class AdminCatalogService(
     public async Task<IReadOnlyList<AdminBannerDto>> ListBannersAsync(CancellationToken cancellationToken) =>
         await db.Banners.AsNoTracking()
             .OrderBy(b => b.Placement).ThenBy(b => b.DisplayOrder)
-            .Select(b => MapBanner(b))
+            .Select(b => new AdminBannerDto(
+                b.Id,
+                b.Placement,
+                b.Title,
+                b.Subtitle,
+                b.CallToActionText,
+                b.LinkUrl,
+                b.DesktopImageUrl,
+                b.MobileImageUrl,
+                b.AltText,
+                b.CategoryId,
+                b.DisplayOrder,
+                b.StartsAtUtc,
+                b.EndsAtUtc,
+                b.IsActive))
             .ToListAsync(cancellationToken);
 
     public async Task<Result<AdminBannerDto>> CreateBannerAsync(
@@ -368,7 +383,8 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking().Where(b => b.Id == banner.Id).Select(b => MapBanner(b)).SingleAsync(cancellationToken);
+        var created = await db.Banners.AsNoTracking().SingleAsync(b => b.Id == banner.Id, cancellationToken);
+        return MapBanner(created);
     }
 
     public async Task<Result<AdminBannerDto>> UpdateBannerAsync(
@@ -396,7 +412,8 @@ internal sealed partial class AdminCatalogService(
         await db.SaveChangesAsync(cancellationToken);
         cache.InvalidateHomepage();
         await outboxDispatcher.DispatchPendingAsync(cancellationToken);
-        return await db.Banners.AsNoTracking().Where(b => b.Id == id).Select(b => MapBanner(b)).SingleAsync(cancellationToken);
+        var updated = await db.Banners.AsNoTracking().SingleAsync(b => b.Id == id, cancellationToken);
+        return MapBanner(updated);
     }
 
     public async Task<IReadOnlyList<AttributeDefinitionDto>> ListAttributeDefinitionsAsync(CancellationToken cancellationToken) =>
