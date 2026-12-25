@@ -246,7 +246,7 @@
   border-right: 1px solid var(--jp-color-border);
   background: var(--jp-color-bg);
   transform: translateX(-105%);
-  transition: transform var(--jp-duration-normal) var(--jp-ease-out);
+  transition: transform var(--jp-duration-slow) var(--jp-ease-out);
   overflow-y: auto;
 
   &--open {

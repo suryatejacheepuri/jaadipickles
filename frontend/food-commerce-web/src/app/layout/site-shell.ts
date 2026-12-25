@@ -16,6 +16,7 @@ import { CartService } from '../core/cart/cart.service';
 import { CatalogService } from '../core/catalog/catalog.service';
 import { CommerceRealtimeService } from '../core/realtime/commerce-realtime.service';
 import { MobileNavItem, NavItem } from './nav-items';
+import { SiteFooter } from './site-footer';
 import { Button } from '../shared/ui/button';
 import { Logo } from '../shared/ui/brand';
 import { Skeleton } from '../shared/ui/feedback';
@@ -24,7 +25,7 @@ import { Icon } from '../shared/ui/icon';
 @Component({
   selector: 'jp-site-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, Button, Skeleton, Icon, FormsModule, NavItem, MobileNavItem],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, Button, Skeleton, Icon, FormsModule, NavItem, MobileNavItem, SiteFooter],
   template: `
     <a class="jp-skip-link" href="#main">Skip to content</a>
     <header class="header">
@@ -141,6 +142,7 @@ import { Icon } from '../shared/ui/icon';
     <main id="main" class="main" tabindex="-1">
       <router-outlet />
     </main>
+    <jp-site-footer />
   `,
   styleUrl: './site-shell.scss',
 })
@@ -154,7 +156,6 @@ export class SiteShell implements OnInit {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly drawerOpen = signal(false);
   protected searchQuery = '';
-  protected readonly year = new Date().getFullYear();
 
   ngOnInit(): void {
     if (this.isBrowser) {

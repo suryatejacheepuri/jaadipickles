@@ -72,7 +72,7 @@ type SignupField = 'fullName' | 'email' | 'mobileNumber' | 'password' | 'confirm
         <jp-field label="Password" [error]="error('password', 'Password')">
           <input jpInput #pw formControlName="password" type="password" autocomplete="new-password" maxlength="128" />
           <button jpSuffix [jpPasswordToggle]="pw"></button>
-          <jp-password-strength jpFieldFooter [password]="passwordValue() ?? ''" />
+          <jp-password-strength jpFieldFooter compact [password]="passwordValue() ?? ''" />
         </jp-field>
 
         <jp-field label="Confirm password" [error]="error('confirmPassword', 'Password confirmation')">

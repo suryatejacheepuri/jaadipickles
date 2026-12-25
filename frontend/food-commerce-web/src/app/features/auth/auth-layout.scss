@@ -4,6 +4,10 @@
   display: grid;
   min-height: 100dvh;
 
+  @include bp.up(md) {
+    grid-template-columns: minmax(260px, 42%) minmax(0, 58%);
+  }
+
   @include bp.up(lg) {
     grid-template-columns: minmax(400px, 5fr) 7fr;
   }
@@ -11,30 +15,55 @@
 
 .auth__brand {
   display: none;
-  background-color: var(--jp-green-900);
-  // Kolam-inspired dot grid: texture without imagery weight.
-  background-image: radial-gradient(rgb(248 241 228 / 9%) 1.2px, transparent 1.3px);
-  background-size: 22px 22px;
+  position: relative;
+  overflow: hidden;
   color: var(--jp-cream-50);
-  // Focus outlines on the dark panel need a light ring.
   --jp-color-focus: var(--jp-turmeric-200);
 
-  @include bp.up(lg) {
+  @include bp.up(md) {
     display: block;
   }
 }
 
-// The panel background stretches with the form column; its content stays pinned while scrolling.
+.auth__brand-photo {
+  position: absolute;
+  inset: 0;
+
+  picture,
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 42%;
+  }
+}
+
+.auth__brand-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    165deg,
+    rgb(14 32 22 / 78%) 0%,
+    rgb(19 41 29 / 52%) 42%,
+    rgb(19 41 29 / 88%) 100%
+  );
+}
+
 .auth__brand-inner {
   position: sticky;
   top: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--jp-space-10);
-  height: 100dvh;
-  overflow: hidden;
-  padding: var(--jp-space-10) clamp(2rem, 4vw, 4rem);
+  gap: var(--jp-space-8);
+  min-height: 100dvh;
+  padding: var(--jp-space-8) clamp(1.25rem, 3vw, 3.5rem);
+
+  @include bp.up(lg) {
+    gap: var(--jp-space-10);
+    padding: var(--jp-space-10) clamp(2rem, 4vw, 4rem);
+  }
 }
 
 .auth__brand-logo {
@@ -43,8 +72,12 @@
 
 .auth__story {
   display: grid;
-  gap: var(--jp-space-5);
+  gap: var(--jp-space-4);
   max-width: 30rem;
+
+  @include bp.up(lg) {
+    gap: var(--jp-space-5);
+  }
 }
 
 .auth__eyebrow {
@@ -57,7 +90,7 @@
 
 .auth__headline {
   font-family: var(--jp-font-display);
-  font-size: clamp(2rem, 1.4rem + 1.6vw, 2.75rem);
+  font-size: clamp(1.55rem, 1.15rem + 1.5vw, 2.75rem);
   font-weight: var(--jp-weight-regular);
   line-height: 1.12;
   letter-spacing: -0.015em;
@@ -70,22 +103,14 @@
 }
 
 .auth__copy {
-  max-width: 34ch;
-  color: rgb(248 241 228 / 78%);
-}
+  max-width: 36ch;
+  font-size: var(--jp-text-sm);
+  line-height: var(--jp-leading-body);
+  color: rgb(248 241 228 / 82%);
 
-.auth__art {
-  width: min(100%, 340px);
-  color: rgb(248 241 228 / 55%);
-}
-
-.auth__art-accent {
-  stroke: var(--jp-turmeric-500);
-}
-
-.auth__art-dots {
-  fill: var(--jp-turmeric-500);
-  opacity: 0.85;
+  @include bp.up(lg) {
+    font-size: var(--jp-text-body);
+  }
 }
 
 .auth__main {
@@ -95,23 +120,42 @@
   background: var(--jp-color-bg);
 }
 
-.auth__mobile-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--jp-space-5) var(--jp-container-gutter) var(--jp-space-4);
+.auth__mobile-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100px;
+  overflow: hidden;
   border-bottom: 1px solid var(--jp-color-border);
-  background-color: var(--jp-color-bg-subtle);
-  background-image: radial-gradient(rgb(29 26 22 / 6%) 1px, transparent 1.1px);
-  background-size: 18px 18px;
 
-  a {
-    text-decoration: none;
-  }
-
-  @include bp.up(lg) {
+  @include bp.up(md) {
     display: none;
   }
+}
+
+.auth__mobile-photo {
+  position: absolute;
+  inset: 0;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+}
+
+.auth__mobile-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(19 41 29 / 30%) 0%, rgb(19 41 29 / 75%) 100%);
+}
+
+.auth__mobile-logo {
+  position: relative;
+  z-index: 1;
+  padding-block: var(--jp-space-3);
+  text-decoration: none;
 }
 
 .auth__content {
@@ -119,11 +163,11 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: var(--jp-space-8) var(--jp-container-gutter) var(--jp-space-12);
+  padding: var(--jp-space-5) var(--jp-container-gutter) var(--jp-space-10);
   outline: none;
 
   @include bp.up(md) {
-    padding-top: var(--jp-space-16);
+    padding-top: var(--jp-space-10);
   }
 
   @include bp.up(lg) {

@@ -124,9 +124,9 @@ plus a manual pass.
 4. There are no gradients other than the subtle dot textures. There are no drop shadows on
    static content, and borders are 1 px warm grey.
 5. Spacing comes only from the token scale. Related items sit 8–16 px apart, sections 32–96 px.
-6. On desktop the auth screens show the brand panel at full page height beside a form column at
-   most 440 px wide. On mobile a compact brand bar sits above the form, and the first field is
-   visible without scrolling.
+6. On tablet (`md`, 768px) and desktop the auth screens show an editorial photo brand panel at full
+   page height beside a form column at most 440 px wide. On mobile a compact photo header sits above
+   the form, and the first field is visible without scrolling.
 
 ### Typography
 
@@ -172,12 +172,11 @@ plus a manual pass.
 23. Every failed load shows an error state with a retry, and never shows a blank screen or raw
     error text.
 
-### Phase 1 review result
+### Visual review cadence
 
-The sign-in and sign-up screens, including the validation, in-progress and success states, were
-reviewed against criteria 1–23 at mobile (Pixel 7, 412 px) and desktop (1440 px). Screenshots are in
-the PR. Tablet captures are not yet part of the automated set (planned for Phase 2, with the
-storefront navigation).
+Sign-in, sign-up and storefront shell are reviewed against criteria 1–23 at mobile (390 px),
+tablet (768 px) and desktop (1440 px), with additional laptop widths (1280 px, 1536 px) on design
+passes. Playwright projects: `mobile`, `tablet`, `desktop`.
 
 Issues found and fixed during the review:
 
