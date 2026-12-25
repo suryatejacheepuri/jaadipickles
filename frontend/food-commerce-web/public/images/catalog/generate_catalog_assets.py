@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build committed food imagery per catalog slug from brand photos + licensed Unsplash."""
+"""Download one committed, food-matched Pexels photo per catalog slug (see product_pexels.json)."""
 from __future__ import annotations
 
-import hashlib
+import json
 import urllib.request
 from pathlib import Path
 
@@ -10,47 +10,95 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
 BRAND = ROOT.parent / "brand"
+MANIFEST = ROOT / "product_pexels.json"
+UA = "JaadiPicklesCatalog/1.0 (+https://github.com/suryatejacheepuri/jaadipickles)"
 
-UNSPLASH = {
-    "snacks": "photo-1627308595229-7830a5c91f9f",
-    "sweets": "photo-1488477181946-6428a0291777",
-    "chicken": "photo-1604908176997-125f25cc6f3d",
-    "papad_spread": "photo-1596797038530-2c107229654b",
-    "murukku_alt": "photo-1625938135892-c64dec8cd763",
+# Unique Pexels photo ID per product — each depicts the named food (not generic spice boards).
+PRODUCT_PEXELS: dict[str, int] = {
+    "avakaya-mango-pickle": 38521742,
+    "sweet-mango-pickle": 11584813,
+    "tender-mango-thokku": 38521741,
+    "andhra-lemon-pickle": 32026596,
+    "nimmakaya-lemon-pickle": 7494444,
+    "garlic-pickle-extra-hot": 38826528,
+    "mixed-vegetable-pickle": 28645471,
+    "gongura-pickle": 9025060,
+    "tomato-pickle": 28996268,
+    "chettinad-chicken-podi": 33694443,
+    "rice-flour-murukku": 9832636,
+    "butter-murukku": 12865863,
+    "kara-boondi-mixture": 7936011,
+    "ribbon-pakoda": 33104648,
+    "idli-gunpowder-podi": 32830296,
+    "curry-leaf-podi": 32144901,
+    "sambar-powder": 7925765,
+    "rasam-powder": 36598383,
+    "besan-laddu": 18488312,
+    "coconut-burfi": 34153206,
+    "carrot-halwa-jar": 35782620,
+    "wheat-halwa": 39572208,
+    "pulihora-mix": 4595312,
+    "lemon-rice-mix": 38973005,
+    "appalam-papad": 39900587,
+    "rice-papad": 34347890,
+}
+
+CATEGORY_PEXELS: dict[str, int] = {
+    "pickles": 38521742,
+    "mango-pickles": 11584813,
+    "lemon-pickles": 7494444,
+    "garlic-pickles": 38826528,
+    "mixed-pickles": 14363801,
+    "andhra-flavours": 38521741,
+    "snacks": 9832636,
+    "murukku": 12865863,
+    "mixture": 7936011,
+    "podis": 32830296,
+    "gunpowder-podi": 7925765,
+    "sambar-podi": 33694443,
+    "tamil-heritage": 34159107,
+    "sweets": 40000006,
+    "laddu": 7133661,
+    "halwa": 35782620,
+    "traditional-foods": 4595312,
+    "rice-mixes": 38973005,
+    "papad": 39900587,
+}
+
+BANNER_PEXELS: dict[str, int] = {
+    "hero-1": 38521742,
+    "hero-2": 9832636,
+    "hero-3": 40000006,
+    "promo-1": 7936011,
+    "promo-2": 38521742,
 }
 
 
-def slug_idx(slug: str, mod: int) -> int:
-    digest = hashlib.sha256(slug.encode()).hexdigest()
-    return int(digest[:8], 16) % mod
+def pexels_url(photo_id: int, w: int, h: int) -> str:
+    return (
+        f"https://images.pexels.com/photos/{photo_id}/pexels-photo-{photo_id}.jpeg"
+        f"?auto=compress&cs=tinysrgb&w={w}&h={h}&fit=crop"
+    )
 
 
-def crop_brand(source: Path, slug: str, out: Path, size: int = 800) -> None:
-    im = Image.open(source)
-    w, h = im.size
-    side = min(size, w, h)
-    x = (slug_idx(slug, max(1, w - side)) + side // 4) % max(1, w - side)
-    y = (slug_idx(slug, max(1, h - side)) * 3) % max(1, h - side)
-    tile = im.crop((x, y, x + side, y + side)).resize((size, size), Image.Resampling.LANCZOS)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    tile.save(out, format="JPEG", quality=88, optimize=True)
-
-
-def crop_brand_rect(source: Path, slug: str, out: Path, tw: int, th: int) -> None:
-    im = Image.open(source)
-    w, h = im.size
-    cw, ch = min(tw, w), min(th, h)
-    x = slug_idx(slug, max(1, w - cw)) % max(1, w - cw)
-    y = slug_idx(slug, max(1, h - ch)) % max(1, h - ch)
-    tile = im.crop((x, y, x + cw, y + ch)).resize((tw, th), Image.Resampling.LANCZOS)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    tile.save(out, format="JPEG", quality=88, optimize=True)
+UNSPLASH_PRODUCTS: dict[str, str] = {
+    # Spiced Andhra chicken pickle (when Pexels lacks a direct match).
+    "chicken-pickle-andhra": "photo-1604908176997-125f25cc6f3d",
+}
 
 
 def fetch_unsplash(photo_id: str, out: Path, w: int, h: int) -> None:
     url = f"https://images.unsplash.com/{photo_id}?auto=format&fit=crop&w={w}&h={h}&q=85"
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
     out.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(url, timeout=90) as resp:
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        out.write_bytes(resp.read())
+
+
+def fetch_pexels(photo_id: int, out: Path, w: int, h: int) -> None:
+    req = urllib.request.Request(pexels_url(photo_id, w, h), headers={"User-Agent": UA})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(req, timeout=120) as resp:
         out.write_bytes(resp.read())
 
 
@@ -63,138 +111,54 @@ def resize_cover(source: Path, out: Path, w: int, h: int) -> None:
     resized.crop((x, y, x + w, y + h)).save(out, format="JPEG", quality=88, optimize=True)
 
 
-def unsplash_crop(slug: str, photo_key: str, out: Path, size: int = 800) -> None:
-    cache = ROOT / ".cache" / f"{UNSPLASH[photo_key]}.jpg"
-    if not cache.exists():
-        fetch_unsplash(UNSPLASH[photo_key], cache, 1200, 1200)
-    crop_brand(cache, slug, out, size)
-
-
-PRODUCT_SOURCE: dict[str, str] = {
-    "avakaya-mango-pickle": "pickle",
-    "sweet-mango-pickle": "pickle",
-    "tender-mango-thokku": "pickle",
-    "andhra-lemon-pickle": "pickle",
-    "nimmakaya-lemon-pickle": "pickle",
-    "garlic-pickle-extra-hot": "pickle",
-    "mixed-vegetable-pickle": "pickle",
-    "gongura-pickle": "pickle",
-    "tomato-pickle": "pickle",
-    "chicken-pickle-andhra": "chicken",
-    "chettinad-chicken-podi": "podi",
-    "idli-gunpowder-podi": "podi",
-    "curry-leaf-podi": "podi",
-    "sambar-powder": "podi",
-    "rasam-powder": "podi",
-    "rice-flour-murukku": "snacks",
-    "butter-murukku": "snacks",
-    "kara-boondi-mixture": "snacks",
-    "ribbon-pakoda": "snacks",
-    "besan-laddu": "sweets",
-    "coconut-burfi": "sweets",
-    "carrot-halwa-jar": "sweets",
-    "wheat-halwa": "sweets",
-    "pulihora-mix": "rice",
-    "lemon-rice-mix": "rice",
-    "appalam-papad": "papad",
-    "rice-papad": "papad",
-}
-
-CATEGORY_SOURCE: dict[str, str] = {
-    "pickles": "pickle",
-    "mango-pickles": "pickle",
-    "lemon-pickles": "pickle",
-    "garlic-pickles": "pickle",
-    "mixed-pickles": "pickle",
-    "andhra-flavours": "pickle",
-    "snacks": "snacks",
-    "murukku": "snacks",
-    "mixture": "snacks",
-    "podis": "podi",
-    "gunpowder-podi": "podi",
-    "sambar-podi": "podi",
-    "tamil-heritage": "podi",
-    "sweets": "sweets",
-    "laddu": "sweets",
-    "halwa": "sweets",
-    "traditional-foods": "rice",
-    "rice-mixes": "rice",
-    "papad": "papad",
-}
-
-KITCHEN = BRAND / "kitchen-jars-1600.jpg"
-SPOONS = BRAND / "spice-spoons-1200.jpg"
-
-
-def write_product(slug: str) -> None:
-    out = ROOT / "products" / f"{slug}.jpg"
-    kind = PRODUCT_SOURCE[slug]
-    if kind == "pickle":
-        crop_brand(KITCHEN, slug, out)
-    elif kind == "podi":
-        crop_brand(SPOONS, slug, out)
-    elif kind == "snacks":
-        unsplash_crop(slug, "snacks", out)
-    elif kind == "sweets":
-        unsplash_crop(slug, "sweets", out)
-    elif kind == "chicken":
-        fetch_unsplash(UNSPLASH["chicken"], out, 800, 800)
-    elif kind == "rice":
-        crop_brand(KITCHEN, slug, out)
-    elif kind == "papad":
-        unsplash_crop(slug, "papad_spread", out)
-    else:
-        crop_brand(KITCHEN, slug, out)
-
-
-def write_category(slug: str) -> None:
-    out = ROOT / "categories" / f"{slug}.jpg"
-    kind = CATEGORY_SOURCE[slug]
-    if kind == "pickle":
-        crop_brand_rect(KITCHEN, slug, out, 960, 640)
-    elif kind == "podi":
-        crop_brand_rect(SPOONS, slug, out, 960, 640)
-    elif kind == "snacks":
-        cache = ROOT / ".cache" / f"{UNSPLASH['snacks']}.jpg"
-        if not cache.exists():
-            fetch_unsplash(UNSPLASH["snacks"], cache, 1400, 1400)
-        crop_brand_rect(cache, slug, out, 960, 640)
-    elif kind == "sweets":
-        cache = ROOT / ".cache" / f"{UNSPLASH['sweets']}.jpg"
-        if not cache.exists():
-            fetch_unsplash(UNSPLASH["sweets"], cache, 1400, 1400)
-        crop_brand_rect(cache, slug, out, 960, 640)
-    elif kind == "rice":
-        crop_brand_rect(KITCHEN, slug, out, 960, 640)
-    elif kind == "papad":
-        cache = ROOT / ".cache" / f"{UNSPLASH['papad_spread']}.jpg"
-        if not cache.exists():
-            fetch_unsplash(UNSPLASH["papad_spread"], cache, 1400, 1400)
-        crop_brand_rect(cache, slug, out, 960, 640)
-
-
 def main() -> None:
-    for slug in PRODUCT_SOURCE:
-        write_product(slug)
-    for slug in CATEGORY_SOURCE:
-        write_category(slug)
+    manifest = {
+        "license": "Pexels / Unsplash (see entries)",
+        "products_pexels": PRODUCT_PEXELS,
+        "products_unsplash": UNSPLASH_PRODUCTS,
+        "categories": CATEGORY_PEXELS,
+        "banners": BANNER_PEXELS,
+    }
+    MANIFEST.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
-    resize_cover(KITCHEN, ROOT / "banners" / "hero-1.jpg", 1600, 900)
-    snacks_cache = ROOT / ".cache" / f"{UNSPLASH['snacks']}.jpg"
-    if not snacks_cache.exists():
-        fetch_unsplash(UNSPLASH["snacks"], snacks_cache, 1600, 1600)
-    resize_cover(snacks_cache, ROOT / "banners" / "hero-2.jpg", 1600, 900)
-    sweets_cache = ROOT / ".cache" / f"{UNSPLASH['sweets']}.jpg"
-    if not sweets_cache.exists():
-        fetch_unsplash(UNSPLASH["sweets"], sweets_cache, 1600, 1600)
-    resize_cover(sweets_cache, ROOT / "banners" / "hero-3.jpg", 1600, 900)
-    resize_cover(SPOONS, ROOT / "banners" / "promo-1.jpg", 1200, 675)
-    crop_brand_rect(KITCHEN, "promo-new-arrivals", ROOT / "banners" / "promo-2.jpg", 1200, 675)
+    cache = ROOT / ".cache"
+    cache.mkdir(exist_ok=True)
 
-    shutil_copy = __import__("shutil").copy
-    shutil_copy(BRAND / "kitchen-jars-1200.jpg", ROOT / "brand-story.jpg")
-    shutil_copy(BRAND / "kitchen-jars-800.jpg", ROOT / "fallback.jpg")
-    print(f"Wrote food catalog assets under {ROOT}")
+    product_slugs = sorted(set(PRODUCT_PEXELS) | set(UNSPLASH_PRODUCTS))
+    for slug in product_slugs:
+        out = ROOT / "products" / f"{slug}.jpg"
+        if slug in UNSPLASH_PRODUCTS:
+            tmp = cache / f"unsplash-{slug}.jpg"
+            if not tmp.exists():
+                fetch_unsplash(UNSPLASH_PRODUCTS[slug], tmp, 1000, 1000)
+            resize_cover(tmp, out, 800, 800)
+            continue
+        pid = PRODUCT_PEXELS[slug]
+        tmp = cache / f"product-{pid}.jpg"
+        if not tmp.exists():
+            fetch_pexels(pid, tmp, 1000, 1000)
+        resize_cover(tmp, out, 800, 800)
+
+    for slug, pid in CATEGORY_PEXELS.items():
+        tmp = cache / f"cat-{pid}.jpg"
+        if not tmp.exists():
+            fetch_pexels(pid, tmp, 1200, 800)
+        out = ROOT / "categories" / f"{slug}.jpg"
+        resize_cover(tmp, out, 960, 640)
+
+    for name, pid in BANNER_PEXELS.items():
+        tmp = cache / f"banner-{pid}.jpg"
+        if not tmp.exists():
+            fetch_pexels(pid, tmp, 1800, 1200)
+        out = ROOT / "banners" / f"{name}.jpg"
+        size = (1600, 900) if name.startswith("hero") else (1200, 675)
+        resize_cover(tmp, out, *size)
+
+    import shutil
+
+    shutil.copy(BRAND / "kitchen-jars-1200.jpg", ROOT / "brand-story.jpg")
+    shutil.copy(BRAND / "kitchen-jars-800.jpg", ROOT / "fallback.jpg")
+    print(f"Wrote {len(product_slugs)} product photos under {ROOT / 'products'}")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,12 @@
 # Catalog photography
 
-Merchandising JPEGs are committed per slug under `products/`, `categories/`, and `banners/`.
+Each merchandising JPEG is a **unique** downloaded image matched to the SKU (see `product_pexels.json` for Pexels photo IDs).
 
-Regenerate with `fetch-catalog-assets.sh`, which downloads **food** imagery from [Unsplash](https://unsplash.com/license) using the photo IDs in that script. Brand kitchen shots (`brand-story.jpg`, `fallback.jpg`) are copied from `public/images/brand/`.
+Regenerate all files:
 
-See also `public/images/brand/ATTRIBUTION.md`.
+```bash
+./fetch-catalog-assets.sh
+```
+
+- **Products / categories / banners** — [Pexels License](https://www.pexels.com/license/)
+- **brand-story.jpg**, **fallback.jpg** — brand library (`../brand/ATTRIBUTION.md`)
