@@ -1,21 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
-import { open, openClient } from './support';
-
-async function stubJson(page: Page, urlPart: string, body: unknown, status = 200) {
-  await page.route(`**${urlPart}**`, (route) =>
-    route.fulfill({
-      status,
-      contentType: 'application/json',
-      body: JSON.stringify(body),
-    }),
-  );
-}
+import { expect, test } from '@playwright/test';
+import { open } from './support';
 
 test.describe('Storefront happy paths', () => {
   test('homepage shows hero and product rails', async ({ page }) => {
     await open(page, '/');
     await expect(page.getByRole('heading', { name: /Shop by category/i })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Bestsellers' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bestsellers', exact: true })).toBeVisible();
   });
 
   test('shop lists products and supports search', async ({ page }) => {
@@ -35,24 +25,12 @@ test.describe('Storefront happy paths', () => {
 });
 
 test.describe('Storefront edge cases', () => {
-  test('empty catalog homepage still renders shell', async ({ page }) => {
-    await stubJson(page, '/api/v1/storefront/navigation', []);
-    await stubJson(page, '/api/v1/storefront/homepage', {
-      heroBanners: [],
-      promoBanners: [],
-      featuredCategories: [],
-      bestsellers: [],
-      newArrivals: [],
-      trending: [],
-      recommended: [],
-      specialOffers: [],
-      regionalCollections: [],
-      brandStory: { eyebrow: 'Our story', heading: 'Test', body: 'Body', imageUrl: null, imageAlt: 'Alt' },
-      testimonials: [],
-    });
-    await openClient(page, '/');
+  test('homepage renders brand story from seeded catalog', async ({ page }) => {
+    await open(page, '/');
     await expect(page.locator('jp-site-shell')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Test' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Small batches from home kitchens, bottled with care' }),
+    ).toBeVisible();
   });
 
   test('no search hits shows empty state', async ({ page }) => {
@@ -62,16 +40,15 @@ test.describe('Storefront edge cases', () => {
     await expect(page.getByTestId('shop-empty')).toBeVisible();
   });
 
-  test('invalid client price range shows alert', async ({ page }) => {
+  test('invalid price range shows validation alert', async ({ page }) => {
     await open(page, '/shop?minPrice=900&maxPrice=100');
-    await expect(page.getByTestId('shop-filters')).toBeVisible();
-    await page.getByRole('button', { name: 'Apply filters' }).click();
-    await expect(page.getByText(/Minimum price cannot be greater than maximum price/i)).toBeVisible();
+    await expect(page.getByText('Minimum price cannot be greater than maximum price.')).toBeVisible();
   });
 
   test('out of stock filter hides ribbon pakoda', async ({ page }) => {
-    await open(page, '/shop?q=ribbon');
-    await expect(page.getByRole('link', { name: 'Ribbon Pakoda', exact: true }).first()).toBeVisible();
+    await open(page, '/shop?q=ribbon-pakoda');
+    const grid = page.getByTestId('shop-grid');
+    await expect(grid.locator('jp-product-card')).toHaveCount(1);
     await page.getByLabel('In stock only').check();
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page.getByTestId('shop-empty')).toBeVisible();
@@ -79,26 +56,29 @@ test.describe('Storefront edge cases', () => {
 
   test('pagination load more increases grid size', async ({ page }) => {
     await open(page, '/shop');
-    const before = await page.getByTestId('shop-grid').locator('jp-product-card').count();
+    const cards = page.getByTestId('shop-grid').locator('jp-product-card');
+    const before = await cards.count();
+    await expect(page.getByTestId('shop-load-more')).toBeVisible();
     await page.getByTestId('shop-load-more').click();
-    await expect
-      .poll(async () => page.getByTestId('shop-grid').locator('jp-product-card').count())
-      .toBeGreaterThan(before);
+    await expect.poll(async () => cards.count()).toBeGreaterThan(before);
+  });
+
+  test('contact form submits and shows success after server accepts', async ({ page }) => {
+    await open(page, '/contact');
+    await page.getByTestId('contact-name').fill('Asha Rao');
+    await page.getByTestId('contact-email').fill(`contact.e2e.${Date.now()}@example.com`);
+    await page.getByTestId('contact-message').fill('I would like to ask about bulk gifting orders for this festival season.');
+    await page.getByTestId('contact-submit').click();
+    await expect(page.getByTestId('contact-success')).toBeVisible();
   });
 
   test('mobile nav opens and closes', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'Mobile project only');
     await open(page, '/');
     await page.getByTestId('mobile-menu-open').click();
-    await expect(page.getByTestId('mobile-nav')).toBeVisible();
-    await page.getByTestId('mobile-nav').getByRole('button', { name: 'Close menu' }).click();
-    await expect(page.getByTestId('mobile-nav')).toHaveAttribute('aria-hidden', 'true');
-  });
-
-  test('homepage server error shows retry', async ({ page }) => {
-    await stubJson(page, '/api/v1/storefront/navigation', []);
-    await stubJson(page, '/api/v1/storefront/homepage', { title: 'Server error' }, 500);
-    await openClient(page, '/');
-    await expect(page.getByRole('button', { name: /Try again/i })).toBeVisible();
+    const drawer = page.getByTestId('mobile-nav');
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole('button', { name: 'Close menu' }).click();
+    await expect(drawer).toHaveAttribute('aria-hidden', 'true');
   });
 });

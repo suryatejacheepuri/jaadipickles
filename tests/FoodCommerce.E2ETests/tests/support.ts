@@ -102,3 +102,18 @@ export async function signIn(page: Page, email: string, password = PASSWORD): Pr
     page.getByRole('alert').waitFor({ state: 'visible', timeout: 30_000 }),
   ]);
 }
+
+/** Fills the login form, waits for a successful API response, and leaves the auth screen. */
+export async function signInSuccessfully(page: Page, email: string, password: string): Promise<void> {
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  const responsePromise = page.waitForResponse(
+    (response) => response.url().includes('/api/v1/auth/login') && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const login = await responsePromise;
+  expect(login.status()).toBe(200);
+  const body = (await login.json()) as { user?: { roles?: string[] } };
+  expect(body.user?.roles ?? []).toContain('Admin');
+  await page.waitForURL((url) => !url.pathname.startsWith('/auth/login'));
+}

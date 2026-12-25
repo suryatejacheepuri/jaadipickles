@@ -259,6 +259,7 @@ public static class AdminErrorCodes
     public const string VariantNotFound = "admin.variant_not_found";
     public const string SkuTaken = "admin.sku_taken";
     public const string InvalidPrices = "admin.invalid_prices";
+    public const string InvalidInventory = "admin.invalid_inventory";
     public const string ConcurrencyConflict = "admin.concurrency_conflict";
     public const string BannerNotFound = "admin.banner_not_found";
     public const string TaxClassNotFound = "admin.tax_class_not_found";

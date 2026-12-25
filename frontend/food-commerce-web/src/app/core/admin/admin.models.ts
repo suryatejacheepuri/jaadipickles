@@ -135,6 +135,61 @@ export interface AdminProductDetail {
   readonly attributes: readonly { readonly attributeDefinitionId: string; readonly code: string; readonly name: string; readonly value: string }[];
 }
 
+export interface UpsertAdminProductRequest {
+  readonly name: string;
+  readonly slug?: string | null;
+  readonly shortDescription?: string | null;
+  readonly description?: string | null;
+  readonly categoryId: string;
+  readonly subcategoryId?: string | null;
+  readonly taxClassId?: string | null;
+  readonly status: string;
+  readonly isFeatured: boolean;
+  readonly isBestseller: boolean;
+  readonly isNewArrival: boolean;
+  readonly seoTitle?: string | null;
+  readonly seoDescription?: string | null;
+  readonly seoKeywords?: string | null;
+  readonly rowVersion?: string | null;
+  readonly variants: readonly {
+    readonly id?: string | null;
+    readonly sku: string;
+    readonly name: string;
+    readonly packageSize?: string | null;
+    readonly netWeightGrams?: number | null;
+    readonly basePrice: number;
+    readonly sellingPrice: number;
+    readonly discountPrice?: number | null;
+    readonly isDefault: boolean;
+    readonly isActive: boolean;
+    readonly displayOrder: number;
+    readonly rowVersion?: string | null;
+    readonly inventory?: {
+      readonly quantityOnHand: number;
+      readonly quantityReserved: number;
+      readonly lowStockThreshold: number;
+      readonly trackInventory: boolean;
+      readonly rowVersion: string;
+    } | null;
+  }[];
+  readonly images: readonly {
+    readonly id?: string | null;
+    readonly url: string;
+    readonly altText: string;
+    readonly width: number;
+    readonly height: number;
+    readonly displayOrder: number;
+    readonly isPrimary: boolean;
+    readonly variantId?: string | null;
+  }[];
+  readonly attributes: readonly {
+    readonly attributeDefinitionId: string;
+    readonly code: string;
+    readonly name: string;
+    readonly value: string;
+  }[];
+}
+
 export interface UpdateVariantPriceRequest {
   readonly basePrice: number;
   readonly sellingPrice: number;

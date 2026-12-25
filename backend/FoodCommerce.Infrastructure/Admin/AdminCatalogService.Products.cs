@@ -232,9 +232,17 @@ internal sealed partial class AdminCatalogService
             db.Inventory.Add(variant.Inventory);
         }
 
-        if (request.RowVersion.Length > 0 && !variant.Inventory.RowVersion.SequenceEqual(request.RowVersion))
+        if (variant.Inventory.RowVersion.Length > 0)
         {
-            return new Error(AdminErrorCodes.ConcurrencyConflict, "Inventory was updated elsewhere. Refresh and try again.", ErrorType.Conflict);
+            if (request.RowVersion is not { Length: > 0 })
+            {
+                return new Error(AdminErrorCodes.InvalidInventory, "Inventory row version is required.", ErrorType.Validation);
+            }
+
+            if (!variant.Inventory.RowVersion.SequenceEqual(request.RowVersion))
+            {
+                return new Error(AdminErrorCodes.ConcurrencyConflict, "Inventory was updated elsewhere. Refresh and try again.", ErrorType.Conflict);
+            }
         }
 
         if (request.QuantityOnHand < variant.Inventory.QuantityReserved)
