@@ -11,6 +11,7 @@ using FoodCommerce.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
+using System.Text.Json.Serialization;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,13 +39,13 @@ builder.Services.AddSingleton<GuestCartCookie>();
 builder.Services.AddOptions<CommerceCartOptions>()
     .Bind(builder.Configuration.GetSection(CommerceCartOptions.SectionName))
     .ValidateOnStart();
-builder.Services.AddScoped<SignalRCommerceRealtimeNotifier>();
-builder.Services.AddScoped<ICommerceRealtimeNotifier>(sp => sp.GetRequiredService<SignalRCommerceRealtimeNotifier>());
-builder.Services.AddScoped<ICatalogRealtimeNotifier>(sp => sp.GetRequiredService<SignalRCommerceRealtimeNotifier>());
+builder.Services.AddScoped<ICatalogRealtimeNotifier, SignalRCommerceRealtimeNotifier>();
+builder.Services.AddScoped<ICommerceRealtimeNotifier>(sp => sp.GetRequiredService<ICatalogRealtimeNotifier>());
 
 builder.Services
     // Field validation is owned by the application layer (FluentValidation) so the rules live in one place.
-    .AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
+    .AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services
     .AddApiVersioning(options =>

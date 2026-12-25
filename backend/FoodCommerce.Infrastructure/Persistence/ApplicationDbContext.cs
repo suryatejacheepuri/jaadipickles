@@ -64,6 +64,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<RateLimitCounter> RateLimitCounters => Set<RateLimitCounter>();
 
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+
     public void ResetTracking() => ChangeTracker.Clear();
 
     DbSet<TEntity> IApplicationDbContext.Set<TEntity>() => Set<TEntity>();

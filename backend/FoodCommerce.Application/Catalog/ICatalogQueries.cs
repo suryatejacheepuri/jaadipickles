@@ -19,4 +19,9 @@ public interface ICatalogQueries
         CancellationToken cancellationToken);
 
     Task<IReadOnlyList<SitemapEntryDto>> GetSitemapEntriesAsync(CancellationToken cancellationToken);
+
+    Task<Result<SubmitContactResponse>> SubmitContactAsync(
+        SubmitContactRequest request,
+        ClientContext client,
+        CancellationToken cancellationToken);
 }

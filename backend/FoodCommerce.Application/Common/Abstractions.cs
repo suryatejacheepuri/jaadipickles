@@ -66,6 +66,8 @@ public interface IApplicationDbContext
 
     DbSet<RateLimitCounter> RateLimitCounters { get; }
 
+    DbSet<ContactMessage> ContactMessages { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Discards all tracked entities, e.g. before retrying after an optimistic concurrency conflict.</summary>

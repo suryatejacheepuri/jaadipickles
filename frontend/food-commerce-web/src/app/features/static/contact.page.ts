@@ -1,5 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CatalogService } from '../../core/catalog/catalog.service';
+import { toApiProblem } from '../../core/api/api';
 import { SeoService } from '../../core/seo/seo.service';
 import { emailAddress } from '../../shared/validation/validators';
 import { Alert } from '../../shared/ui/feedback';
@@ -19,20 +22,30 @@ import { Field, Input } from '../../shared/ui/field';
         Questions about ingredients, bulk orders or delivery? Send a note and we respond within two business days.
       </p>
       <jp-card>
-        <form [formGroup]="form" (ngSubmit)="submit()" class="contact-form">
+        <form [formGroup]="form" (ngSubmit)="submit()" class="contact-form" data-testid="contact-form">
           <jp-field label="Your name" [error]="fieldError('name')">
-            <input jpInput formControlName="name" autocomplete="name" />
+            <input jpInput formControlName="name" autocomplete="name" data-testid="contact-name" />
           </jp-field>
           <jp-field label="Email" [error]="fieldError('email')">
-            <input jpInput type="email" formControlName="email" autocomplete="email" />
+            <input jpInput type="email" formControlName="email" autocomplete="email" data-testid="contact-email" />
           </jp-field>
           <jp-field label="Message" [error]="fieldError('message')">
-            <textarea class="jp-textarea" rows="5" formControlName="message"></textarea>
+            <textarea
+              class="jp-textarea"
+              rows="5"
+              formControlName="message"
+              data-testid="contact-message"
+            ></textarea>
           </jp-field>
-          <button jpButton type="submit" [loading]="busy()">Send message</button>
+          @if (submitError()) {
+            <jp-alert tone="danger" [heading]="submitError()!" />
+          }
+          <button jpButton type="submit" [loading]="busy()" data-testid="contact-submit">Send message</button>
         </form>
         @if (sent()) {
-          <jp-alert tone="success" heading="Message received">We will reply to your email shortly.</jp-alert>
+          <jp-alert tone="success" heading="Message received" data-testid="contact-success">
+            We will reply to your email shortly.
+          </jp-alert>
         }
       </jp-card>
       <p class="jp-small jp-muted static-page__meta">
@@ -66,8 +79,12 @@ import { Field, Input } from '../../shared/ui/field';
 })
 export class ContactPage {
   private readonly fb = inject(FormBuilder);
+  private readonly catalog = inject(CatalogService);
+  private readonly destroyRef = inject(DestroyRef);
+
   protected readonly busy = signal(false);
   protected readonly sent = signal(false);
+  protected readonly submitError = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -102,15 +119,32 @@ export class ContactPage {
 
   protected submit(): void {
     this.form.markAllAsTouched();
+    this.submitError.set(null);
     if (this.form.invalid) {
       return;
     }
     this.busy.set(true);
-    // Phase 2: client-side acknowledgement until ticketing API ships in later phases.
-    setTimeout(() => {
-      this.busy.set(false);
-      this.sent.set(true);
-      this.form.reset();
-    }, 400);
+    this.sent.set(false);
+    const value = this.form.getRawValue();
+    this.catalog
+      .submitContact({
+        name: value.name.trim(),
+        email: value.email.trim(),
+        message: value.message.trim(),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.sent.set(true);
+          this.form.reset();
+        },
+        error: (err) => {
+          this.busy.set(false);
+          const problem = toApiProblem(err);
+          const fieldMessages = Object.values(problem.fieldErrors).flat();
+          this.submitError.set(fieldMessages[0] ?? problem.title);
+        },
+      });
   }
 }

@@ -77,7 +77,7 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
             Product("Rice Flour Murukku", "rice-flour-murukku", murukku, snacks, "Crisp spirals fried in groundnut oil.", true, true, false, gst, now.AddDays(-80), 149, 179, null, "https://images.unsplash.com/photo-1627308595229-7830a5c91f9f?w=800"),
             Product("Butter Murukku", "butter-murukku", murukku, snacks, "Melting butter murukku sticks.", false, false, true, gst, now.AddDays(-20), 169, 199, 149, "https://images.unsplash.com/photo-1604382892930-d66b3485a209?w=800"),
             Product("Kara Boondi Mixture", "kara-boondi-mixture", mixture, snacks, "Peanuts, curry leaves and spice.", false, true, false, gst, now.AddDays(-25), 159, 189, null, "https://images.unsplash.com/photo-1625938135892-c64dec8cd763?w=800"),
-            Product("Ribbon Pakoda", "ribbon-pakoda", mixture, snacks, "Crunchy tea-time ribbon pakoda.", false, false, false, gst, now.AddDays(-50), 139, 169, null, "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=800"),
+            Product("Ribbon Pakoda", "ribbon-pakoda", mixture, snacks, "Crunchy tea-time ribbon pakoda.", false, false, false, gst, now.AddDays(-50), 139, 169, null, "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=800", quantityOnHand: 0),
             Product("Idli Gunpowder Podi", "idli-gunpowder-podi", gunpowder, podis, "Sesame, urad dal and dry chilli blend.", true, true, true, gst, now.AddDays(-100), 129, 159, null, "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=800"),
             Product("Curry Leaf Podi", "curry-leaf-podi", gunpowder, podis, "Fragrant curry leaf and lentil podi.", false, false, true, gst, now.AddDays(-12), 119, 149, 99, "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800"),
             Product("Sambar Powder", "sambar-powder", sambarPodi, podis, "Coriander-forward sambar masala.", true, false, false, gst, now.AddDays(-70), 149, 179, null, "https://images.unsplash.com/photo-1615485500907-9d86ce1e8569?w=800"),
@@ -158,7 +158,8 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
         decimal selling,
         decimal basePrice,
         decimal? discount,
-        string imageUrl)
+        string imageUrl,
+        int quantityOnHand = 48)
     {
         var created = timeProvider.GetUtcNow();
         var product = new Product
@@ -198,7 +199,7 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
         variant.Inventory = new Inventory
         {
             Variant = variant,
-            QuantityOnHand = discount is not null ? 12 : 48,
+            QuantityOnHand = quantityOnHand,
             QuantityReserved = 0,
             TrackInventory = true,
             UpdatedAtUtc = created,

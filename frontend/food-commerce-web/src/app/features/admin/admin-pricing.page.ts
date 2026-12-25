@@ -15,8 +15,8 @@ import { ToastService } from '../../shared/ui/toast';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, Field, Input, Button, CurrencyPipe, DatePipe, Skeleton, ErrorState, Alert],
   template: `
-    <div data-testid="admin-pricing">
-    <h1 class="jp-h1">Pricing</h1>
+    <section data-testid="admin-pricing">
+      <h1 class="jp-h1">Pricing</h1>
     @if (!productId()) {
       <jp-alert tone="info" heading="Choose a product from the Products screen to edit variant prices and audit history." />
     } @else if (loading()) {
@@ -38,6 +38,18 @@ import { ToastService } from '../../shared/ui/toast';
                 <jp-field label="Reason"><input jpInput formControlName="reason" /></jp-field>
               </div>
               <button jpButton type="submit" [loading]="savingId() === v.id" style="margin-top: var(--jp-space-4)">Save prices</button>
+            </form>
+            <form class="admin-inventory-form" [formGroup]="inventoryFormFor(v)" (ngSubmit)="saveInventory(v)" data-testid="admin-inventory">
+              <h3 class="jp-h3">Inventory</h3>
+              <div style="display: grid; gap: var(--jp-space-4); max-width: 28rem">
+                <jp-field label="On hand"><input jpInput type="number" formControlName="quantityOnHand" /></jp-field>
+                <jp-field label="Low-stock threshold"><input jpInput type="number" formControlName="lowStockThreshold" /></jp-field>
+                <label class="jp-small"><input type="checkbox" formControlName="trackInventory" /> Track inventory</label>
+                <jp-field label="Reason (optional)"><input jpInput formControlName="reason" /></jp-field>
+              </div>
+              <button jpButton type="submit" variant="secondary" [loading]="inventorySavingId() === v.id" style="margin-top: var(--jp-space-4)">
+                Save inventory
+              </button>
             </form>
             @if (history(v.id); as rows) {
               @if (rows.length) {
@@ -62,7 +74,7 @@ import { ToastService } from '../../shared/ui/toast';
         }
       </div>
     }
-    </div>
+    </section>
   `,
   styleUrl: './admin-layout.scss',
 })
@@ -78,9 +90,11 @@ export class AdminPricingPage implements OnInit {
   readonly error = signal(false);
   readonly product = signal<AdminProductDetail | null>(null);
   readonly savingId = signal<string | null>(null);
+  readonly inventorySavingId = signal<string | null>(null);
   readonly histories = signal<Record<string, readonly PriceHistoryEntry[]>>({});
 
   private readonly forms = new Map<string, ReturnType<FormBuilder['group']>>();
+  private readonly inventoryForms = new Map<string, ReturnType<FormBuilder['group']>>();
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -105,6 +119,7 @@ export class AdminPricingPage implements OnInit {
         this.loading.set(false);
         for (const v of p.variants) {
           this.ensureForm(v);
+          this.ensureInventoryForm(v);
           this.loadHistory(v.id);
         }
       },
@@ -117,6 +132,10 @@ export class AdminPricingPage implements OnInit {
 
   formFor(v: AdminVariant) {
     return this.ensureForm(v);
+  }
+
+  inventoryFormFor(v: AdminVariant) {
+    return this.ensureInventoryForm(v);
   }
 
   history(variantId: string): readonly PriceHistoryEntry[] {
@@ -145,8 +164,36 @@ export class AdminPricingPage implements OnInit {
           this.load();
         },
         error: (err) => {
-          this.toast.show(err?.error?.title ?? 'Update failed', 'danger');
+          this.toast.error(err?.error?.title ?? 'Update failed');
           this.savingId.set(null);
+        },
+      });
+  }
+
+  saveInventory(v: AdminVariant): void {
+    const form = this.inventoryForms.get(v.id);
+    if (!form?.valid) {
+      return;
+    }
+    const raw = form.getRawValue();
+    this.inventorySavingId.set(v.id);
+    this.admin
+      .adjustInventory(v.id, {
+        quantityOnHand: Number(raw['quantityOnHand']),
+        lowStockThreshold: Number(raw['lowStockThreshold']),
+        trackInventory: !!raw['trackInventory'],
+        reason: raw['reason'] || undefined,
+        rowVersion: v.inventory?.rowVersion ?? '',
+      })
+      .subscribe({
+        next: () => {
+          this.toast.success('Inventory updated');
+          this.inventorySavingId.set(null);
+          this.load();
+        },
+        error: (err) => {
+          this.toast.error(err?.error?.title ?? 'Inventory update failed');
+          this.inventorySavingId.set(null);
         },
       });
   }
@@ -161,6 +208,27 @@ export class AdminPricingPage implements OnInit {
         reason: [''],
       });
       this.forms.set(v.id, form);
+    }
+    return form;
+  }
+
+  private ensureInventoryForm(v: AdminVariant) {
+    let form = this.inventoryForms.get(v.id);
+    const inv = v.inventory;
+    if (!form) {
+      form = this.fb.group({
+        quantityOnHand: [inv?.quantityOnHand ?? 0, [Validators.required, Validators.min(0)]],
+        lowStockThreshold: [inv?.lowStockThreshold ?? 5, [Validators.required, Validators.min(0)]],
+        trackInventory: [inv?.trackInventory ?? true],
+        reason: [''],
+      });
+      this.inventoryForms.set(v.id, form);
+    } else if (inv) {
+      form.patchValue({
+        quantityOnHand: inv.quantityOnHand,
+        lowStockThreshold: inv.lowStockThreshold,
+        trackInventory: inv.trackInventory,
+      });
     }
     return form;
   }

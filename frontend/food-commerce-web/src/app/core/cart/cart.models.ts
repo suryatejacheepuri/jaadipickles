@@ -1,4 +1,4 @@
-/** Mirrors `FoodCommerce.Application.Cart` DTOs. */
+/** Mirrors `FoodCommerce.Application.ShoppingCart` DTOs. */
 
 export interface CartIssue {
   readonly code: string;

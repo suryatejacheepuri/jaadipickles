@@ -8,7 +8,7 @@ import { Logo } from '../../shared/ui/brand';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo],
   template: `
-    <div class="admin-shell">
+    <div class="admin-shell" data-testid="admin-shell">
       <aside class="admin-nav" aria-label="Administration">
         <div class="admin-nav__brand">
           <jp-logo />

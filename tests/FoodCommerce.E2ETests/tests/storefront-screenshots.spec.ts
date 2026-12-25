@@ -5,7 +5,7 @@ import { open, screenshotDir } from './support';
 
 const OUT_DIR = screenshotDir('PHASE2_SCREENSHOT_DIR', 'phase2');
 
-test.describe('Phase 2 screenshots', () => {
+test.describe('Phase 2 screenshots @screenshots', () => {
   test.beforeAll(() => {
     fs.mkdirSync(OUT_DIR, { recursive: true });
   });

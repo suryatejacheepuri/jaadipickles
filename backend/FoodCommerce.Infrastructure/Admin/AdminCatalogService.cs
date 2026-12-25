@@ -12,6 +12,7 @@ using FoodCommerce.Domain.Platform;
 using FoodCommerce.Infrastructure.Catalog;
 using FoodCommerce.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+
 namespace FoodCommerce.Infrastructure.Admin;
 
 internal sealed partial class AdminCatalogService(
@@ -346,11 +347,24 @@ internal sealed partial class AdminCatalogService(
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<AdminBannerDto>> ListBannersAsync(CancellationToken cancellationToken) =>
-        (await db.Banners.AsNoTracking()
+        await db.Banners.AsNoTracking()
             .OrderBy(b => b.Placement).ThenBy(b => b.DisplayOrder)
-            .ToListAsync(cancellationToken))
-            .Select(MapBanner)
-            .ToList();
+            .Select(b => new AdminBannerDto(
+                b.Id,
+                b.Placement,
+                b.Title,
+                b.Subtitle,
+                b.CallToActionText,
+                b.LinkUrl,
+                b.DesktopImageUrl,
+                b.MobileImageUrl,
+                b.AltText,
+                b.CategoryId,
+                b.DisplayOrder,
+                b.StartsAtUtc,
+                b.EndsAtUtc,
+                b.IsActive))
+            .ToListAsync(cancellationToken);
 
     public async Task<Result<AdminBannerDto>> CreateBannerAsync(
         UpsertAdminBannerRequest request,

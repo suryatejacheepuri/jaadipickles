@@ -56,6 +56,42 @@ public sealed class AuditLog
 /// Transactional outbox. Integration events (price changed, stock changed ...) are written in the
 /// same transaction as the state change and dispatched to SignalR only after commit.
 /// </summary>
+/// <summary>Storefront contact form submissions for kitchen / support follow-up.</summary>
+public sealed class ContactMessage : Entity
+{
+    public string Name { get; private set; } = string.Empty;
+
+    public string Email { get; private set; } = string.Empty;
+
+    public string Message { get; private set; } = string.Empty;
+
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+
+    public string? IpAddress { get; private set; }
+
+    public string? UserAgent { get; private set; }
+
+    public static ContactMessage Create(
+        string name,
+        string email,
+        string message,
+        DateTimeOffset createdAtUtc,
+        string? ipAddress,
+        string? userAgent)
+    {
+        return new ContactMessage
+        {
+            Id = Guid.NewGuid(),
+            Name = name,
+            Email = email,
+            Message = message,
+            CreatedAtUtc = createdAtUtc,
+            IpAddress = ipAddress,
+            UserAgent = userAgent,
+        };
+    }
+}
+
 public sealed class OutboxMessage
 {
     public Guid Id { get; set; }

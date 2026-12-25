@@ -1,4 +1,3 @@
-using FoodCommerce.Application.Cart;
 using FoodCommerce.Application.Checkout;
 
 namespace FoodCommerce.Application.Orders;

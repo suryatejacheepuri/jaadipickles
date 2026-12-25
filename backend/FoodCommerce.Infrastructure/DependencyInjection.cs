@@ -2,20 +2,20 @@ using System.Security.Cryptography;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Catalog;
 using FoodCommerce.Application.Admin;
-using FoodCommerce.Application.Cart;
 using FoodCommerce.Application.Checkout;
 using FoodCommerce.Application.Orders;
 using FoodCommerce.Application.Payments;
+using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Infrastructure.Admin;
 using FoodCommerce.Infrastructure.Checkout;
 using FoodCommerce.Infrastructure.Catalog;
 using FoodCommerce.Infrastructure.Payments;
-using FoodCommerce.Infrastructure.ShoppingCart;
 using FoodCommerce.Infrastructure.Email;
 using FoodCommerce.Infrastructure.Orders;
 using FoodCommerce.Infrastructure.Persistence;
 using FoodCommerce.Infrastructure.Security;
+using FoodCommerce.Infrastructure.Shopping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,7 +81,7 @@ public static class DependencyInjection
         services.AddScoped<IAdminCatalogService, AdminCatalogService>();
         services.AddScoped<IOutboxDispatcher, OutboxDispatcher>();
         services.AddOptions<CommerceCartOptions>().Bind(configuration.GetSection(CommerceCartOptions.SectionName));
-        services.AddScoped<ICartService, global::FoodCommerce.Infrastructure.ShoppingCart.CartService>();
+        services.AddScoped<ICartService, CartService>();
 
         services.AddOptions<RazorpayOptions>()
             .Bind(configuration.GetSection(RazorpayOptions.SectionName))
