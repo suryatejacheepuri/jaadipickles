@@ -144,12 +144,12 @@ See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
 | Item | Status | Evidence / notes |
 |---|---|---|
 | Dashboard metrics (orders, revenue, customers, products, low stock, recent orders) | Implemented and tested | I, E |
-| Categories list/create/update/deactivate (blocked when products remain) | Implemented and tested | I (`AdminCatalogTests`), E |
-| Products list/detail, archive | Implemented and tested | I, E |
+| Categories list/create/update/deactivate (blocked when products remain) | Implemented and tested | I (`Category_create_*`); admin web list/create form (E) |
+| Products list/detail, create draft, publish/unpublish, archive | Implemented and tested | I (`Product_publish_*`, `Product_archive_*`); E (product detail + create form) |
 | Variant price update with SQL persistence, `PriceHistory`, `AuditLogs`, transactional `OutboxMessages` | Implemented and tested | I (`Price_change_persists_*`) |
 | Price validation (discount ≤ selling ≤ base, non-negative) | Implemented and tested | U (`VariantPriceRulesTests`), I |
-| Variant inventory adjustment | Implemented and tested | I (service), E (UI wiring on pricing page) |
-| Banners list/create | Implemented and tested | E |
+| Variant inventory adjustment | Implemented and tested | I (`Inventory_adjust_*`); E (save on pricing page) |
+| Banners list/create | Implemented and tested | E (list/create UI only; no dedicated I case) |
 | Post-commit SignalR hub event (`/hubs/commerce`, `priceChanged`); cart listeners deferred to Phase 4 | Implemented and tested | Outbox dispatcher + hub boundary in API |
 
 ### Administration web (`/admin/*`)
@@ -157,6 +157,8 @@ See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
 | Item | Status | Evidence / notes |
 |---|---|---|
 | Premium admin shell (dashboard, categories, products, pricing, banners) | Implemented and tested | E, screenshots |
+| Product detail: edit name/description, publish, unpublish, archive | Implemented and tested | E (`admin-product-detail` flow in `phase3.spec.ts`) |
+| Pricing page: variant prices + inventory adjustment | Implemented and tested | E (`admin-inventory` save in `phase3.spec.ts`) |
 | Bootstrap administrator in Development (`BootstrapAdmin` config) | Implemented | `appsettings.Development.json`; used by E2E |
 | Product image upload to blob storage | Not in Phase 3 scope | URLs accepted; secure uploads noted for a later hardening pass |
 

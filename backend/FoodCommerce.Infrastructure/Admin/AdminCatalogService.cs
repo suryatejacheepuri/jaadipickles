@@ -10,7 +10,6 @@ using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Platform;
 using FoodCommerce.Infrastructure.Catalog;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace FoodCommerce.Infrastructure.Admin;
 
@@ -22,17 +21,14 @@ internal sealed partial class AdminCatalogService(
     IValidator<UpsertAdminProductRequest> productValidator,
     IValidator<UpdateVariantPriceRequest> priceValidator,
     IValidator<UpsertAdminBannerRequest> bannerValidator,
-    TimeProvider timeProvider,
-    ILogger<AdminCatalogService> logger) : IAdminCatalogService
+    TimeProvider timeProvider) : IAdminCatalogService
 {
     public async Task<AdminDashboardDto> GetDashboardAsync(CancellationToken cancellationToken)
     {
         var totalOrders = await db.Orders.CountAsync(cancellationToken);
         var revenue = await db.Orders
             .Where(o => o.PaymentStatus == PaymentStatus.Paid)
-            .Select(o => o.GrandTotal)
-            .DefaultIfEmpty(0)
-            .SumAsync(cancellationToken);
+            .SumAsync(o => o.GrandTotal, cancellationToken);
         var customers = await db.Users.CountAsync(u => u.Roles.Any(r => r.RoleId == Roles.CustomerId), cancellationToken);
         var products = await db.Products.CountAsync(p => p.Status != ProductStatus.Archived, cancellationToken);
         var pending = await db.Orders.CountAsync(o => o.Status == OrderStatus.PendingPayment, cancellationToken);
@@ -342,7 +338,21 @@ internal sealed partial class AdminCatalogService(
     public async Task<IReadOnlyList<AdminBannerDto>> ListBannersAsync(CancellationToken cancellationToken) =>
         await db.Banners.AsNoTracking()
             .OrderBy(b => b.Placement).ThenBy(b => b.DisplayOrder)
-            .Select(MapBanner)
+            .Select(b => new AdminBannerDto(
+                b.Id,
+                b.Placement,
+                b.Title,
+                b.Subtitle,
+                b.CallToActionText,
+                b.LinkUrl,
+                b.DesktopImageUrl,
+                b.MobileImageUrl,
+                b.AltText,
+                b.CategoryId,
+                b.DisplayOrder,
+                b.StartsAtUtc,
+                b.EndsAtUtc,
+                b.IsActive))
             .ToListAsync(cancellationToken);
 
     public async Task<Result<AdminBannerDto>> CreateBannerAsync(
@@ -457,22 +467,6 @@ internal sealed partial class AdminCatalogService(
         banner.UpdatedAtUtc = now;
         return banner;
     }
-
-    private static AdminBannerDto MapBanner(Banner b) => new(
-        b.Id,
-        b.Placement,
-        b.Title,
-        b.Subtitle,
-        b.CallToActionText,
-        b.LinkUrl,
-        b.DesktopImageUrl,
-        b.MobileImageUrl,
-        b.AltText,
-        b.CategoryId,
-        b.DisplayOrder,
-        b.StartsAtUtc,
-        b.EndsAtUtc,
-        b.IsActive);
 
     private void Audit(string action, Guid actorUserId, string entityType, Guid entityId, ClientContext client, DateTimeOffset now, object? details = null) =>
         db.AuditLogs.Add(new AuditLog

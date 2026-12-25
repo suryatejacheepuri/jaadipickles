@@ -82,6 +82,22 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
     }
 }
 
+internal sealed class ContactMessageConfiguration : IEntityTypeConfiguration<ContactMessage>
+{
+    public void Configure(EntityTypeBuilder<ContactMessage> builder)
+    {
+        builder.ToTable("ContactMessages", Schemas.Platform);
+        builder.Property(m => m.Id).ValueGeneratedNever();
+        builder.Property(m => m.Name).HasMaxLength(120).IsRequired();
+        builder.Property(m => m.Email).HasMaxLength(254).IsUnicode(false).IsRequired();
+        builder.Property(m => m.Message).HasMaxLength(4000).IsRequired();
+        builder.Property(m => m.IpAddress).HasMaxLength(64).IsUnicode(false);
+        builder.Property(m => m.UserAgent).HasMaxLength(512);
+        builder.HasIndex(m => m.CreatedAtUtc);
+        builder.HasIndex(m => m.Email);
+    }
+}
+
 internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
 {
     public void Configure(EntityTypeBuilder<AuditLog> builder)

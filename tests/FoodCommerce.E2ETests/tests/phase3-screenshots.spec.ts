@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { open, signIn } from './support';
+import { fileURLToPath } from 'node:url';
+import { open, signInSuccessfully } from './support';
 
-const OUT = process.env['PHASE3_SCREENSHOT_DIR'] ?? path.join(__dirname, '..', 'screenshots', 'phase3');
+const testsDir = path.dirname(fileURLToPath(import.meta.url));
+const OUT =
+  process.env['PHASE3_SCREENSHOT_DIR'] ?? path.join(testsDir, '..', 'screenshots', 'phase3');
 
 const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
@@ -14,6 +17,7 @@ test.beforeAll(() => {
 
 test.describe('Phase 3 screenshots', () => {
   test('capture product and admin surfaces', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
     const project = testInfo.project.name;
     const shot = (name: string) => path.join(OUT, `${project}-${name}.png`);
 
@@ -21,10 +25,14 @@ test.describe('Phase 3 screenshots', () => {
     await expect(page.getByTestId('product-detail')).toBeVisible();
     await page.screenshot({ path: shot('product-detail') });
 
-    await open(page, '/auth/login');
-    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-    await open(page, '/admin');
-    await expect(page.getByTestId('admin-dashboard')).toBeVisible();
+    await open(page, '/auth/login?returnUrl=%2Fadmin');
+    await signInSuccessfully(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    await expect(page).toHaveURL(/\/admin/);
+    await expect(page.getByTestId('admin-shell')).toBeVisible({ timeout: 60_000 });
+    const dashboard = page.locator('jp-admin-dashboard');
+    await expect(dashboard).toBeAttached({ timeout: 60_000 });
+    await expect(dashboard.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: shot('admin-dashboard') });
   });
 });

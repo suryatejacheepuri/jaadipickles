@@ -118,7 +118,7 @@ export class AdminCategoriesPage implements OnInit {
         this.toast.success('Category deactivated');
         this.load();
       },
-      error: () => this.toast.show('Could not deactivate — remove products first', 'danger'),
+      error: () => this.toast.error('Could not deactivate — remove products first'),
     });
   }
 }
