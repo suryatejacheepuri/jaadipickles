@@ -48,6 +48,8 @@ public sealed class CartTests(SqlServerFixture database)
         patch.WithGuestCartCookie(guestCartCookie);
         var patchResponse = await client.SendAsync(patch);
         Assert.Equal(HttpStatusCode.OK, patchResponse.StatusCode);
+        var patchedCart = await patchResponse.Content.ReadFromJsonAsync<JsonElement>();
+        rowVersion = patchedCart.GetProperty("rowVersion").GetString();
 
         using var delete = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/cart/items/{lineId}")
         {
