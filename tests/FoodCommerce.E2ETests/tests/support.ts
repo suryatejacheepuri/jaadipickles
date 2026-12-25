@@ -129,6 +129,29 @@ export async function signUp(page: Page, customer: TestCustomer): Promise<void> 
   await expect(page.getByRole('heading', { name: 'Welcome to Jaadi, Asha.' })).toBeVisible();
 }
 
+/** Sign in and land on `returnPath` via client router (keeps the in-memory access token). */
+export async function signInTo(page: Page, email: string, password: string, returnPath: string): Promise<void> {
+  await page.goto(`/auth/login?returnUrl=${encodeURIComponent(returnPath)}`, { waitUntil: 'domcontentloaded' });
+  await signIn(page, email, password);
+  await expect(page).toHaveURL((url) => {
+    const path = new URL(url).pathname;
+    return path === returnPath || path.startsWith(`${returnPath}/`);
+  });
+}
+
+/** Open the bag via the header link so the guest/cart session is not dropped by a full reload. */
+export async function goToCart(page: Page): Promise<void> {
+  await page.getByTestId('header-cart').click();
+  await expect(page.getByTestId('cart-layout')).toBeVisible({ timeout: 30_000 });
+}
+
+/** Waits for a paid order row and opens its detail page. */
+export async function openFirstOrderFromHistory(page: Page): Promise<void> {
+  const orderCard = page.getByTestId('my-orders').locator('a.orders__card').first();
+  await expect(orderCard).toBeVisible({ timeout: 60_000 });
+  await orderCard.click();
+}
+
 export async function signIn(
   page: Page,
   email: string,
