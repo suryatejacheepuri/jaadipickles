@@ -14,6 +14,7 @@ import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
           [src]="category().imageUrl ?? fallback"
           [width]="480"
           [height]="320"
+          priority
         />
       </div>
       <h3 class="category-card__title jp-h3">{{ category().name }}</h3>

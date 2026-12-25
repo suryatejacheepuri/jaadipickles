@@ -67,7 +67,7 @@ import { Field, Input } from '../shared/ui/field';
       <div class="jp-container site-footer__bottom">
         <p class="jp-small">&copy; {{ year }} Jaadi Pickles. All rights reserved.</p>
         <p class="jp-small site-footer__credit">
-          Photography via <a href="https://unsplash.com/license" rel="noopener noreferrer">Unsplash</a>
+          Photography: Jaadi brand library and committed catalog assets
         </p>
       </div>
     </footer>

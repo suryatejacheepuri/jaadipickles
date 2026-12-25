@@ -17,6 +17,7 @@ import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
           [src]="product().imageUrl ?? fallback"
           [width]="400"
           [height]="400"
+          priority
         />
         <ul class="product-card__badges">
           @if (!inStock()) {

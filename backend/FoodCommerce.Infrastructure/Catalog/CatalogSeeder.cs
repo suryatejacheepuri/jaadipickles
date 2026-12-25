@@ -124,35 +124,30 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
     /// <summary>Rewrites legacy remote media URLs to committed <c>/images/catalog</c> paths (development refresh).</summary>
     public async Task RefreshMediaAsync(CancellationToken cancellationToken)
     {
-        var categories = await db.Categories.Where(c => c.ImageUrl != null).ToListAsync(cancellationToken);
+        var categories = await db.Categories.ToListAsync(cancellationToken);
         foreach (var category in categories)
         {
-            if (IsRemoteMedia(category.ImageUrl))
+            category.ImageUrl = CatalogMedia.Category(category.Slug);
+            if (!string.IsNullOrWhiteSpace(category.BannerImageUrl))
             {
-                category.ImageUrl = CatalogMedia.Category(category.Slug);
+                category.BannerImageUrl = CatalogMedia.Category(category.Slug);
             }
         }
 
         var images = await db.ProductImages.Include(i => i.Product).ToListAsync(cancellationToken);
         foreach (var image in images)
         {
-            if (IsRemoteMedia(image.Url))
-            {
-                image.Url = CatalogMedia.Product(image.Product.Slug);
-            }
+            image.Url = CatalogMedia.Product(image.Product.Slug);
         }
 
         var banners = await db.Banners.ToListAsync(cancellationToken);
         foreach (var banner in banners)
         {
-            if (IsRemoteMedia(banner.DesktopImageUrl))
-            {
-                var path = banner.Placement == BannerPlacement.HomePromo
-                    ? CatalogMedia.PromoBanner(banner.DisplayOrder)
-                    : CatalogMedia.HeroBanner(banner.DisplayOrder);
-                banner.DesktopImageUrl = path;
-                banner.MobileImageUrl = path;
-            }
+            var path = banner.Placement == BannerPlacement.HomePromo
+                ? CatalogMedia.PromoBanner(banner.DisplayOrder)
+                : CatalogMedia.HeroBanner(banner.DisplayOrder);
+            banner.DesktopImageUrl = path;
+            banner.MobileImageUrl = path;
         }
 
         await db.SaveChangesAsync(cancellationToken);

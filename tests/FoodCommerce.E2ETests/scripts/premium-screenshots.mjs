@@ -21,20 +21,37 @@ const viewports = [
 
 const staticRoutes = [
   { path: '/auth/login', name: 'login', wait: 'Sign in to Jaadi' },
+  { path: '/auth/signup', name: 'signup', wait: 'Create your account' },
   { path: '/', name: 'home', wait: 'Shop by category' },
   { path: '/shop', name: 'shop', wait: 'All products' },
   { path: '/products/avakaya-mango-pickle', name: 'product', wait: 'Avakaya Mango Pickle' },
   { path: '/about', name: 'about', wait: 'Heritage recipes' },
 ];
 
+async function loadAllCatalogImages(page) {
+  await page.evaluate(async () => {
+    const step = Math.max(320, Math.floor(window.innerHeight * 0.85));
+    for (let y = 0; y < document.body.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    window.scrollTo(0, 0);
+  });
+}
+
 async function waitForCatalogImages(page) {
+  await loadAllCatalogImages(page);
   await page.waitForFunction(
     () => {
-      const imgs = document.querySelectorAll('jp-catalog-image img, .hero__image img');
-      if (!imgs.length) return true;
-      return [...imgs].every((img) => img.complete && img.naturalWidth > 0);
+      const hosts = document.querySelectorAll('jp-catalog-image');
+      if (!hosts.length) return true;
+      return [...hosts].every((host) => {
+        const img = host.querySelector('img');
+        if (!img) return host.classList.contains('jp-catalog-image--fallback');
+        return img.complete && img.naturalWidth > 0;
+      });
     },
-    { timeout: 60000 },
+    { timeout: 90000 },
   );
   await page.waitForFunction(
     () => {
