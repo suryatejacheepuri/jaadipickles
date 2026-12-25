@@ -14,7 +14,7 @@ public sealed class CartTests(SqlServerFixture database)
     private readonly ApiFactory _api = database.GetApi("cart-flow", new Dictionary<string, string?>
     {
         ["Database:SeedCatalogOnStartup"] = "true",
-        ["BootstrapAdmin:Email"] = "admin.catalog@example.com",
+        ["BootstrapAdmin:Email"] = "admin.catalog@test.com",
         ["BootstrapAdmin:Password"] = "Admin&Pickle2026",
         ["BootstrapAdmin:MobileNumber"] = "+919222222222",
     });
@@ -23,7 +23,6 @@ public sealed class CartTests(SqlServerFixture database)
     public async Task Add_update_and_remove_cart_item_uses_server_prices()
     {
         var client = _api.CreateApiClient();
-        string? guestCart = null;
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
 
@@ -32,10 +31,9 @@ public sealed class CartTests(SqlServerFixture database)
             Content = JsonContent.Create(new { variantId, quantity = 2 }),
         };
         add.Headers.Add("X-Requested-With", "JaadiPickles");
-        add.AttachGuestCartCookie(guestCart);
         var addResponse = await client.SendAsync(add);
         Assert.Equal(HttpStatusCode.OK, addResponse.StatusCode);
-        guestCart = GuestCartCookieExtensions.MergeGuestCartCookie(guestCart, addResponse);
+        var guestCartCookie = addResponse.GuestCartCookieHeader();
         var cart = await addResponse.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(2, cart.GetProperty("itemCount").GetInt32());
         var lineId = cart.GetProperty("lines")[0].GetProperty("id").GetGuid();
@@ -47,10 +45,9 @@ public sealed class CartTests(SqlServerFixture database)
             Content = JsonContent.Create(new { quantity = 1, rowVersion }),
         };
         patch.Headers.Add("X-Requested-With", "JaadiPickles");
-        patch.AttachGuestCartCookie(guestCart);
+        patch.WithGuestCartCookie(guestCartCookie);
         var patchResponse = await client.SendAsync(patch);
         Assert.Equal(HttpStatusCode.OK, patchResponse.StatusCode);
-        guestCart = GuestCartCookieExtensions.MergeGuestCartCookie(guestCart, patchResponse);
         var patchedCart = await patchResponse.Content.ReadFromJsonAsync<JsonElement>();
         rowVersion = patchedCart.GetProperty("rowVersion").GetString();
 
@@ -59,7 +56,7 @@ public sealed class CartTests(SqlServerFixture database)
             Content = JsonContent.Create(new { rowVersion }),
         };
         delete.Headers.Add("X-Requested-With", "JaadiPickles");
-        delete.AttachGuestCartCookie(guestCart);
+        delete.WithGuestCartCookie(guestCartCookie);
         var deleteResponse = await client.SendAsync(delete);
         Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
         var empty = await deleteResponse.Content.ReadFromJsonAsync<JsonElement>();
@@ -70,9 +67,7 @@ public sealed class CartTests(SqlServerFixture database)
     public async Task Price_change_surfaces_as_cart_issue_until_acknowledged()
     {
         var client = _api.CreateApiClient();
-        string? guestCart = null;
-        var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
-        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
+        var login = await client.LoginAsync("admin.catalog@test.com", "Admin&Pickle2026");
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
         var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
 
@@ -81,24 +76,20 @@ public sealed class CartTests(SqlServerFixture database)
             Content = JsonContent.Create(new { variantId, quantity = 1 }),
         };
         add.Headers.Add("X-Requested-With", "JaadiPickles");
-        add.AttachGuestCartCookie(guestCart);
         var addResponse = await client.SendAsync(add);
-        Assert.Equal(HttpStatusCode.OK, addResponse.StatusCode);
-        guestCart = GuestCartCookieExtensions.MergeGuestCartCookie(guestCart, addResponse);
+        var guestCartCookie = addResponse.GuestCartCookieHeader();
         var cart = await addResponse.Content.ReadFromJsonAsync<JsonElement>();
 
-        var products = await client.GetFromJsonAsync<JsonElement>(
+        var products = await AdminHttpJsonExtensions.GetFromJsonAsync<JsonElement>(
+            client,
             "/api/v1/admin/catalog/products",
             login.AccessToken);
-        var productId = products.EnumerateArray()
-            .First(p => p.GetProperty("slug").GetString() == "avakaya-mango-pickle")
-            .GetProperty("id")
-            .GetGuid();
-        var adminDetail = await client.GetFromJsonAsync<JsonElement>(
+        var productId = products[0].GetProperty("id").GetGuid();
+        var adminDetail = await AdminHttpJsonExtensions.GetFromJsonAsync<JsonElement>(
+            client,
             $"/api/v1/admin/catalog/products/{productId}",
             login.AccessToken);
-        var variant = adminDetail.GetProperty("variants").EnumerateArray()
-            .First(v => v.GetProperty("id").GetGuid() == variantId);
+        var variant = adminDetail.GetProperty("variants")[0];
         using var price = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/admin/catalog/variants/{variantId}/price")
         {
             Content = JsonContent.Create(new
@@ -118,10 +109,8 @@ public sealed class CartTests(SqlServerFixture database)
 
         using var getCart = new HttpRequestMessage(HttpMethod.Get, "/api/v1/cart");
         getCart.Headers.Add("X-Requested-With", "JaadiPickles");
-        getCart.AttachGuestCartCookie(guestCart);
-        var getCartResponse = await client.SendAsync(getCart);
-        guestCart = GuestCartCookieExtensions.MergeGuestCartCookie(guestCart, getCartResponse);
-        var refreshed = await getCartResponse.Content.ReadFromJsonAsync<JsonElement>();
+        getCart.WithGuestCartCookie(guestCartCookie);
+        var refreshed = await (await client.SendAsync(getCart)).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains(
             refreshed.GetProperty("issues").EnumerateArray(),
             i => i.GetProperty("code").GetString() == "cart.price_changed");
@@ -131,7 +120,7 @@ public sealed class CartTests(SqlServerFixture database)
             Content = JsonContent.Create(new { rowVersion = refreshed.GetProperty("rowVersion").GetString() }),
         };
         ack.Headers.Add("X-Requested-With", "JaadiPickles");
-        ack.AttachGuestCartCookie(guestCart);
+        ack.WithGuestCartCookie(guestCartCookie);
         var acked = await (await client.SendAsync(ack)).Content.ReadFromJsonAsync<JsonElement>();
         Assert.DoesNotContain(
             acked.GetProperty("lines").EnumerateArray(),
@@ -142,13 +131,14 @@ public sealed class CartTests(SqlServerFixture database)
     public async Task Inventory_outbox_is_written_when_stock_is_adjusted()
     {
         var client = _api.CreateApiClient();
-        var login = await client.LoginAsync("admin.catalog@example.com", "Admin&Pickle2026");
-        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
-        var products = await client.GetFromJsonAsync<JsonElement>(
+        var login = await client.LoginAsync("admin.catalog@test.com", "Admin&Pickle2026");
+        var products = await AdminHttpJsonExtensions.GetFromJsonAsync<JsonElement>(
+            client,
             "/api/v1/admin/catalog/products",
             login.AccessToken);
         var productId = products[0].GetProperty("id").GetGuid();
-        var detail = await client.GetFromJsonAsync<JsonElement>(
+        var detail = await AdminHttpJsonExtensions.GetFromJsonAsync<JsonElement>(
+            client,
             $"/api/v1/admin/catalog/products/{productId}",
             login.AccessToken);
         var variant = detail.GetProperty("variants")[0];

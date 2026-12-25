@@ -1,4 +1,4 @@
-using FoodCommerce.Application.Cart;
+using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Checkout;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Application.Common;

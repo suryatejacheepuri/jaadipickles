@@ -2,7 +2,7 @@ using FoodCommerce.Application.Commerce;
 using FoodCommerce.Domain.Catalog;
 using FoodCommerce.Domain.Commerce;
 
-namespace FoodCommerce.Application.Cart;
+namespace FoodCommerce.Application.ShoppingCart;
 
 public sealed record PricedCartLine(
     CartLineDto Line,
