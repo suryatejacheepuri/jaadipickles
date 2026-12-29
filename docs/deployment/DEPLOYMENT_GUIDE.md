@@ -106,6 +106,10 @@ Kubernetes secrets) and never from source or images.
 6. `/health/ready` is healthy on every instance, and the logs show no `No email provider configured`
    warning.
 
+Before pushing workflow changes, run `./scripts/verify-swa-artifacts.sh` from the repo root. It
+performs the same build and checks `index.html` and `staticwebapp.config.json` under
+`dist/food-commerce-web/browser` so SWA deploy cannot fail the old JSONPath / missing-index errors.
+
 ## Azure Static Web Apps + App Service (current GitHub workflows)
 
 The repo ships two Azure workflows on `main`:
