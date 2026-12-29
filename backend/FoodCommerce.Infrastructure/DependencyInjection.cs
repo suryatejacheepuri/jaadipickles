@@ -22,6 +22,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace FoodCommerce.Infrastructure;
 
@@ -80,7 +81,9 @@ public static class DependencyInjection
         services.AddScoped<CatalogSeeder>();
         services.AddScoped<ICatalogQueries, CatalogQueries>();
         services.AddScoped<CatalogCacheInvalidator>();
+        services.AddOptions<FileStorageOptions>().Bind(configuration.GetSection(FileStorageOptions.SectionName));
         var mediaOptions = services.AddOptions<MediaOptions>().Bind(configuration.GetSection(MediaOptions.SectionName));
+        services.AddSingleton<IConfigureOptions<MediaOptions>, FileStorageMediaOptionsConfigure>();
         if (environment.IsEnvironment("Testing"))
         {
             services.AddSingleton<IMediaBlobStorage, TestingMediaBlobStorage>();
@@ -90,7 +93,7 @@ public static class DependencyInjection
             mediaOptions
                 .Validate(
                     o => !string.IsNullOrWhiteSpace(o.AzureBlobConnectionString),
-                    "Media:AzureBlobConnectionString must be configured (use Azure Storage or Azurite for local dev).")
+                    "Configure blob storage via Media:AzureBlobConnectionString or FileStorage:AzureConnectionString (Azure App Service: FileStorage__AzureConnectionString).")
                 .ValidateOnStart();
             services.AddSingleton<IMediaBlobStorage, AzureBlobMediaStorage>();
         }

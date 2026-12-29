@@ -29,7 +29,10 @@ internal sealed partial class AzureBlobMediaStorage(
         }
 
         var safeName = SanitizeFileName(fileName);
-        var blobName = $"catalog/{DateTime.UtcNow:yyyy/MM}/{Guid.NewGuid():N}-{safeName}";
+        var prefix = string.IsNullOrWhiteSpace(settings.ContentRootPath)
+            ? "catalog"
+            : $"{settings.ContentRootPath.Trim('/')}/catalog";
+        var blobName = $"{prefix}/{DateTime.UtcNow:yyyy/MM}/{Guid.NewGuid():N}-{safeName}";
         var client = new BlobContainerClient(settings.AzureBlobConnectionString, settings.ContainerName);
         await client.CreateIfNotExistsAsync(PublicAccessType.Blob, cancellationToken: cancellationToken);
         var blob = client.GetBlobClient(blobName);

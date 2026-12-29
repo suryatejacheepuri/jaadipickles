@@ -9,6 +9,9 @@ public sealed class MediaOptions
 
     public string ContainerName { get; set; } = "catalog-media";
 
+    /// <summary>Optional folder prefix inside the container (see <see cref="FileStorageOptions.ContentRootPath"/>).</summary>
+    public string ContentRootPath { get; set; } = string.Empty;
+
     /// <summary>Optional CDN or custom host prefix for public URLs (must match uploaded blob paths).</summary>
     public string? PublicBaseUrl { get; set; }
 
