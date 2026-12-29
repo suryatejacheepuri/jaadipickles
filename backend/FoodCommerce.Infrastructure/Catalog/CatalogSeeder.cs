@@ -111,11 +111,11 @@ public sealed partial class CatalogSeeder(ApplicationDbContext db, TimeProvider 
         EnrichAvakayaVariants(products[0], now);
 
         db.Banners.AddRange(
-            Banner(BannerPlacement.HomeHero, "Taste of Andhra", "Small-batch pickles and podis", "Shop pickles", "/products?category=pickles", CatalogMedia.HeroBanner(1), 1, now),
-            Banner(BannerPlacement.HomeHero, "Festive Snack Box", "Murukku and mixture combos", "Explore snacks", "/products?category=snacks", CatalogMedia.HeroBanner(2), 2, now),
-            Banner(BannerPlacement.HomeHero, "Heritage Sweets", "Hand-rolled laddu and halwa", "Order sweets", "/products?category=sweets", CatalogMedia.HeroBanner(3), 3, now),
-            Banner(BannerPlacement.HomePromo, "Free shipping over ₹999", "Pan-India delivery on large orders", "View offers", "/products?sort=price_asc", CatalogMedia.PromoBanner(1), 1, now),
-            Banner(BannerPlacement.HomePromo, "New arrivals", "Fresh batches every week", "See what's new", "/products?sort=newest", CatalogMedia.PromoBanner(2), 2, now));
+            Banner(BannerPlacement.HomeHero, "Taste of Andhra", "Small-batch pickles and podis", "Shop pickles", "/shop?categorySlug=pickles", CatalogMedia.HeroBanner(1), 1, now),
+            Banner(BannerPlacement.HomeHero, "Festive Snack Box", "Murukku and mixture combos", "Explore snacks", "/shop?categorySlug=snacks", CatalogMedia.HeroBanner(2), 2, now),
+            Banner(BannerPlacement.HomeHero, "Heritage Sweets", "Hand-rolled laddu and halwa", "Order sweets", "/shop?categorySlug=sweets", CatalogMedia.HeroBanner(3), 3, now),
+            Banner(BannerPlacement.HomePromo, "Free shipping over ₹999", "Pan-India delivery on large orders", "View offers", "/shop?sort=price_asc", CatalogMedia.PromoBanner(1), 1, now),
+            Banner(BannerPlacement.HomePromo, "New arrivals", "Fresh batches every week", "See what's new", "/shop?sort=newest", CatalogMedia.PromoBanner(2), 2, now));
 
         await db.SaveChangesAsync(cancellationToken);
         LogSeeded(logger, products.Count);

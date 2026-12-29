@@ -55,7 +55,7 @@ export class CartService {
       return;
     }
 
-    if (this.statusSignal() === 'ready') {
+    if (this.statusSignal() === 'ready' || this.statusSignal() === 'loading') {
       return;
     }
 
@@ -87,12 +87,17 @@ export class CartService {
   }
 
   async addVariant(variantId: string, quantity = 1): Promise<Cart> {
-    const cart = await firstValueFrom(
-      this.http.post<Cart>(`${this.api}/cart/items`, { variantId, quantity }, this.cartOptions()),
-    );
-    this.cartSignal.set(cart);
-    this.statusSignal.set('ready');
-    return cart;
+    try {
+      const cart = await firstValueFrom(
+        this.http.post<Cart>(`${this.api}/cart/items`, { variantId, quantity }, this.cartOptions()),
+      );
+      this.cartSignal.set(cart);
+      this.statusSignal.set('ready');
+      return cart;
+    } catch (err) {
+      this.statusSignal.set('error');
+      throw err;
+    }
   }
 
   async updateQuantity(itemId: string, quantity: number): Promise<Cart> {

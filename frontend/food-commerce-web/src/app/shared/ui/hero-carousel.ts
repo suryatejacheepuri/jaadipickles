@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Banner } from '../../core/catalog/catalog.models';
+import { isInternalStorefrontLink, parseStorefrontLink } from '../../core/routing/storefront-link';
 import { Button } from './button';
 import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
 import { Icon } from './icon';
@@ -42,8 +43,9 @@ import { Icon } from './icon';
                 <p class="hero__subtitle jp-lead">{{ slide.subtitle }}</p>
               }
               @if (slide.callToActionText && slide.linkUrl; as link) {
-                @if (isInternal(link)) {
-                  <a jpButton size="lg" [routerLink]="internalPath(link)" [queryParams]="internalQuery(link)">
+                @if (isInternalStorefrontLink(link)) {
+                  @let nav = storefrontLink(link);
+                  <a jpButton size="lg" [routerLink]="nav.path" [queryParams]="nav.query">
                     {{ slide.callToActionText }}
                     <jp-icon name="arrow-right" [size]="18" />
                   </a>
@@ -109,28 +111,8 @@ export class HeroCarousel implements OnInit {
     this.destroyRef.onDestroy(() => this.clearTimer());
   }
 
-  protected isInternal(url: string): boolean {
-    return url.startsWith('/');
-  }
-
-  protected internalPath(url: string): string {
-    return url.split('?')[0];
-  }
-
-  protected internalQuery(url: string): Record<string, string> | undefined {
-    if (!url.includes('?')) {
-      return undefined;
-    }
-    const qs = url.split('?')[1];
-    const params: Record<string, string> = {};
-    for (const part of qs.split('&')) {
-      const [key, value] = part.split('=');
-      if (key) {
-        params[decodeURIComponent(key)] = decodeURIComponent(value ?? '');
-      }
-    }
-    return params;
-  }
+  protected readonly storefrontLink = parseStorefrontLink;
+  protected readonly isInternalStorefrontLink = isInternalStorefrontLink;
 
   protected prev(): void {
     const len = this.slides().length;

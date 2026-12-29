@@ -10,16 +10,103 @@
   }
 }
 
+.admin-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-3);
+  padding: var(--jp-space-3) var(--jp-space-4);
+  border-bottom: 1px solid var(--jp-color-border);
+  background: var(--jp-color-bg-subtle);
+  position: sticky;
+  top: 0;
+  z-index: calc(var(--jp-z-header) + 1);
+
+  @include bp.up(lg) {
+    display: none;
+  }
+}
+
+.admin-topbar__menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--jp-color-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-color-surface);
+  cursor: pointer;
+}
+
+.admin-topbar__label {
+  margin: 0;
+  margin-left: auto;
+}
+
+.admin-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--jp-z-header) + 2);
+  border: none;
+  background: rgb(29 26 22 / 42%);
+  cursor: pointer;
+
+  @include bp.up(lg) {
+    display: none;
+  }
+}
+
 .admin-nav {
   border-bottom: 1px solid var(--jp-color-border);
   padding: var(--jp-space-4) var(--jp-space-6);
   background: var(--jp-color-bg-subtle);
+
+  @include bp.down(lg) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: calc(var(--jp-z-header) + 3);
+    width: min(88vw, 22rem);
+    height: 100dvh;
+    border-bottom: none;
+    border-right: 1px solid var(--jp-color-border);
+    transform: translateX(-105%);
+    transition: transform var(--jp-duration-slow) var(--jp-ease-out);
+    overflow-y: auto;
+
+    &--open {
+      transform: translateX(0);
+    }
+  }
 
   @include bp.up(lg) {
     border-bottom: none;
     border-right: 1px solid var(--jp-color-border);
     min-height: 100vh;
     padding-block: var(--jp-space-8);
+  }
+}
+
+.admin-nav__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+}
+
+.admin-nav__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--jp-color-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-color-surface);
+  cursor: pointer;
+
+  @include bp.up(lg) {
+    display: none;
   }
 }
 
@@ -89,4 +176,12 @@
   text-align: left;
   padding: 0.65rem 0.5rem;
   border-bottom: 1px solid var(--jp-color-border);
+}
+
+@include bp.down(md) {
+  .admin-table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
 }

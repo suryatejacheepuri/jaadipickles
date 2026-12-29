@@ -80,6 +80,12 @@ builder.Services.AddResponseCompression(options =>
 });
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+if (allowedOrigins.Length > 0)
+{
+    // Guest cart relies on an HttpOnly cookie; cross-origin SWA → App Service needs SameSite=None.
+    builder.Services.PostConfigure<GuestCartCookieOptions>(o => o.SameSite = "None");
+}
+
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(allowedOrigins)
     .AllowCredentials()

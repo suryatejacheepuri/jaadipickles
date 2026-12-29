@@ -7,6 +7,9 @@ public sealed class GuestCartCookieOptions
     public const string SectionName = "Commerce:GuestCartCookie";
 
     public string Name { get; set; } = "__Secure-jp_guest_cart";
+
+    /// <summary>Lax for same-site API; None when the SPA calls the API on another origin (requires Secure).</summary>
+    public string SameSite { get; set; } = "Lax";
 }
 
 /// <summary>HttpOnly guest cart identifier persisted for anonymous shoppers.</summary>
@@ -22,12 +25,25 @@ public sealed class GuestCartCookie(IOptions<GuestCartCookieOptions> options)
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Lax,
+            SameSite = ParseSameSite(_options.SameSite),
             Path = "/",
             Expires = expiresAtUtc,
             IsEssential = true,
         });
 
+    private static SameSiteMode ParseSameSite(string? value) =>
+        value?.Trim().ToLowerInvariant() switch
+        {
+            "none" => SameSiteMode.None,
+            "strict" => SameSiteMode.Strict,
+            _ => SameSiteMode.Lax,
+        };
+
     public void Clear(HttpResponse response) =>
-        response.Cookies.Delete(_options.Name, new CookieOptions { Path = "/", Secure = true });
+        response.Cookies.Delete(_options.Name, new CookieOptions
+        {
+            Path = "/",
+            Secure = true,
+            SameSite = ParseSameSite(_options.SameSite),
+        });
 }
