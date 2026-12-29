@@ -130,8 +130,9 @@ On the **API** App Service set at least:
 - `Auth__PublicAppUrl` — your SWA public URL (custom domain or `*.azurestaticapps.net`)
 - `ConnectionStrings__FoodCommerce`, `Jwt__SigningKey`, `FileStorage__*` (or `Media__*`) as above
 
-Without the proxy, a static-only SWA deploy cannot reach a separate API host without changing the
-cookie/CORS model described in **Topology**.
+External URLs in `staticwebapp.config.json` **do not** proxy to App Service. Link the Web App under
+SWA **APIs** in Azure Portal (Standard plan). See [AZURE_SWA_API_LINK.md](./AZURE_SWA_API_LINK.md)
+and run `./scripts/smoke-azure-prod.sh` after deploy.
 
 ## Local development
 
