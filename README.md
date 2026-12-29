@@ -3,10 +3,12 @@
 A food-commerce platform for homemade pickles, podis, traditional snacks and other food products.
 It pairs an Angular SSR storefront with an ASP.NET Core (.NET 10) API on SQL Server.
 
-> **Status: Phase 1 of 9.** Architecture, database design, design system and authentication are in
-> place. The storefront, catalogue, cart, checkout and payments come in later phases. See
-> [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for what is implemented and tested,
-> and what still needs credentials or deployment work.
+> **Status:** Full platform on `main` (storefront, admin, cart, checkout, orders, SEO, E2E). See
+> [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for credentials and deployment gaps.
+
+### After merge (Windows quick start)
+
+Copy-paste steps for **D:\\SuryaProjects\\jaadipickles**: see [LOCAL_SETUP.md — After merge (Windows)](LOCAL_SETUP.md#after-merge-windows).
 
 ## Repository layout
 

@@ -106,8 +106,10 @@ test.describe('authentication', () => {
     await open(page, '/auth/signup');
     const password = page.getByLabel('Password', { exact: true });
     await password.fill('mango');
+    await expect(page.getByText(/Password strength:/)).toBeVisible();
+    await page.getByText('View password requirements').click();
     await expect(page.getByText('Uppercase letter')).toBeVisible();
     await password.fill(PASSWORD);
-    await expect(page.getByText('Password strength: strong')).toBeVisible();
+    await expect(page.getByText(/ready to use/)).toBeVisible();
   });
 });
