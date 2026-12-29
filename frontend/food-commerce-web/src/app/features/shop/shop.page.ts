@@ -23,7 +23,7 @@ type ShopState = 'idle' | 'loading' | 'ready' | 'error';
       <header class="shop__head">
         <p class="jp-eyebrow">Shop</p>
         <h1 class="jp-h1">All products</h1>
-        <p class="jp-lead shop__lead">Search small-batch pickles, podis and snacks. Filters run on the server so the catalogue stays fast.</p>
+        <p class="jp-lead shop__lead">Search small-batch pickles, podis and snacks across our full catalogue.</p>
       </header>
 
       <form class="shop__filters" [formGroup]="filters" (ngSubmit)="applyFilters()" data-testid="shop-filters">

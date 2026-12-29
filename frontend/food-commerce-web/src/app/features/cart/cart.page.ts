@@ -6,6 +6,8 @@ import { CartLine } from '../../core/cart/cart.models';
 import { Button } from '../../shared/ui/button';
 import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-image';
+import { toApiProblem } from '../../core/api/api';
+import { ToastService } from '../../shared/ui/toast';
 
 @Component({
   selector: 'jp-cart-page',
@@ -23,7 +25,7 @@ import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-im
         }
         @default {
           @if (!lines().length) {
-            <jp-empty-state heading="Your bag is empty" description="Explore our pickles, podis and snacks — prices always come from the server.">
+            <jp-empty-state heading="Your bag is empty" description="Explore our pickles, podis and snacks — add a few favourites to get started.">
               <a jpButton routerLink="/shop">Shop now</a>
             </jp-empty-state>
           } @else {
@@ -54,7 +56,7 @@ import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-im
                         <jp-alert tone="warning" heading="Unavailable">Remove this item to continue.</jp-alert>
                       }
                       @if (line.priceChanged) {
-                        <p class="jp-small" data-testid="cart-line-price-changed">Price updated on server</p>
+                        <p class="jp-small" data-testid="cart-line-price-changed">Price updated since you added this item</p>
                       }
                       <div class="cart-line__qty">
                         <button type="button" class="qty-btn" (click)="changeQty(line, line.quantity - 1)" [disabled]="busy() || line.quantity <= 1" aria-label="Decrease quantity">−</button>
@@ -90,7 +92,7 @@ import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-im
                   </div>
                 </dl>
                 <a jpButton routerLink="/checkout" data-testid="cart-checkout">Proceed to checkout</a>
-                <p class="jp-small jp-muted">All totals are calculated on the server.</p>
+                <p class="jp-small jp-muted">Prices include applicable taxes. Delivery is calculated at checkout.</p>
               </aside>
             </div>
           }
@@ -190,6 +192,7 @@ export class CartPage implements OnInit {
   protected readonly fallback = CATALOG_IMAGE_FALLBACK;
   protected readonly cartService = inject(CartService);
   private readonly seo = inject(SeoService);
+  private readonly toast = inject(ToastService);
   private readonly busySignal = signal(false);
 
   readonly busy = this.busySignal.asReadonly();
@@ -226,6 +229,9 @@ export class CartPage implements OnInit {
     this.busySignal.set(true);
     try {
       await this.cartService.updateQuantity(line.id, quantity);
+    } catch (err) {
+      this.toast.error(toApiProblem(err).title);
+      await this.cartService.refresh();
     } finally {
       this.busySignal.set(false);
     }
@@ -235,6 +241,9 @@ export class CartPage implements OnInit {
     this.busySignal.set(true);
     try {
       await this.cartService.removeItem(line.id);
+    } catch (err) {
+      this.toast.error(toApiProblem(err).title);
+      await this.cartService.refresh();
     } finally {
       this.busySignal.set(false);
     }
@@ -244,6 +253,8 @@ export class CartPage implements OnInit {
     this.busySignal.set(true);
     try {
       await this.cartService.acknowledgePrices();
+    } catch (err) {
+      this.toast.error(toApiProblem(err).title);
     } finally {
       this.busySignal.set(false);
     }

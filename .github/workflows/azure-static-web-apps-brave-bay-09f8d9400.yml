@@ -10,8 +10,27 @@ on:
       - main
 
 jobs:
+  # PRs only verify the production build. Preview uploads hit Azure SWA staging-env limits
+  # when many branches are open; production deploy runs on push to main below.
+  build_pull_request_job:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    name: Build and Deploy Job
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/food-commerce-web/package-lock.json
+      - name: Build Angular app (same as scripts/verify-swa-artifacts.sh)
+        run: ./scripts/verify-swa-artifacts.sh
+
   build_and_deploy_job:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     name: Build and Deploy Job
     steps:

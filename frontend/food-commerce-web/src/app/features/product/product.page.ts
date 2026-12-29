@@ -265,7 +265,7 @@ export class ProductPage implements OnInit {
     this.cartNote.set(null);
     try {
       await this.cart.addVariant(variant.id, 1);
-      this.cartNote.set('Added to your bag. Totals are always calculated on the server.');
+      this.cartNote.set('Added to your bag.');
     } catch {
       this.cartNote.set('Could not add to bag. Please try again.');
     } finally {

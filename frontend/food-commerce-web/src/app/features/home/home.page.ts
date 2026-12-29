@@ -13,6 +13,7 @@ import { ProductRail } from '../../shared/ui/product-rail';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { ProductCardComponent } from '../../shared/ui/product-card';
 import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-image';
+import { parseStorefrontLink } from '../../core/routing/storefront-link';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -81,7 +82,8 @@ type LoadState = 'loading' | 'ready' | 'error';
             <section class="promo section-pad">
               <div class="jp-container promo__grid">
                 @for (banner of home.promoBanners; track banner.id) {
-                  <a class="promo-card" [routerLink]="promoLink(banner.linkUrl).path" [queryParams]="promoLink(banner.linkUrl).query">
+                  @let promo = storefrontLink(banner.linkUrl);
+                  <a class="promo-card" [routerLink]="promo.path" [queryParams]="promo.query">
                     <jp-catalog-image
                       [src]="banner.desktopImageUrl || fallback"
                       [width]="640"
@@ -186,6 +188,7 @@ type LoadState = 'loading' | 'ready' | 'error';
   styleUrl: './home.page.scss',
 })
 export class HomePage implements OnInit {
+  protected readonly storefrontLink = parseStorefrontLink;
   protected readonly fallback = CATALOG_IMAGE_FALLBACK;
   protected readonly auth = inject(AuthService);
   private readonly catalog = inject(CatalogService);
@@ -220,25 +223,6 @@ export class HomePage implements OnInit {
         },
         error: () => this.state.set('error'),
       });
-  }
-
-  protected promoLink(url: string | null): { path: string; query: Record<string, string> } {
-    if (!url?.startsWith('/')) {
-      return { path: '/shop', query: {} };
-    }
-    const [rawPath, qs] = url.split('?');
-    const path = rawPath.replace(/^\/products/, '/shop');
-    const query: Record<string, string> = {};
-    if (qs) {
-      for (const part of qs.split('&')) {
-        const [key, value] = part.split('=');
-        if (key && value) {
-          const k = key === 'category' ? 'categorySlug' : key;
-          query[k] = decodeURIComponent(value);
-        }
-      }
-    }
-    return { path, query };
   }
 
 }

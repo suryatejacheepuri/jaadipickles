@@ -31,7 +31,7 @@ const INDIAN_STATES = [
   template: `
     <div class="jp-container checkout">
       <h1 class="jp-h1">Checkout</h1>
-      <p class="jp-lead jp-muted">Delivery details and payment. Totals are calculated on our servers.</p>
+      <p class="jp-lead jp-muted">Delivery details and payment. Your order total is shown before you pay.</p>
 
       @switch (status()) {
         @case ('loading') {
