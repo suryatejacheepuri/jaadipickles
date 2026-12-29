@@ -41,6 +41,6 @@ cd frontend/food-commerce-web && npm ci && npm start
 ## Verify
 
 - Storefront: `http://localhost:4200` — home page loads (HTTP 200).
-- API health: `http://localhost:5080/health` or swagger in Development.
+- API health: `http://localhost:5080/health/live` and `http://localhost:5080/health/ready` (HTTP 200).
 
 Development JWT keys and email links are logged by the API; see [README.md](README.md) and [docs/deployment/DEPLOYMENT_GUIDE.md](docs/deployment/DEPLOYMENT_GUIDE.md).
