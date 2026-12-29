@@ -34,7 +34,10 @@ import { ToastService } from '../../shared/ui/toast';
       <h2 class="jp-h2" style="margin-top: var(--jp-space-10)">Add banner</h2>
       <form [formGroup]="form" (ngSubmit)="submit()">
         <jp-field label="Title"><input jpInput formControlName="title" /></jp-field>
-        <jp-field label="Desktop image URL"><input jpInput formControlName="desktopImageUrl" /></jp-field>
+        <jp-field label="Desktop image">
+          <input jpInput formControlName="desktopImageUrl" placeholder="Upload or paste blob URL" />
+          <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onBannerFile($event)" />
+        </jp-field>
         <jp-field label="Link URL"><input jpInput formControlName="linkUrl" /></jp-field>
         <jp-field label="Alt text"><input jpInput formControlName="altText" /></jp-field>
         @if (formError()) {
@@ -78,6 +81,20 @@ export class AdminBannersPage implements OnInit {
         this.error.set(true);
         this.loading.set(false);
       },
+    });
+  }
+
+  onBannerFile(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) {
+      return;
+    }
+    this.admin.uploadCatalogImage(file).subscribe({
+      next: (r) => {
+        this.form.patchValue({ desktopImageUrl: r.url });
+        this.toast.success('Image uploaded');
+      },
+      error: () => this.toast.error('Upload failed — is Azurite/Azure Blob running?'),
     });
   }
 

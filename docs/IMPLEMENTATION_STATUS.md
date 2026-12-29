@@ -160,7 +160,7 @@ See [SECURITY_REVIEW.md](security/SECURITY_REVIEW.md) for the full findings.
 | Product detail: edit name/description, publish, unpublish, archive | Implemented and tested | E (`admin-product-detail` flow in `phase3.spec.ts`) |
 | Pricing page: variant prices + inventory adjustment | Implemented and tested | E (`admin-inventory` save in `phase3.spec.ts`) |
 | Bootstrap administrator in Development (`BootstrapAdmin` config) | Implemented | `appsettings.Development.json`; used by E2E |
-| Product image upload to blob storage | Not in Phase 3 scope | URLs accepted; secure uploads noted for a later hardening pass |
+| Catalog media upload (Azure Blob) + multi-image admin UI | Implemented | `POST /api/v1/admin/catalog/media/upload`; Azurite in `docker-compose.yml` for local dev |
 
 ## Phase 4 scope
 

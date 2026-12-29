@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AdminCategoryListItem } from '../../core/admin/admin.models';
 import { AdminService } from '../../core/admin/admin.service';
 import { Button } from '../../shared/ui/button';
@@ -10,7 +11,7 @@ import { ToastService } from '../../shared/ui/toast';
 @Component({
   selector: 'jp-admin-categories',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Field, Input, Button, Skeleton, ErrorState, Alert],
+  imports: [ReactiveFormsModule, RouterLink, Field, Input, Button, Skeleton, ErrorState, Alert],
   template: `
     <h1 class="jp-h1">Categories</h1>
     @if (loading()) {
@@ -28,6 +29,7 @@ import { ToastService } from '../../shared/ui/toast';
               <td>{{ c.displayOrder }}</td>
               <td>{{ c.isVisible ? 'Yes' : 'No' }}</td>
               <td>
+                <a jpButton variant="ghost" size="sm" [routerLink]="['/admin/categories', c.id]">Edit</a>
                 @if (c.isActive) {
                   <button jpButton type="button" variant="ghost" size="sm" (click)="deactivate(c)">Deactivate</button>
                 }

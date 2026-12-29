@@ -12,7 +12,7 @@ On your dev machine (PowerShell), from the repo root:
 cd D:\SuryaProjects\jaadipickles
 git checkout main
 git pull origin main
-docker compose up -d sqlserver
+docker compose up -d sqlserver azurite
 ```
 
 Wait until SQL is healthy (about 30–60 seconds on first start):
@@ -60,7 +60,7 @@ Prerequisites: Docker Desktop running, .NET SDK 10 (`global.json`), Node.js 22, 
 
 ```bash
 git checkout main && git pull origin main
-docker compose up -d sqlserver
+docker compose up -d sqlserver azurite
 # wait: docker inspect -f '{{.State.Health.Status}}' jaadi-sql  →  healthy
 dotnet run --project backend/FoodCommerce.Api
 ```

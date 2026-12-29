@@ -9,11 +9,12 @@ import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
 import { ToastService } from '../../shared/ui/toast';
+import { AdminGalleryImage, AdminImageGallery } from './admin-image-gallery';
 
 @Component({
   selector: 'jp-admin-product-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Field, Input, Button, Skeleton, ErrorState, Alert],
+  imports: [ReactiveFormsModule, RouterLink, Field, Input, Button, Skeleton, ErrorState, Alert, AdminImageGallery],
   template: `
     <p class="jp-small"><a routerLink="/admin/products">← Products</a></p>
     @if (loading()) {
@@ -62,6 +63,10 @@ import { ToastService } from '../../shared/ui/toast';
           <button jpButton type="submit" [loading]="saving()">Save details</button>
         </form>
 
+        <h2 class="jp-h2">Images</h2>
+        <jp-admin-image-gallery [images]="gallery()" (imagesChange)="onGalleryChange($event)" />
+        <button jpButton type="button" variant="secondary" [loading]="savingImages()" (click)="saveImages()">Save images</button>
+
         <h2 class="jp-h2">Variants</h2>
         <table class="admin-table" data-testid="admin-product-variants">
           <thead><tr><th>SKU</th><th>Name</th><th>Active</th><th></th></tr></thead>
@@ -97,7 +102,9 @@ export class AdminProductDetailPage implements OnInit {
   readonly busy = signal(false);
   readonly archiving = signal(false);
   readonly formError = signal<string | null>(null);
+  readonly savingImages = signal(false);
   readonly product = signal<AdminProductDetail | null>(null);
+  readonly gallery = signal<readonly AdminGalleryImage[]>([]);
 
   readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -124,12 +131,64 @@ export class AdminProductDetailPage implements OnInit {
     this.admin.getProduct(this.productId).subscribe({
       next: (p) => {
         this.product.set(p);
+        this.gallery.set(
+          p.images.map((i) => ({
+            url: i.url,
+            altText: i.altText,
+            displayOrder: i.displayOrder,
+            isPrimary: i.isPrimary,
+          })),
+        );
         this.form.patchValue({ name: p.name, shortDescription: p.shortDescription ?? '' });
         this.loading.set(false);
       },
       error: () => {
         this.error.set(true);
         this.loading.set(false);
+      },
+    });
+  }
+
+  onGalleryChange(images: readonly AdminGalleryImage[]): void {
+    this.gallery.set(images);
+  }
+
+  saveImages(): void {
+    const p = this.product();
+    if (!p) {
+      return;
+    }
+    this.savingImages.set(true);
+    const images = this.gallery().map((img, index) => {
+      const existing = p.images.find((i) => i.url === img.url);
+      return {
+        id: existing?.id ?? null,
+        url: img.url,
+        altText: img.altText,
+        width: existing?.width ?? 800,
+        height: existing?.height ?? 800,
+        displayOrder: index,
+        isPrimary: img.isPrimary,
+        variantId: existing?.variantId ?? null,
+      };
+    });
+    this.admin.updateProduct(p.id, toUpsertProductRequest(p, { images })).subscribe({
+      next: (updated) => {
+        this.product.set(updated);
+        this.gallery.set(
+          updated.images.map((i) => ({
+            url: i.url,
+            altText: i.altText,
+            displayOrder: i.displayOrder,
+            isPrimary: i.isPrimary,
+          })),
+        );
+        this.toast.success('Product images saved');
+        this.savingImages.set(false);
+      },
+      error: (err) => {
+        this.toast.error(err?.error?.title ?? 'Image save failed');
+        this.savingImages.set(false);
       },
     });
   }

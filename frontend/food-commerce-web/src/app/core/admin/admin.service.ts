@@ -45,6 +45,19 @@ export class AdminService {
     return this.http.post<void>(this.url(`categories/${id}/deactivate`), null);
   }
 
+  getCategory(id: string): Observable<AdminCategoryDetail> {
+    return this.http.get<AdminCategoryDetail>(this.url(`categories/${id}`));
+  }
+
+  uploadCatalogImage(file: File): Observable<{ readonly url: string; readonly blobName: string; readonly contentType: string; readonly sizeBytes: number }> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<{ readonly url: string; readonly blobName: string; readonly contentType: string; readonly sizeBytes: number }>(
+      this.url('media/upload'),
+      form,
+    );
+  }
+
   listProducts(): Observable<readonly AdminProductListItem[]> {
     return this.http.get<readonly AdminProductListItem[]>(this.url('products'));
   }

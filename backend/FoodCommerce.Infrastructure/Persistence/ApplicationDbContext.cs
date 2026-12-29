@@ -42,6 +42,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
 
+    public DbSet<CategoryImage> CategoryImages => Set<CategoryImage>();
+
     public DbSet<CommerceCart> Carts => Set<CommerceCart>();
 
     public DbSet<Coupon> Coupons => Set<Coupon>();

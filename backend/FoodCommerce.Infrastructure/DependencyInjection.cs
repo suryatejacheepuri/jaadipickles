@@ -7,7 +7,9 @@ using FoodCommerce.Application.Orders;
 using FoodCommerce.Application.Payments;
 using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Commerce;
+using FoodCommerce.Application.Media;
 using FoodCommerce.Infrastructure.Admin;
+using FoodCommerce.Infrastructure.Media;
 using FoodCommerce.Infrastructure.Checkout;
 using FoodCommerce.Infrastructure.Catalog;
 using FoodCommerce.Infrastructure.Payments;
@@ -78,6 +80,22 @@ public static class DependencyInjection
         services.AddScoped<CatalogSeeder>();
         services.AddScoped<ICatalogQueries, CatalogQueries>();
         services.AddScoped<CatalogCacheInvalidator>();
+        var mediaOptions = services.AddOptions<MediaOptions>().Bind(configuration.GetSection(MediaOptions.SectionName));
+        if (environment.IsEnvironment("Testing"))
+        {
+            services.AddSingleton<IMediaBlobStorage, TestingMediaBlobStorage>();
+        }
+        else
+        {
+            mediaOptions
+                .Validate(
+                    o => !string.IsNullOrWhiteSpace(o.AzureBlobConnectionString),
+                    "Media:AzureBlobConnectionString must be configured (use Azure Storage or Azurite for local dev).")
+                .ValidateOnStart();
+            services.AddSingleton<IMediaBlobStorage, AzureBlobMediaStorage>();
+        }
+
+        services.AddScoped<AdminMediaService>();
         services.AddScoped<IAdminCatalogService, AdminCatalogService>();
         services.AddScoped<IOutboxDispatcher, OutboxDispatcher>();
         services.AddOptions<CommerceCartOptions>().Bind(configuration.GetSection(CommerceCartOptions.SectionName));

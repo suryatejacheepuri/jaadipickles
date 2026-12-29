@@ -44,6 +44,8 @@ public interface IApplicationDbContext
 
     DbSet<ProductImage> ProductImages { get; }
 
+    DbSet<CategoryImage> CategoryImages { get; }
+
     DbSet<CommerceCart> Carts { get; }
 
     DbSet<Coupon> Coupons { get; }

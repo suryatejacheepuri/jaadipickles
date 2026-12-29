@@ -40,6 +40,10 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./features/admin/admin-dashboard.page').then((m) => m.AdminDashboardPage) },
       { path: 'categories', loadComponent: () => import('./features/admin/admin-categories.page').then((m) => m.AdminCategoriesPage) },
+      {
+        path: 'categories/:categoryId',
+        loadComponent: () => import('./features/admin/admin-category-detail.page').then((m) => m.AdminCategoryDetailPage),
+      },
       { path: 'products', loadComponent: () => import('./features/admin/admin-products.page').then((m) => m.AdminProductsPage) },
       {
         path: 'products/:productId',

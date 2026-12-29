@@ -40,7 +40,33 @@ public sealed class Category : AuditableEntity
 
     public string? SeoKeywords { get; set; }
 
+    public List<CategoryImage> Images { get; } = [];
+
     public List<CategoryAttributeDefinition> AttributeDefinitions { get; } = [];
+}
+
+public sealed class CategoryImage : Entity
+{
+    public Guid CategoryId { get; set; }
+
+    public Category Category { get; set; } = null!;
+
+    public string Url { get; set; } = string.Empty;
+
+    public string AltText { get; set; } = string.Empty;
+
+    public int Width { get; set; }
+
+    public int Height { get; set; }
+
+    public int DisplayOrder { get; set; }
+
+    public bool IsPrimary { get; set; }
+
+    /// <summary>When true, used as the category page hero (<see cref="Category.BannerImageUrl"/>).</summary>
+    public bool IsBanner { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; }
 }
 
 /// <summary>Declares which configurable attributes apply to products in a category.</summary>

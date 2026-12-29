@@ -51,12 +51,35 @@ export interface AdminCategoryListItem {
   readonly imageUrl: string | null;
 }
 
+export interface AdminCategoryImage {
+  readonly id: string;
+  readonly url: string;
+  readonly altText: string;
+  readonly width: number;
+  readonly height: number;
+  readonly displayOrder: number;
+  readonly isPrimary: boolean;
+  readonly isBanner: boolean;
+}
+
 export interface AdminCategoryDetail extends AdminCategoryListItem {
   readonly description: string | null;
   readonly bannerImageUrl: string | null;
   readonly seoTitle: string | null;
   readonly seoDescription: string | null;
   readonly seoKeywords: string | null;
+  readonly images: readonly AdminCategoryImage[];
+}
+
+export interface UpsertAdminCategoryImageRequest {
+  readonly id?: string | null;
+  readonly url: string;
+  readonly altText: string;
+  readonly width: number;
+  readonly height: number;
+  readonly displayOrder: number;
+  readonly isPrimary: boolean;
+  readonly isBanner: boolean;
 }
 
 export interface UpsertAdminCategoryRequest {
@@ -73,6 +96,14 @@ export interface UpsertAdminCategoryRequest {
   readonly seoTitle?: string | null;
   readonly seoDescription?: string | null;
   readonly seoKeywords?: string | null;
+  readonly images?: readonly UpsertAdminCategoryImageRequest[] | null;
+}
+
+export interface MediaUploadResult {
+  readonly url: string;
+  readonly blobName: string;
+  readonly contentType: string;
+  readonly sizeBytes: number;
 }
 
 export interface AdminProductListItem {
