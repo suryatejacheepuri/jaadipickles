@@ -3,10 +3,13 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { routes } from './app.routes';
+import { API_BASE_URL } from './core/api/api';
+import { resolveBrowserApiBaseUrl } from './core/api/resolve-api-base-url';
 import { authInterceptor } from './core/auth/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    { provide: API_BASE_URL, useFactory: resolveBrowserApiBaseUrl },
     provideBrowserGlobalErrorListeners(),
     provideRouter(
       routes,

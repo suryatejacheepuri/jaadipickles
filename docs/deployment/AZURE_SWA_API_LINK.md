@@ -16,6 +16,14 @@ The storefront calls **relative** `/api/v1`. That only works when `/api` on the 
 
 Supported fix: **link** the Web App as the SWA API backend in Azure (see below).
 
+**Fallback (no SWA Standard / no link yet):** the web app detects `*.azurestaticapps.net` and calls the
+App Service API directly (see `resolve-api-base-url.ts`). On the API App Service add:
+
+- `Cors__AllowedOrigins__1` = `https://brave-bay-09f8d9400.6.azurestaticapps.net`
+
+Then redeploy **Static Web Apps** only (frontend). Prefer linking when you can — same-origin cookies
+work without cross-site CORS.
+
 ## Link App Service to Static Web App
 
 1. Azure Portal → **Static Web App** (`brave-bay-09f8d9400`) → **Settings** → **APIs**.
@@ -47,6 +55,17 @@ Minimum settings (Configuration → Application settings):
 After applying settings: **Restart** the App Service. Run `docs/deployment/azure-sql-migrate.sql` on the database if empty.
 
 Check **Log stream** / **Diagnose and solve problems** if 503 persists.
+
+## One-time catalog data (empty `[]` navigation)
+
+The SQL script does **not** insert demo products. With an empty database:
+
+1. App Service → `Database__SeedCatalogOnStartup` = **`true`**
+2. **Save** + **Restart** (no redeploy)
+3. Confirm `GET .../api/v1/storefront/navigation` returns JSON categories
+4. Set the flag back to **`false`** and restart
+
+The seeder skips if any category already exists.
 
 ## Smoke tests (run after link + healthy API)
 
