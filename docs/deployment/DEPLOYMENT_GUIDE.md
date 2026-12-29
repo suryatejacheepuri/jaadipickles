@@ -106,6 +106,27 @@ Kubernetes secrets) and never from source or images.
 6. `/health/ready` is healthy on every instance, and the logs show no `No email provider configured`
    warning.
 
+## Azure Static Web Apps + App Service (current GitHub workflows)
+
+The repo ships two Azure workflows on `main`:
+
+| Workflow | Target |
+|---|---|
+| `main_jaadipickles.yml` | ASP.NET Core API → App Service (e.g. `jaadipickles-….azurewebsites.net`) |
+| `azure-static-web-apps-….yml` | Angular **browser** bundle → Static Web App |
+
+The SWA build publishes `dist/food-commerce-web/browser`. `staticwebapp.config.json` in the web
+project proxies `/api/*` and `/hubs/*` to the App Service URL so the SPA keeps same-origin
+`/api/v1` calls and refresh cookies work.
+
+On the **API** App Service set at least:
+
+- `Auth__PublicAppUrl` — your SWA public URL (custom domain or `*.azurestaticapps.net`)
+- `ConnectionStrings__FoodCommerce`, `Jwt__SigningKey`, `FileStorage__*` (or `Media__*`) as above
+
+Without the proxy, a static-only SWA deploy cannot reach a separate API host without changing the
+cookie/CORS model described in **Topology**.
+
 ## Local development
 
 See the repository [README](../../README.md). `docker-compose.yml` starts SQL Server with

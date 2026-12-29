@@ -1,0 +1,21 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/assets/*", "/*.{css,js,map,ico,png,jpg,jpeg,gif,svg,webp,woff,woff2,txt,json}"]
+  },
+  "routes": [
+    {
+      "route": "/api/*",
+      "rewrite": "https://jaadipickles-cgftf7d5etdderfy.centralindia-01.azurewebsites.net/api/*"
+    },
+    {
+      "route": "/hubs/*",
+      "rewrite": "https://jaadipickles-cgftf7d5etdderfy.centralindia-01.azurewebsites.net/hubs/*"
+    }
+  ],
+  "globalHeaders": {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin"
+  }
+}
