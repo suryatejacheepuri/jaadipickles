@@ -115,9 +115,11 @@ The repo ships two Azure workflows on `main`:
 | `main_jaadipickles.yml` | ASP.NET Core API → App Service (e.g. `jaadipickles-….azurewebsites.net`) |
 | `azure-static-web-apps-….yml` | Angular **browser** bundle → Static Web App |
 
-The SWA build publishes `dist/food-commerce-web/browser`. `staticwebapp.config.json` in the web
-project proxies `/api/*` and `/hubs/*` to the App Service URL so the SPA keeps same-origin
-`/api/v1` calls and refresh cookies work.
+The SWA workflow builds with `npm run build`, copies `staticwebapp.config.json` into
+`dist/food-commerce-web/browser`, and promotes `index.csr.html` to `index.html` (required by SWA
+when using the Angular application builder with SSR). Deploy uses `skip_app_build: true` so Oryx
+does not miss the `dist` folder. The config proxies `/api/*` and `/hubs/*` to App Service so the
+SPA keeps same-origin `/api/v1` and refresh cookies work.
 
 On the **API** App Service set at least:
 
