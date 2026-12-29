@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="Jaadi Pickles">
+  <rect width="40" height="40" rx="8" fill="#fdfaf4"/>
+  <rect x="12" y="4" width="16" height="5" rx="1.5" fill="#1b3a2a" opacity="0.85"/>
+  <path d="M10.5 10h19l2 4.5V32a4 4 0 0 1-4 4h-15a4 4 0 0 1-4-4V14.5z" fill="none" stroke="#1b3a2a" stroke-width="2"/>
+  <path d="M12 21.5c3.2-2 6.3 2 9.5 0s5.8-1.8 7 0" fill="none" stroke="#c9912b" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="16" cy="28" r="1.6" fill="#c9912b"/>
+  <circle cx="22" cy="29.5" r="1.2" fill="#c9912b"/>
+  <circle cx="25.5" cy="26.5" r="1" fill="#c9912b"/>
+</svg>

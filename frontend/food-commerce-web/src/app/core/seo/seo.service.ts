@@ -90,7 +90,7 @@ export class SeoService {
       '@type': 'Organization',
       name: SITE_NAME,
       url: this.siteBase,
-      logo: joinSiteUrl(this.siteBase, '/favicon.ico'),
+      logo: joinSiteUrl(this.siteBase, '/favicon.svg'),
       sameAs: [],
     });
   }
