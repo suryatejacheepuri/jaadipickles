@@ -180,6 +180,50 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                     b.ToTable("CategoryAttributeDefinitions", "catalog");
                 });
 
+            modelBuilder.Entity("FoodCommerce.Domain.Catalog.CategoryImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AltText")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsBanner")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId", "DisplayOrder");
+
+                    b.ToTable("CategoryImages", "catalog");
+                });
+
             modelBuilder.Entity("FoodCommerce.Domain.Catalog.Inventory", b =>
                 {
                     b.Property<Guid>("VariantId")
@@ -2004,6 +2048,17 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("FoodCommerce.Domain.Catalog.CategoryImage", b =>
+                {
+                    b.HasOne("FoodCommerce.Domain.Catalog.Category", "Category")
+                        .WithMany("Images")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("FoodCommerce.Domain.Catalog.Inventory", b =>
                 {
                     b.HasOne("FoodCommerce.Domain.Catalog.ProductVariant", "Variant")
@@ -2417,6 +2472,8 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                     b.Navigation("AttributeDefinitions");
 
                     b.Navigation("Children");
+
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("FoodCommerce.Domain.Catalog.Product", b =>

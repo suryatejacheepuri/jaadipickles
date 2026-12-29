@@ -83,6 +83,18 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
     }
 }
 
+internal sealed class CategoryImageConfiguration : IEntityTypeConfiguration<CategoryImage>
+{
+    public void Configure(EntityTypeBuilder<CategoryImage> builder)
+    {
+        builder.ToTable("CategoryImages", Schemas.Catalog);
+        builder.Property(i => i.Url).HasMaxLength(1024).IsRequired();
+        builder.Property(i => i.AltText).HasMaxLength(256).IsRequired();
+        builder.HasOne(i => i.Category).WithMany(c => c.Images).HasForeignKey(i => i.CategoryId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(i => new { i.CategoryId, i.DisplayOrder });
+    }
+}
+
 internal sealed class ProductImageConfiguration : IEntityTypeConfiguration<ProductImage>
 {
     public void Configure(EntityTypeBuilder<ProductImage> builder)

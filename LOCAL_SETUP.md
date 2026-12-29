@@ -12,7 +12,7 @@ On your dev machine (PowerShell), from the repo root:
 cd D:\SuryaProjects\jaadipickles
 git checkout main
 git pull origin main
-docker compose up -d sqlserver
+docker compose up -d sqlserver azurite
 ```
 
 Wait until SQL is healthy (about 30–60 seconds on first start):
@@ -45,6 +45,24 @@ Open **http://localhost:4200**. The Angular dev server proxies `/api` to the API
 
 Prerequisites: Docker Desktop running, .NET SDK 10 (`global.json`), Node.js 22, npm.
 
+### Azure Blob uploads (admin images)
+
+Local default uses **Azurite** via `appsettings.Development.json` (`Media__*` / `docker compose up -d azurite`).
+
+To use your **real Azure Storage** account on the laptop (instead of Azurite), set these in the **same terminal** before `dotnet run` — never commit the connection string:
+
+```powershell
+$env:FileStorage__AzureConnectionString = "<your-connection-string>"
+$env:FileStorage__AzureContainer = "content"
+$env:FileStorage__ContentRootPath = "Content"
+$env:FileStorage__MaxFileSizeBytes = "10485760"
+dotnet run --project backend\FoodCommerce.Api
+```
+
+Or use user secrets from the repo root: `dotnet user-secrets set "FileStorage:AzureConnectionString" "<value>" --project backend\FoodCommerce.Api` (and the other `FileStorage:*` keys).
+
+Uploaded blobs are stored under `Content/catalog/yyyy/MM/…` in the `content` container. Public URLs must match your container’s blob access settings (container public read or CDN).
+
 ### Common “app not loading” causes
 
 | Symptom | Likely cause | Fix |
@@ -60,7 +78,7 @@ Prerequisites: Docker Desktop running, .NET SDK 10 (`global.json`), Node.js 22, 
 
 ```bash
 git checkout main && git pull origin main
-docker compose up -d sqlserver
+docker compose up -d sqlserver azurite
 # wait: docker inspect -f '{{.State.Health.Status}}' jaadi-sql  →  healthy
 dotnet run --project backend/FoodCommerce.Api
 ```

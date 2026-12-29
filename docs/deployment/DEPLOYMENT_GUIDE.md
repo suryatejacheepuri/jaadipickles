@@ -54,6 +54,13 @@ Kubernetes secrets) and never from source or images.
 | `RateLimiting__LoginPerEmail__*` | no | no | Per-email sign-in throttle (default 20 / 15 min) |
 | `RateLimiting__*` | no | no | Other defaults in `appsettings.json` |
 | `Email__Provider` and provider settings | **yes before launch** | **yes** | **Not implemented yet.** Without a provider, verification and reset emails are not sent (a warning is logged without the link). |
+| `Media__AzureBlobConnectionString` | yes (prod) | **yes** | Storage account for catalog images (products, categories, banners). |
+| `Media__ContainerName` | no | no | Default `catalog-media`. Create the container or allow the API to create it on first upload. |
+| `Media__PublicBaseUrl` | recommended | no | CDN or blob public base URL returned to the storefront (e.g. `https://cdn.jaadipickles.com/catalog-media`). |
+| `FileStorage__AzureConnectionString` | alt. to Media | **yes** | Same as `Media__AzureBlobConnectionString` when using existing App Service settings. |
+| `FileStorage__AzureContainer` | alt. | no | Maps to container name (e.g. `content`). |
+| `FileStorage__ContentRootPath` | no | no | Blob folder prefix inside the container (e.g. `Content` → blobs under `Content/catalog/...`). |
+| `FileStorage__MaxFileSizeBytes` | no | no | Max upload size (e.g. `10485760` for 10 MB). |
 
 ## Database
 

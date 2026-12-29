@@ -45,6 +45,26 @@ public sealed record AdminCategoryListItemDto(
     bool ShowInNavigation,
     string? ImageUrl);
 
+public sealed record AdminCategoryImageDto(
+    Guid Id,
+    string Url,
+    string AltText,
+    int Width,
+    int Height,
+    int DisplayOrder,
+    bool IsPrimary,
+    bool IsBanner);
+
+public sealed record UpsertAdminCategoryImageRequest(
+    Guid? Id,
+    string Url,
+    string AltText,
+    int Width,
+    int Height,
+    int DisplayOrder,
+    bool IsPrimary,
+    bool IsBanner);
+
 public sealed record AdminCategoryDetailDto(
     Guid Id,
     string Name,
@@ -59,7 +79,8 @@ public sealed record AdminCategoryDetailDto(
     string? BannerImageUrl,
     string? SeoTitle,
     string? SeoDescription,
-    string? SeoKeywords);
+    string? SeoKeywords,
+    IReadOnlyList<AdminCategoryImageDto> Images);
 
 public sealed record UpsertAdminCategoryRequest(
     string Name,
@@ -74,7 +95,8 @@ public sealed record UpsertAdminCategoryRequest(
     string? BannerImageUrl,
     string? SeoTitle,
     string? SeoDescription,
-    string? SeoKeywords);
+    string? SeoKeywords,
+    IReadOnlyList<UpsertAdminCategoryImageRequest>? Images);
 
 public sealed record AdminProductListItemDto(
     Guid Id,

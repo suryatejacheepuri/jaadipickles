@@ -144,6 +144,13 @@ internal sealed partial class AdminCatalogService(
             CreatedAtUtc = now,
             UpdatedAtUtc = now,
         };
+        var images = request.Images ?? [];
+        if (images.Count > 0)
+        {
+            SyncCategoryImages(category, images, now);
+            ApplyLegacyCategoryUrls(category);
+        }
+
         db.Categories.Add(category);
         Audit(AuditActions.CategoryCreated, actorUserId, nameof(Category), category.Id, client, now, new { category.Name, category.Slug });
         await db.SaveChangesAsync(cancellationToken);
@@ -163,7 +170,7 @@ internal sealed partial class AdminCatalogService(
             return err;
         }
 
-        var category = await db.Categories.SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var category = await db.Categories.Include(c => c.Images).SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (category is null)
         {
             return new Error(AdminErrorCodes.CategoryNotFound, "Category not found.", ErrorType.NotFound);
@@ -190,6 +197,13 @@ internal sealed partial class AdminCatalogService(
         category.SeoDescription = request.SeoDescription;
         category.SeoKeywords = request.SeoKeywords;
         category.UpdatedAtUtc = now;
+        var images = request.Images ?? [];
+        if (images.Count > 0)
+        {
+            SyncCategoryImages(category, images, now);
+            ApplyLegacyCategoryUrls(category);
+        }
+
         Audit(AuditActions.CategoryUpdated, actorUserId, nameof(Category), category.Id, client, now, new { category.Name, category.Slug });
         EnqueueCategoryVisibility(category, client, now);
         await db.SaveChangesAsync(cancellationToken);
@@ -434,27 +448,34 @@ internal sealed partial class AdminCatalogService(
 
     private async Task<Result<AdminCategoryDetailDto>> MapCategoryAsync(Guid id, CancellationToken cancellationToken)
     {
-        var dto = await db.Categories.AsNoTracking()
-            .Where(c => c.Id == id)
-            .Select(c => new AdminCategoryDetailDto(
-                c.Id,
-                c.Name,
-                c.Slug,
-                c.Description,
-                c.ParentCategoryId,
-                c.DisplayOrder,
-                c.IsActive,
-                c.IsVisible,
-                c.ShowInNavigation,
-                c.ImageUrl,
-                c.BannerImageUrl,
-                c.SeoTitle,
-                c.SeoDescription,
-                c.SeoKeywords))
-            .SingleOrDefaultAsync(cancellationToken);
-        return dto is null
-            ? new Error(AdminErrorCodes.CategoryNotFound, "Category not found.", ErrorType.NotFound)
-            : dto;
+        var category = await db.Categories.AsNoTracking()
+            .Include(c => c.Images)
+            .SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (category is null)
+        {
+            return new Error(AdminErrorCodes.CategoryNotFound, "Category not found.", ErrorType.NotFound);
+        }
+
+        var images = category.Images
+            .OrderBy(i => i.DisplayOrder)
+            .Select(i => new AdminCategoryImageDto(i.Id, i.Url, i.AltText, i.Width, i.Height, i.DisplayOrder, i.IsPrimary, i.IsBanner))
+            .ToList();
+        return new AdminCategoryDetailDto(
+            category.Id,
+            category.Name,
+            category.Slug,
+            category.Description,
+            category.ParentCategoryId,
+            category.DisplayOrder,
+            category.IsActive,
+            category.IsVisible,
+            category.ShowInNavigation,
+            category.ImageUrl,
+            category.BannerImageUrl,
+            category.SeoTitle,
+            category.SeoDescription,
+            category.SeoKeywords,
+            images);
     }
 
     private static CommerceBanner MapToBanner(CommerceBanner banner, UpsertAdminBannerRequest request, DateTimeOffset now)
