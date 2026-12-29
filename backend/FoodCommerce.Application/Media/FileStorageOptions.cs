@@ -16,4 +16,7 @@ public sealed class FileStorageOptions
     public string? ContentRootPath { get; set; }
 
     public long? MaxFileSizeBytes { get; set; }
+
+    /// <summary>Public CDN or blob base URL returned after upload (maps to <see cref="MediaOptions.PublicBaseUrl"/>).</summary>
+    public string? PublicBaseUrl { get; set; }
 }

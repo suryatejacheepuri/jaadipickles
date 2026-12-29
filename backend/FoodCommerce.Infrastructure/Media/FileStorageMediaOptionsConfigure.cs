@@ -37,5 +37,11 @@ internal sealed class FileStorageMediaOptionsConfigure(IConfiguration configurat
         {
             options.MaxUploadBytes = parsed;
         }
+
+        var publicBase = fileStorage[nameof(FileStorageOptions.PublicBaseUrl)];
+        if (!string.IsNullOrWhiteSpace(publicBase))
+        {
+            options.PublicBaseUrl = publicBase.TrimEnd('/');
+        }
     }
 }

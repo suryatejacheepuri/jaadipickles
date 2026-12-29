@@ -1,3 +1,4 @@
+using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using FoodCommerce.Application.Common;
@@ -33,36 +34,59 @@ internal sealed partial class AzureBlobMediaStorage(
             ? "catalog"
             : $"{settings.ContentRootPath.Trim('/')}/catalog";
         var blobName = $"{prefix}/{DateTime.UtcNow:yyyy/MM}/{Guid.NewGuid():N}-{safeName}";
-        var client = new BlobContainerClient(settings.AzureBlobConnectionString, settings.ContainerName);
-        await client.CreateIfNotExistsAsync(PublicAccessType.Blob, cancellationToken: cancellationToken);
-        var blob = client.GetBlobClient(blobName);
 
-        await blob.UploadAsync(
-            content,
-            new BlobUploadOptions
+        try
+        {
+            var client = new BlobContainerClient(settings.AzureBlobConnectionString, settings.ContainerName);
+            // Do not request blob-level public access here — many storage accounts forbid it and throw 403.
+            await client.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
+            var blob = client.GetBlobClient(blobName);
+
+            await blob.UploadAsync(
+                content,
+                new BlobUploadOptions
+                {
+                    HttpHeaders = new BlobHttpHeaders { ContentType = contentType },
+                },
+                cancellationToken);
+
+            if (!TryBuildPublicUrl(settings, blobName, out var url))
             {
-                HttpHeaders = new BlobHttpHeaders { ContentType = contentType },
-            },
-            cancellationToken);
+                return new Error(
+                    "media_url_not_configured",
+                    "Set Media__PublicBaseUrl (recommended) or use a standard Azure Storage connection string with AccountName.",
+                    ErrorType.Validation);
+            }
 
-        var url = BuildPublicUrl(settings, blobName);
-        LogUploaded(logger, blobName, url);
-        return new MediaUploadResult(url, blobName, contentType, content.Length);
+            LogUploaded(logger, blobName, url);
+            return new MediaUploadResult(url, blobName, contentType, content.Length);
+        }
+        catch (RequestFailedException ex)
+        {
+            LogUploadFailed(logger, ex, settings.ContainerName, blobName);
+            return new Error(
+                "media_upload_failed",
+                "Could not save the image to blob storage. Verify the storage connection string, container name, and that the API identity can write blobs.",
+                ErrorType.Validation);
+        }
     }
 
-    private static string BuildPublicUrl(MediaOptions settings, string blobName)
+    private static bool TryBuildPublicUrl(MediaOptions settings, string blobName, out string url)
     {
+        url = string.Empty;
         if (!string.IsNullOrWhiteSpace(settings.PublicBaseUrl))
         {
-            return $"{settings.PublicBaseUrl.TrimEnd('/')}/{blobName}";
+            url = $"{settings.PublicBaseUrl.TrimEnd('/')}/{blobName}";
+            return true;
         }
 
         if (TryParseAccountBlobBase(settings.AzureBlobConnectionString!, settings.ContainerName, out var baseUrl))
         {
-            return $"{baseUrl}/{blobName}";
+            url = $"{baseUrl}/{blobName}";
+            return true;
         }
 
-        throw new InvalidOperationException("Media: configure PublicBaseUrl or a valid AzureBlobConnectionString.");
+        return false;
     }
 
     private static bool TryParseAccountBlobBase(string connectionString, string containerName, out string baseUrl)
@@ -96,4 +120,7 @@ internal sealed partial class AzureBlobMediaStorage(
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "Uploaded catalog media to {BlobName} ({Url})")]
     private static partial void LogUploaded(ILogger logger, string blobName, string url);
+
+    [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "Blob upload failed for {BlobName} in container {ContainerName}")]
+    private static partial void LogUploadFailed(ILogger logger, Exception exception, string containerName, string blobName);
 }
