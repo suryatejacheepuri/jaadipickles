@@ -61,6 +61,9 @@ Kubernetes secrets) and never from source or images.
 | `FileStorage__AzureContainer` | alt. | no | Maps to container name (e.g. `content`). |
 | `FileStorage__ContentRootPath` | no | no | Blob folder prefix inside the container (e.g. `Content` → blobs under `Content/catalog/...`). |
 | `FileStorage__MaxFileSizeBytes` | no | no | Max upload size (e.g. `10485760` for 10 MB). |
+| `FileStorage__PublicBaseUrl` | recommended | no | Same as `Media__PublicBaseUrl` when using `FileStorage__*` only. |
+
+**Upload 500 / `server.error`:** usually missing `Media__PublicBaseUrl` / `FileStorage__PublicBaseUrl`, an invalid storage connection string, or the API cannot create/write the container. The API no longer requests blob public access on create (many accounts forbid it); enable public blob read on the container in Azure Portal if storefront URLs must be anonymous.
 
 ## Database
 
