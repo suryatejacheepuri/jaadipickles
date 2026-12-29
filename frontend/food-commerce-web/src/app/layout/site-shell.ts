@@ -78,9 +78,6 @@ import { Icon } from '../shared/ui/icon';
         </form>
 
         <div class="header__actions" aria-label="Account and bag">
-          <button type="button" class="header__icon-btn" disabled aria-disabled="true" aria-label="Wishlist (coming soon)">
-            <jp-icon name="heart" [size]="20" />
-          </button>
           <a routerLink="/cart" class="header__icon-btn" aria-label="View bag" data-testid="header-cart">
             <jp-icon name="bag" [size]="20" />
             @if (cart.itemCount() > 0) {

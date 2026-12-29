@@ -32,7 +32,7 @@ import { Logo } from '../../shared/ui/brand';
             <p class="auth__eyebrow">Pickles &middot; Podis &middot; Snacks</p>
             <p class="auth__headline">Traditional flavours, <em>made in small batches.</em></p>
             <p class="auth__copy">
-              Sign in to save favourites, check out faster and follow every order from our kitchen to your door.
+              Sign in to check out faster and follow every order from our kitchen to your door.
             </p>
           </div>
         </div>
