@@ -2,6 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { API_BASE_URL } from '../api/api';
+import { resolveCommerceHubUrl } from '../api/resolve-api-base-url';
 import { CartService } from '../cart/cart.service';
 import { CatalogService } from '../catalog/catalog.service';
 import { ToastService } from '../../shared/ui/toast';
@@ -44,7 +45,7 @@ export class CommerceRealtimeService {
       return;
     }
 
-    const hubUrl = '/hubs/commerce';
+    const hubUrl = resolveCommerceHubUrl(this.api);
     this.connection = new signalR.HubConnectionBuilder()
       .withUrl(hubUrl, { withCredentials: true })
       .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
