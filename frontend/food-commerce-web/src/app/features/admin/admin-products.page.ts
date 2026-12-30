@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminCategoryListItem, AdminProductListItem } from '../../core/admin/admin.models';
@@ -8,6 +8,9 @@ import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
 import { ToastService } from '../../shared/ui/toast';
+import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
+
+type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
 
 @Component({
   selector: 'jp-admin-products',
@@ -20,10 +23,42 @@ import { ToastService } from '../../shared/ui/toast';
     } @else if (error()) {
       <jp-error-state heading="Could not load products" (retry)="load()" />
     } @else {
+      <div class="admin-toolbar" data-testid="admin-products-toolbar">
+        <jp-field label="Search">
+          <input jpInput type="search" [value]="filterQuery()" (input)="onSearchInput($event)" placeholder="Name or category" />
+        </jp-field>
+        <jp-field label="Category">
+          <select jpInput [value]="filterCategoryName()" (change)="onCategoryFilter($event)">
+            <option value="">All categories</option>
+            @for (c of categories(); track c.id) {
+              <option [value]="c.name">{{ c.name }}</option>
+            }
+          </select>
+        </jp-field>
+        <jp-field label="Status">
+          <select jpInput [value]="filterStatus()" (change)="onStatusFilter($event)">
+            <option value="">All statuses</option>
+            @for (s of statusOptions; track s) {
+              <option [value]="s">{{ s }}</option>
+            }
+          </select>
+        </jp-field>
+        <button jpButton type="button" variant="ghost" (click)="clearFilters()">Clear filters</button>
+      </div>
+
       <table class="admin-table" data-testid="admin-products">
-        <thead><tr><th>Name</th><th>Category</th><th>Status</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+        <thead>
+          <tr>
+            <th><button type="button" class="th-sort" (click)="toggleSort('name')">Name {{ sortMark('name') }}</button></th>
+            <th><button type="button" class="th-sort" (click)="toggleSort('category')">Category {{ sortMark('category') }}</button></th>
+            <th><button type="button" class="th-sort" (click)="toggleSort('status')">Status {{ sortMark('status') }}</button></th>
+            <th><button type="button" class="th-sort" (click)="toggleSort('price')">Price {{ sortMark('price') }}</button></th>
+            <th><button type="button" class="th-sort" (click)="toggleSort('stock')">Stock {{ sortMark('stock') }}</button></th>
+            <th></th>
+          </tr>
+        </thead>
         <tbody>
-          @for (p of items(); track p.id) {
+          @for (p of filteredItems(); track p.id) {
             <tr>
               <td>{{ p.name }}</td>
               <td>{{ p.categoryName }}</td>
@@ -36,12 +71,16 @@ import { ToastService } from '../../shared/ui/toast';
                 <a [routerLink]="['/admin/pricing']" [queryParams]="{ productId: p.id }">Pricing</a>
               </td>
             </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">No products match the current filters.</td>
+            </tr>
           }
         </tbody>
       </table>
 
       <h2 class="jp-h2" style="margin-top: var(--jp-space-10)">Add draft product</h2>
-      <form [formGroup]="createForm" (ngSubmit)="create()" data-testid="admin-product-create">
+      <form class="admin-form" [formGroup]="createForm" (ngSubmit)="create()" data-testid="admin-product-create">
         <jp-field label="Name"><input jpInput formControlName="name" /></jp-field>
         <jp-field label="Category">
           <select jpInput formControlName="categoryId">
@@ -50,13 +89,25 @@ import { ToastService } from '../../shared/ui/toast';
             }
           </select>
         </jp-field>
-        <jp-field label="Default SKU"><input jpInput formControlName="sku" /></jp-field>
+        <jp-field label="SKU prefix"><input jpInput formControlName="sku" /></jp-field>
         <jp-field label="Selling price (INR)"><input jpInput type="number" formControlName="sellingPrice" /></jp-field>
+        <label class="jp-small admin-form__check">
+          <input type="checkbox" formControlName="useJarSizes" />
+          Add jar sizes (250 g, 300 g, 500 g, 1000 g)
+        </label>
         @if (createError()) {
           <jp-alert tone="danger" [heading]="createError()!" />
         }
         <button jpButton type="submit" [loading]="creating()">Create draft</button>
       </form>
+    }
+  `,
+  styles: `
+    .admin-form__check {
+      display: flex;
+      align-items: center;
+      gap: var(--jp-space-2);
+      min-height: 2.75rem;
     }
   `,
   styleUrl: './admin-layout.scss',
@@ -66,6 +117,8 @@ export class AdminProductsPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
 
+  readonly statusOptions = ['Draft', 'Published', 'Unpublished', 'Archived'];
+
   readonly loading = signal(true);
   readonly error = signal(false);
   readonly creating = signal(false);
@@ -73,11 +126,55 @@ export class AdminProductsPage implements OnInit {
   readonly items = signal<readonly AdminProductListItem[]>([]);
   readonly categories = signal<readonly AdminCategoryListItem[]>([]);
 
+  readonly filterQuery = signal('');
+  readonly filterCategoryName = signal('');
+  readonly filterStatus = signal('');
+  readonly sortKey = signal<ProductSortKey>('name');
+  readonly sortDir = signal<'asc' | 'desc'>('asc');
+
+  readonly filteredItems = computed(() => {
+    const q = this.filterQuery().trim().toLowerCase();
+    const categoryName = this.filterCategoryName();
+    const status = this.filterStatus();
+    let list = this.items().filter((p) => {
+      if (categoryName && p.categoryName !== categoryName) {
+        return false;
+      }
+      if (status && p.status !== status) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      return p.name.toLowerCase().includes(q) || p.categoryName.toLowerCase().includes(q);
+    });
+
+    const dir = this.sortDir() === 'asc' ? 1 : -1;
+    const key = this.sortKey();
+    list = [...list].sort((a, b) => {
+      switch (key) {
+        case 'category':
+          return a.categoryName.localeCompare(b.categoryName) * dir || a.name.localeCompare(b.name);
+        case 'status':
+          return a.status.localeCompare(b.status) * dir || a.name.localeCompare(b.name);
+        case 'price':
+          return (a.defaultPrice - b.defaultPrice) * dir || a.name.localeCompare(b.name);
+        case 'stock':
+          return (Number(b.inStock) - Number(a.inStock)) * dir || a.name.localeCompare(b.name);
+        default:
+          return a.name.localeCompare(b.name) * dir;
+      }
+    });
+
+    return list;
+  });
+
   readonly createForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
     categoryId: ['', Validators.required],
     sku: ['', Validators.required],
     sellingPrice: [199, [Validators.required, Validators.min(0)]],
+    useJarSizes: [true],
   });
 
   ngOnInit(): void {
@@ -107,12 +204,62 @@ export class AdminProductsPage implements OnInit {
     });
   }
 
+  onSearchInput(event: Event): void {
+    this.filterQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  onCategoryFilter(event: Event): void {
+    this.filterCategoryName.set((event.target as HTMLSelectElement).value);
+  }
+
+  onStatusFilter(event: Event): void {
+    this.filterStatus.set((event.target as HTMLSelectElement).value);
+  }
+
+  clearFilters(): void {
+    this.filterQuery.set('');
+    this.filterCategoryName.set('');
+    this.filterStatus.set('');
+  }
+
+  toggleSort(key: ProductSortKey): void {
+    if (this.sortKey() === key) {
+      this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
+      return;
+    }
+    this.sortKey.set(key);
+    this.sortDir.set('asc');
+  }
+
+  sortMark(key: ProductSortKey): string {
+    if (this.sortKey() !== key) {
+      return '';
+    }
+    return this.sortDir() === 'asc' ? '↑' : '↓';
+  }
+
   create(): void {
     if (this.createForm.invalid) {
       return;
     }
     const v = this.createForm.getRawValue();
     const price = Number(v.sellingPrice);
+    const skuPrefix = v.sku.trim().toUpperCase();
+    const variants = v.useJarSizes
+      ? standardJarVariants(skuPrefix, price)
+      : [
+          {
+            sku: skuPrefix,
+            name: 'Default',
+            basePrice: price,
+            sellingPrice: price,
+            discountPrice: null,
+            isDefault: true,
+            isActive: true,
+            displayOrder: 0,
+          },
+        ];
+
     this.creating.set(true);
     this.createError.set(null);
     this.admin
@@ -123,25 +270,18 @@ export class AdminProductsPage implements OnInit {
         isFeatured: false,
         isBestseller: false,
         isNewArrival: false,
-        variants: [
-          {
-            sku: v.sku.trim().toUpperCase(),
-            name: 'Default',
-            basePrice: price,
-            sellingPrice: price,
-            discountPrice: null,
-            isDefault: true,
-            isActive: true,
-            displayOrder: 0,
-          },
-        ],
+        variants,
         images: [],
         attributes: [],
       })
       .subscribe({
         next: () => {
           this.toast.success('Draft product created');
-          this.createForm.reset({ sellingPrice: 199, categoryId: this.categories()[0]?.id ?? '' });
+          this.createForm.reset({
+            sellingPrice: 199,
+            categoryId: this.categories()[0]?.id ?? '',
+            useJarSizes: true,
+          });
           this.creating.set(false);
           this.load();
         },

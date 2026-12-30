@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -26,6 +26,23 @@ type ShopState = 'idle' | 'loading' | 'ready' | 'error';
         <p class="jp-lead shop__lead">Search small-batch pickles, podis and snacks across our full catalogue.</p>
       </header>
 
+      <div class="shop__filter-bar">
+        <button
+          jpButton
+          type="button"
+          variant="secondary"
+          (click)="toggleFilters()"
+          [attr.aria-expanded]="filtersOpen()"
+          data-testid="shop-filters-toggle"
+        >
+          {{ filtersOpen() ? 'Hide filters' : 'Filters' }}
+          @if (activeFilterCount() > 0) {
+            <span class="shop__filter-count">({{ activeFilterCount() }})</span>
+          }
+        </button>
+      </div>
+
+      @if (filtersOpen()) {
       <form class="shop__filters" [formGroup]="filters" (ngSubmit)="applyFilters()" data-testid="shop-filters">
         <jp-field label="Search" hint="Names, descriptions and categories">
           <input jpInput type="search" formControlName="q" autocomplete="off" data-testid="shop-search" />
@@ -75,6 +92,7 @@ type ShopState = 'idle' | 'loading' | 'ready' | 'error';
           <button jpButton type="button" variant="ghost" (click)="resetFilters()">Reset</button>
         </div>
       </form>
+      }
 
       @switch (state()) {
         @case ('loading') {
@@ -131,6 +149,18 @@ export class ShopPage implements OnInit {
   protected readonly loadingMore = signal(false);
   protected readonly clientFilterError = signal<string | null>(null);
   protected readonly serverFilterError = signal<string | null>(null);
+  protected readonly filtersOpen = signal(false);
+
+  protected readonly activeFilterCount = computed(() => {
+    const v = this.filters.getRawValue();
+    let count = 0;
+    if (v.q.trim()) count++;
+    if (v.minPrice.trim() || v.maxPrice.trim()) count++;
+    if (v.inStockOnly) count++;
+    if (v.categorySlug.trim()) count++;
+    if (v.sort !== 'newest') count++;
+    return count;
+  });
 
   private nextCursor: string | null = null;
   private lastParams: ProductListParams | null = null;
@@ -156,7 +186,10 @@ export class ShopPage implements OnInit {
     combineLatest([this.route.queryParamMap, this.route.paramMap])
       .pipe(
         map(([query]) => this.queryToForm(query)),
-        tap((patch) => this.filters.patchValue(patch, { emitEvent: false })),
+        tap((patch) => {
+          this.filters.patchValue(patch, { emitEvent: false });
+          this.filtersOpen.set(this.hasActiveFilters(patch));
+        }),
         switchMap(() => this.fetchPage(true)),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -180,7 +213,23 @@ export class ShopPage implements OnInit {
   }
 
   protected resetFilters(): void {
+    this.filtersOpen.set(false);
     void this.router.navigate(['/shop']);
+  }
+
+  protected toggleFilters(): void {
+    this.filtersOpen.update((open) => !open);
+  }
+
+  private hasActiveFilters(patch: Partial<typeof this.filters.value>): boolean {
+    return !!(
+      patch.q?.trim()
+      || patch.minPrice?.toString().trim()
+      || patch.maxPrice?.toString().trim()
+      || patch.inStockOnly
+      || patch.categorySlug?.trim()
+      || (patch.sort && patch.sort !== 'newest')
+    );
   }
 
   protected reload(): void {

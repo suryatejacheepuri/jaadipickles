@@ -35,6 +35,18 @@ internal static class GuestCartCookieExtensions
         request.Headers.Add("Cookie", $"{CookieName}={cookieValue}");
     }
 
+    public const string GuestCartHeaderName = "X-Jp-Guest-Cart";
+
+    public static void AttachGuestCartHeader(this HttpRequestMessage request, Guid? guestId)
+    {
+        if (guestId is null)
+        {
+            return;
+        }
+
+        request.Headers.TryAddWithoutValidation(GuestCartHeaderName, guestId.Value.ToString("D"));
+    }
+
     public static string? MergeGuestCartCookie(string? current, HttpResponseMessage response) =>
         response.GetGuestCartCookieValue() ?? current;
 }

@@ -83,8 +83,51 @@
     border-bottom: none;
     border-right: 1px solid var(--jp-color-border);
     min-height: 100vh;
-    padding-block: var(--jp-space-8);
+    padding-block: var(--jp-space-5);
+    padding-inline: var(--jp-space-4);
   }
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-4);
+  max-width: 28rem;
+  margin-top: var(--jp-space-4);
+
+  > button[jpButton] {
+    align-self: flex-start;
+    margin-top: var(--jp-space-2);
+  }
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jp-space-3);
+  align-items: flex-end;
+  margin-bottom: var(--jp-space-4);
+  padding: var(--jp-space-4);
+  border: 1px solid var(--jp-color-border);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-color-surface);
+}
+
+.admin-toolbar .jp-field {
+  min-width: 10rem;
+  flex: 1 1 10rem;
+}
+
+.admin-table th button.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 .admin-nav__head {
@@ -112,13 +155,14 @@
 
 .admin-nav__brand {
   font-family: var(--jp-font-display);
-  font-size: var(--jp-text-h3);
-  margin-bottom: var(--jp-space-6);
+  font-size: var(--jp-text-lg);
+  margin-bottom: var(--jp-space-4);
+  line-height: 1.2;
 }
 
 .admin-nav a {
   display: block;
-  padding: 0.65rem 0.75rem;
+  padding: 0.5rem 0.65rem;
   border-radius: var(--jp-radius-sm);
   color: var(--jp-color-text);
   text-decoration: none;

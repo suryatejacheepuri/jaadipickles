@@ -80,6 +80,7 @@
   background: var(--jp-color-surface);
   font-size: var(--jp-text-sm);
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .variant-pill--active {

@@ -2,9 +2,12 @@ import {
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
+  inject,
   input,
   signal,
 } from '@angular/core';
+import { API_BASE_URL } from '../../core/api/api';
+import { resolveCatalogImageUrl } from '../../core/catalog/resolve-catalog-image-url';
 
 export const CATALOG_IMAGE_FALLBACK = '/images/catalog/fallback.jpg';
 
@@ -55,6 +58,8 @@ export const CATALOG_IMAGE_FALLBACK = '/images/catalog/fallback.jpg';
   `,
 })
 export class CatalogImage {
+  private readonly apiBase = inject(API_BASE_URL);
+
   readonly src = input.required<string>();
   readonly width = input<number | undefined>();
   readonly height = input<number | undefined>();
@@ -64,7 +69,8 @@ export class CatalogImage {
   protected readonly useFallback = signal(false);
 
   protected displaySrc(): string {
-    return this.resolvedSrc() ?? this.src();
+    const raw = this.resolvedSrc() ?? this.src();
+    return resolveCatalogImageUrl(raw, this.apiBase) || raw;
   }
 
   protected onError(): void {

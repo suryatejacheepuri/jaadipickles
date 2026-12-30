@@ -89,7 +89,12 @@ if (allowedOrigins.Length > 0)
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(allowedOrigins)
     .AllowCredentials()
-    .WithHeaders("Content-Type", "Authorization", RequireCsrfHeaderAttribute.HeaderName, FoodCommerce.Api.Infrastructure.HttpContextExtensions.CorrelationIdHeader)
+    .WithHeaders(
+        "Content-Type",
+        "Authorization",
+        RequireCsrfHeaderAttribute.HeaderName,
+        GuestCartHeader.Name,
+        FoodCommerce.Api.Infrastructure.HttpContextExtensions.CorrelationIdHeader)
     .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
     .SetPreflightMaxAge(TimeSpan.FromHours(1))));
 

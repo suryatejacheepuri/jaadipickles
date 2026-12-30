@@ -145,11 +145,13 @@ import { ToastService } from '../../shared/ui/toast';
       margin-top: var(--jp-space-3);
     }
     .qty-btn {
-      width: 2rem;
-      height: 2rem;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
       border-radius: var(--jp-radius-full);
       border: 1px solid var(--jp-color-border);
       background: var(--jp-color-surface);
+      touch-action: manipulation;
+      cursor: pointer;
     }
     .cart-line__remove {
       display: block;
