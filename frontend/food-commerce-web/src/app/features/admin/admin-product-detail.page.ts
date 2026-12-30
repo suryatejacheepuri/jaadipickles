@@ -66,7 +66,9 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
 
         <h2 class="jp-h2">Images</h2>
         <jp-admin-image-gallery [images]="gallery()" (imagesChange)="onGalleryChange($event)" />
-        <button jpButton type="button" variant="secondary" [loading]="savingImages()" (click)="saveImages()">Save images</button>
+        <div class="admin-section-actions">
+          <button jpButton type="button" variant="secondary" [loading]="savingImages()" (click)="saveImages()">Save images</button>
+        </div>
 
         <h2 class="jp-h2">Variants</h2>
         @if (!hasJarSizes(p)) {

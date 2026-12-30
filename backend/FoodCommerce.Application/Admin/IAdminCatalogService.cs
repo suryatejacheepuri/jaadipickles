@@ -48,6 +48,8 @@ public interface IAdminCatalogService
 
     Task<Result<AdminBannerDto>> UpdateBannerAsync(Guid id, UpsertAdminBannerRequest request, Guid actorUserId, ClientContext client, CancellationToken cancellationToken);
 
+    Task<Result> DeleteBannerAsync(Guid id, Guid actorUserId, ClientContext client, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<AttributeDefinitionDto>> ListAttributeDefinitionsAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<AdminTaxClassDto>> ListTaxClassesAsync(CancellationToken cancellationToken);

@@ -128,6 +128,13 @@ public sealed class AdminCatalogController(IAdminCatalogService catalog) : Contr
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
     }
 
+    [HttpDelete("banners/{id:guid}")]
+    public async Task<IActionResult> DeleteBanner(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await catalog.DeleteBannerAsync(id, ActorId(), HttpContext.ToClientContext(), cancellationToken);
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+    }
+
     [HttpGet("attribute-definitions")]
     public async Task<IActionResult> AttributeDefinitions(CancellationToken cancellationToken) =>
         Ok(await catalog.ListAttributeDefinitionsAsync(cancellationToken));

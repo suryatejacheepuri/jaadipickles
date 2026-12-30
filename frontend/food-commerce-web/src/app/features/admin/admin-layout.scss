@@ -91,14 +91,31 @@
 .admin-form {
   display: flex;
   flex-direction: column;
-  gap: var(--jp-space-4);
+  gap: var(--jp-space-5);
   max-width: 28rem;
   margin-top: var(--jp-space-4);
 
   > button[jpButton] {
     align-self: flex-start;
+    margin-top: var(--jp-space-3);
+  }
+
+  input[type='file'] {
+    display: block;
     margin-top: var(--jp-space-2);
   }
+}
+
+.admin-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jp-space-3);
+  margin-top: var(--jp-space-4);
+}
+
+.admin-section-actions {
+  margin-top: var(--jp-space-4);
+  margin-bottom: var(--jp-space-10);
 }
 
 .admin-toolbar {

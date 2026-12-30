@@ -12,6 +12,7 @@ import { Icon } from '../../shared/ui/icon';
 import { ProductRail } from '../../shared/ui/product-rail';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { ProductCardComponent } from '../../shared/ui/product-card';
+import { Button } from '../../shared/ui/button';
 import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-image';
 import { parseStorefrontLink } from '../../core/routing/storefront-link';
 
@@ -20,7 +21,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'jp-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CategoryCard, HeroCarousel, ProductRail, SectionHeader, ProductCardComponent, CatalogImage, Skeleton, ErrorState],
+  imports: [RouterLink, CategoryCard, HeroCarousel, ProductRail, SectionHeader, ProductCardComponent, CatalogImage, Button, Skeleton, ErrorState],
   template: `
     @if (auth.isAuthenticated()) {
       <section class="welcome-band">
@@ -82,20 +83,19 @@ type LoadState = 'loading' | 'ready' | 'error';
             <section class="promo section-pad">
               <div class="jp-container promo__grid">
                 @for (banner of home.promoBanners; track banner.id) {
-                  @let promo = storefrontLink(banner.linkUrl);
-                  <a class="promo-card" [routerLink]="promo.path" [queryParams]="promo.query">
+                  @let promo = storefrontLink(banner.linkUrl ?? '/shop');
+                  <article class="promo-card">
                     <jp-catalog-image
-                      [src]="banner.desktopImageUrl || fallback"
+                      class="promo-card__image"
+                      [src]="banner.desktopImageUrl || banner.mobileImageUrl || fallback"
+                      [alt]="banner.altText"
                       [width]="640"
                       [height]="360"
                     />
-                    <div class="promo-card__copy">
-                      <h3 class="jp-h3">{{ banner.title }}</h3>
-                      @if (banner.subtitle) {
-                        <p class="jp-small jp-muted">{{ banner.subtitle }}</p>
-                      }
-                    </div>
-                  </a>
+                    <a class="promo-card__cta" jpButton variant="secondary" [routerLink]="promo.path" [queryParams]="promo.query">
+                      {{ banner.callToActionText || 'Shop now' }}
+                    </a>
+                  </article>
                 }
               </div>
             </section>

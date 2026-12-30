@@ -28,32 +28,25 @@ import { Icon } from './icon';
             <jp-catalog-image
               class="hero__image"
               [src]="slide.desktopImageUrl || slide.mobileImageUrl || fallback"
+              [alt]="slide.altText"
               [width]="1440"
               [height]="560"
               priority
             />
             <div class="hero__veil" aria-hidden="true"></div>
-            <div class="hero__copy jp-container">
-              @if (primaryHeading()) {
-                <h1 class="hero__title jp-display">{{ slide.title }}</h1>
-              } @else {
-                <h2 class="hero__title jp-display">{{ slide.title }}</h2>
-              }
-              @if (slide.subtitle) {
-                <p class="hero__subtitle jp-lead">{{ slide.subtitle }}</p>
-              }
-              @if (slide.callToActionText && slide.linkUrl; as link) {
+            @if (slide.linkUrl; as link) {
+              <div class="hero__copy jp-container">
                 @if (isInternalStorefrontLink(link)) {
                   @let nav = storefrontLink(link);
                   <a jpButton size="lg" [routerLink]="nav.path" [queryParams]="nav.query">
-                    {{ slide.callToActionText }}
+                    {{ slide.callToActionText || 'Shop now' }}
                     <jp-icon name="arrow-right" [size]="18" />
                   </a>
                 } @else {
-                  <a jpButton size="lg" [href]="link">{{ slide.callToActionText }}</a>
+                  <a jpButton size="lg" [href]="link">{{ slide.callToActionText || 'Shop now' }}</a>
                 }
-              }
-            </div>
+              </div>
+            }
           </div>
         }
       }
