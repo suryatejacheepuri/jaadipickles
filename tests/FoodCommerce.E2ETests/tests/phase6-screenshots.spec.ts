@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
+  fillCheckoutDeliveryAddress,
   goToCart,
   newCustomer,
   open,
@@ -30,9 +31,7 @@ test.describe('Phase 6 screenshots', () => {
     await page.getByRole('button', { name: 'Add to cart' }).click();
     await goToCart(page);
     await page.getByTestId('cart-checkout').click();
-    await page.getByLabel('Address line 1').fill('42 Pickle Street');
-    await page.getByLabel('City').fill('Hyderabad');
-    await page.getByLabel('PIN code').fill('500032');
+    await fillCheckoutDeliveryAddress(page, '42 Pickle Street', 'Hyderabad');
     await page.getByTestId('checkout-pay').click();
     await expect(page.getByTestId('checkout-success')).toBeVisible({ timeout: 30_000 });
     await page.screenshot({
