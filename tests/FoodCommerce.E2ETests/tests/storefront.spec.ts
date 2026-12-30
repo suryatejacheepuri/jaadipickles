@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open } from './support';
+import { open, openShopFilters } from './support';
 
 test.describe('Storefront happy paths', () => {
   test('homepage shows hero and product rails', async ({ page }) => {
@@ -11,6 +11,7 @@ test.describe('Storefront happy paths', () => {
   test('shop lists products and supports search', async ({ page }) => {
     await open(page, '/shop');
     await expect(page.getByTestId('shop-grid')).toBeVisible();
+    await openShopFilters(page);
     await page.getByTestId('shop-search').fill('mango');
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page.getByTestId('shop-count')).toContainText('shown');
@@ -35,6 +36,7 @@ test.describe('Storefront edge cases', () => {
 
   test('no search hits shows empty state', async ({ page }) => {
     await open(page, '/shop');
+    await openShopFilters(page);
     await page.getByTestId('shop-search').fill('zzzz-no-product-jaadi');
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page.getByTestId('shop-empty')).toBeVisible();
