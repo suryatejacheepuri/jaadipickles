@@ -39,7 +39,7 @@ import { formatOrderStatus } from '../orders/order-status';
           <option [value]="s">{{ format(s) }}</option>
         }
       </select>
-      <button jpButton type="submit">Apply</button>
+      <button jpButton type="submit" data-testid="admin-orders-apply">Apply</button>
     </form>
 
     @if (loading()) {

@@ -145,6 +145,16 @@ export async function goToCart(page: Page): Promise<void> {
   await expect(page.getByTestId('cart-layout')).toBeVisible({ timeout: 30_000 });
 }
 
+/** Opens the collapsed shop filter panel (PR #22 hides filters behind a toggle). */
+export async function openShopFilters(page: Page): Promise<void> {
+  const panel = page.getByTestId('shop-filters');
+  if (await panel.isVisible().catch(() => false)) {
+    return;
+  }
+  await page.getByTestId('shop-filters-toggle').click();
+  await expect(panel).toBeVisible();
+}
+
 export async function fillCheckoutDeliveryAddress(
   page: Page,
   line1: string,
@@ -236,6 +246,7 @@ export async function advanceAdminFulfilmentToShipped(page: Page, trackingNumber
     if (status === 'Shipped') {
       await page.getByTestId('admin-tracking-number').fill(trackingNumber);
     }
+    await page.getByRole('button', { name: 'Save fulfilment' }).scrollIntoViewIfNeeded();
     await page.getByRole('button', { name: 'Save fulfilment' }).click();
     await expect(page.getByText('Fulfilment updated.')).toBeVisible({ timeout: 30_000 });
   }
