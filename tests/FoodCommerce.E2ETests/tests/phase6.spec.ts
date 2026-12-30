@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   advanceAdminFulfilmentToShipped,
+  fillCheckoutDeliveryAddress,
   goToCart,
   newCustomer,
   open,
@@ -24,9 +25,7 @@ test.describe('Phase 6 orders', () => {
     await page.getByRole('button', { name: 'Add to cart' }).click();
     await goToCart(page);
     await page.getByTestId('cart-checkout').click();
-    await page.getByLabel('Address line 1').fill('42 Pickle Street');
-    await page.getByLabel('City').fill('Hyderabad');
-    await page.getByLabel('PIN code').fill('500032');
+    await fillCheckoutDeliveryAddress(page, '42 Pickle Street', 'Hyderabad');
     await page.getByTestId('checkout-pay').click();
     await expect(page.getByTestId('checkout-success')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('complete-eta')).toBeVisible();
@@ -43,9 +42,7 @@ test.describe('Phase 6 orders', () => {
     await page.getByRole('button', { name: 'Add to cart' }).click();
     await goToCart(page);
     await page.getByTestId('cart-checkout').click();
-    await page.getByLabel('Address line 1').fill('7 Mango Lane');
-    await page.getByLabel('City').fill('Hyderabad');
-    await page.getByLabel('PIN code').fill('500032');
+    await fillCheckoutDeliveryAddress(page, '7 Mango Lane', 'Hyderabad');
     await page.getByTestId('checkout-pay').click();
     await expect(page.getByTestId('checkout-success')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('my-orders-link').click();
@@ -62,9 +59,7 @@ test.describe('Phase 6 orders', () => {
     await page.getByRole('button', { name: 'Add to cart' }).click();
     await goToCart(page);
     await page.getByTestId('cart-checkout').click();
-    await page.getByLabel('Address line 1').fill('Admin Flow Road');
-    await page.getByLabel('City').fill('Hyderabad');
-    await page.getByLabel('PIN code').fill('500032');
+    await fillCheckoutDeliveryAddress(page, 'Admin Flow Road', 'Hyderabad');
     await page.getByTestId('checkout-pay').click();
     await expect(page.getByTestId('complete-order-number')).toBeVisible({ timeout: 30_000 });
     const orderNumber = await page.getByTestId('complete-order-number').innerText();

@@ -109,7 +109,7 @@ export async function openClient(page: Page, target: '/' | '/shop'): Promise<voi
     }
     await expect(page.locator('jp-home-page')).toBeVisible();
   } else {
-    await expect(page.getByTestId('shop-filters')).toBeVisible();
+    await expect(page.getByTestId('shop-filters-toggle')).toBeVisible();
   }
   try {
     await page.waitForLoadState('networkidle', { timeout: 4_000 });
@@ -143,6 +143,17 @@ export async function signInTo(page: Page, email: string, password: string, retu
 export async function goToCart(page: Page): Promise<void> {
   await page.getByTestId('header-cart').click();
   await expect(page.getByTestId('cart-layout')).toBeVisible({ timeout: 30_000 });
+}
+
+export async function fillCheckoutDeliveryAddress(
+  page: Page,
+  line1: string,
+  city: string,
+  postalCode = '500032',
+): Promise<void> {
+  await page.getByLabel('Address line 1').fill(line1);
+  await page.getByLabel('City').fill(city);
+  await page.getByLabel('Postal / ZIP code').fill(postalCode);
 }
 
 /** Waits for a paid order row and opens its detail page. */

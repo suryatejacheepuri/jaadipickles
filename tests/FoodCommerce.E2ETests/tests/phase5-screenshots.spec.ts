@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { goToCart, newCustomer, open, screenshotDir, signUp } from './support';
+import { fillCheckoutDeliveryAddress, goToCart, newCustomer, open, screenshotDir, signUp } from './support';
 
 const MEDIA_DIR = screenshotDir('PHASE5_MEDIA_DIR', 'phase5');
 
@@ -24,9 +24,7 @@ test.describe('Phase 5 screenshots', () => {
       path: path.join(MEDIA_DIR, `checkout-${testInfo.project.name}.png`),
       fullPage: true,
     });
-    await page.getByLabel('Address line 1').fill('42 Pickle Street');
-    await page.getByLabel('City').fill('Hyderabad');
-    await page.getByLabel('PIN code').fill('500032');
+    await fillCheckoutDeliveryAddress(page, '42 Pickle Street', 'Hyderabad');
     await page.getByTestId('checkout-pay').click();
     await expect(page.getByTestId('checkout-success')).toBeVisible({ timeout: 30_000 });
     await page.screenshot({
