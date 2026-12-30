@@ -138,7 +138,7 @@ public sealed class CartController(
             return new CartOwner(userId, null);
         }
 
-        var guestId = guestCookie.Read(Request);
+        var guestId = guestCookie.Read(Request) ?? GuestCartHeader.Read(Request);
         if (guestId is null && createGuest)
         {
             guestId = Guid.NewGuid();

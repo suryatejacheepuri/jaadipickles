@@ -15,6 +15,18 @@
   margin: 0;
 }
 
+.shop__filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jp-space-3);
+  margin-bottom: var(--jp-space-4);
+}
+
+.shop__filter-count {
+  margin-left: 0.15rem;
+  font-weight: 600;
+}
+
 .shop__filters {
   display: grid;
   gap: var(--jp-space-4);

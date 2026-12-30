@@ -9,6 +9,7 @@ import { SeoService } from '../../core/seo/seo.service';
 import { Button } from '../../shared/ui/button';
 import { Field, Input } from '../../shared/ui/field';
 import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedback';
+import { POSTAL_CODE_PATTERN } from '../../core/validation/postal-code';
 import { controlError, indianMobile } from '../../shared/validation/validators';
 
 const INDIAN_STATES = [
@@ -106,8 +107,8 @@ const INDIAN_STATES = [
                         </select>
                       </label>
                     </div>
-                    <jp-field label="PIN code" [error]="fieldError('postalCode', 'PIN code')">
-                      <input jpInput formControlName="postalCode" type="text" inputmode="numeric" maxlength="6" />
+                    <jp-field label="Postal / ZIP code" [error]="fieldError('postalCode', 'Postal code')">
+                      <input jpInput formControlName="postalCode" type="text" autocapitalize="characters" maxlength="10" />
                     </jp-field>
                     <label class="checkout__checkbox">
                       <input type="checkbox" formControlName="saveNewAddress" />
@@ -285,7 +286,7 @@ export class CheckoutPage implements OnInit {
     landmark: [''],
     city: ['', Validators.required],
     state: [INDIAN_STATES[0], Validators.required],
-    postalCode: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+    postalCode: ['', [Validators.required, Validators.pattern(POSTAL_CODE_PATTERN), Validators.maxLength(10)]],
     countryCode: ['IN'],
     saveNewAddress: [true],
   });

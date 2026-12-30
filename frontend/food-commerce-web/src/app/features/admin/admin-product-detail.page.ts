@@ -10,6 +10,7 @@ import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
 import { ToastService } from '../../shared/ui/toast';
 import { AdminGalleryImage, AdminImageGallery } from './admin-image-gallery';
+import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
 
 @Component({
   selector: 'jp-admin-product-detail',
@@ -68,6 +69,19 @@ import { AdminGalleryImage, AdminImageGallery } from './admin-image-gallery';
         <button jpButton type="button" variant="secondary" [loading]="savingImages()" (click)="saveImages()">Save images</button>
 
         <h2 class="jp-h2">Variants</h2>
+        @if (!hasJarSizes(p)) {
+          <p class="jp-small jp-muted">Offer standard jar sizes for customers to choose at checkout.</p>
+          <button
+            jpButton
+            type="button"
+            variant="secondary"
+            [loading]="addingJarSizes()"
+            (click)="addJarSizes()"
+            data-testid="admin-product-add-jar-sizes"
+          >
+            Add jar sizes (250–1000 g)
+          </button>
+        }
         <table class="admin-table" data-testid="admin-product-variants">
           <thead><tr><th>SKU</th><th>Name</th><th>Active</th><th></th></tr></thead>
           <tbody>
@@ -103,6 +117,7 @@ export class AdminProductDetailPage implements OnInit {
   readonly archiving = signal(false);
   readonly formError = signal<string | null>(null);
   readonly savingImages = signal(false);
+  readonly addingJarSizes = signal(false);
   readonly product = signal<AdminProductDetail | null>(null);
   readonly gallery = signal<readonly AdminGalleryImage[]>([]);
 
@@ -235,6 +250,61 @@ export class AdminProductDetailPage implements OnInit {
         this.busy.set(false);
       },
     });
+  }
+
+  hasJarSizes(p: AdminProductDetail): boolean {
+    return hasStandardJarSizes(p.variants.map((v) => v.sku));
+  }
+
+  addJarSizes(): void {
+    const p = this.product();
+    if (!p || this.hasJarSizes(p)) {
+      return;
+    }
+
+    const defaultVariant = p.variants.find((v) => v.isDefault) ?? p.variants[0];
+    const price = defaultVariant?.sellingPrice ?? 199;
+    const skuPrefix = (defaultVariant?.sku ?? p.slug).replace(/-(250|300|500|1000)G$/i, '');
+    const drafts = standardJarVariants(skuPrefix, price);
+    const mapDraft = (draft: (typeof drafts)[number]) => ({
+      id: null as string | null,
+      ...draft,
+      inventory: {
+        quantityOnHand: 0,
+        quantityReserved: 0,
+        lowStockThreshold: 5,
+        trackInventory: true,
+        rowVersion: '',
+      },
+    });
+    const newVariants = drafts.map(mapDraft);
+    const replaceDefault = p.variants.length === 1 && defaultVariant?.name === 'Default';
+    const variants = replaceDefault
+      ? newVariants
+      : [
+          ...p.variants,
+          ...newVariants.filter((nv) => !p.variants.some((v) => v.sku.toUpperCase() === nv.sku.toUpperCase())),
+        ];
+
+    this.addingJarSizes.set(true);
+    this.admin
+      .updateProduct(
+        p.id,
+        toUpsertProductRequest(p, {
+          variants,
+        }),
+      )
+      .subscribe({
+        next: (updated) => {
+          this.product.set(updated);
+          this.toast.success('Jar sizes added');
+          this.addingJarSizes.set(false);
+        },
+        error: (err) => {
+          this.toast.error(err?.error?.title ?? 'Could not add jar sizes');
+          this.addingJarSizes.set(false);
+        },
+      });
   }
 
   archive(): void {

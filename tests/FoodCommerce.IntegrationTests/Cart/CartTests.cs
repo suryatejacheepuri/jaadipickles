@@ -64,6 +64,35 @@ public sealed class CartTests(SqlServerFixture database)
     }
 
     [Fact]
+    public async Task Guest_cart_header_identifies_cart_without_cookie()
+    {
+        var client = _api.CreateApiClient();
+        var detail = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/products/avakaya-mango-pickle");
+        var variantId = detail.GetProperty("variants")[0].GetProperty("id").GetGuid();
+
+        using var add = new HttpRequestMessage(HttpMethod.Post, "/api/v1/cart/items")
+        {
+            Content = JsonContent.Create(new { variantId, quantity = 1 }),
+        };
+        add.Headers.Add("X-Requested-With", "JaadiPickles");
+        var addResponse = await client.SendAsync(add);
+        var cart = await addResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var guestId = cart.GetProperty("guestSessionId").GetGuid();
+        Assert.NotEqual(Guid.Empty, guestId);
+
+        using var patch = new HttpRequestMessage(HttpMethod.Patch, $"/api/v1/cart/items/{cart.GetProperty("lines")[0].GetProperty("id").GetGuid()}")
+        {
+            Content = JsonContent.Create(new { quantity = 2, rowVersion = cart.GetProperty("rowVersion").GetString() }),
+        };
+        patch.Headers.Add("X-Requested-With", "JaadiPickles");
+        patch.AttachGuestCartHeader(guestId);
+        var patchResponse = await client.SendAsync(patch);
+        Assert.Equal(HttpStatusCode.OK, patchResponse.StatusCode);
+        var patched = await patchResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(2, patched.GetProperty("lines")[0].GetProperty("quantity").GetInt32());
+    }
+
+    [Fact]
     public async Task Price_change_surfaces_as_cart_issue_until_acknowledged()
     {
         var client = _api.CreateApiClient();

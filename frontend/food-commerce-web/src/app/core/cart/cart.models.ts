@@ -50,4 +50,6 @@ export interface Cart {
   readonly totals: CartTotals;
   readonly issues: readonly CartIssue[];
   readonly itemCount: number;
+  /** Present for guest carts when cookies are blocked (e.g. iOS Safari). */
+  readonly guestSessionId?: string | null;
 }

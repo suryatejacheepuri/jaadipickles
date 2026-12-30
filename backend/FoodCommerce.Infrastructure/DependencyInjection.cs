@@ -87,6 +87,7 @@ public static class DependencyInjection
         if (environment.IsEnvironment("Testing"))
         {
             services.AddSingleton<IMediaBlobStorage, TestingMediaBlobStorage>();
+            services.AddSingleton<ICatalogBlobReader, TestingCatalogBlobReader>();
         }
         else
         {
@@ -96,6 +97,7 @@ public static class DependencyInjection
                     "Configure blob storage via Media:AzureBlobConnectionString or FileStorage:AzureConnectionString (Azure App Service: FileStorage__AzureConnectionString).")
                 .ValidateOnStart();
             services.AddSingleton<IMediaBlobStorage, AzureBlobMediaStorage>();
+            services.AddSingleton<ICatalogBlobReader, CatalogBlobReader>();
         }
 
         services.AddScoped<AdminMediaService>();

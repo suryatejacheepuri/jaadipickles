@@ -15,7 +15,9 @@ internal sealed class UpsertAddressRequestValidator : AbstractValidator<UpsertAd
         RuleFor(x => x.Landmark).MaximumLength(120);
         RuleFor(x => x.City).NotEmpty().MaximumLength(80);
         RuleFor(x => x.State).NotEmpty().MaximumLength(80);
-        RuleFor(x => x.PostalCode).Matches(@"^\d{6}$").WithMessage("Enter a valid 6-digit PIN code.");
+        RuleFor(x => x.PostalCode)
+            .Matches(@"^[A-Za-z0-9][A-Za-z0-9\s\-]{0,9}$")
+            .WithMessage("Enter a valid postal or ZIP code (up to 10 characters).");
         RuleFor(x => x.CountryCode).Equal("IN");
     }
 }

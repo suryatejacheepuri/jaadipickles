@@ -394,7 +394,8 @@ internal sealed class CartService(
                 [],
                 new CartTotalsDto(0, 0, 0, 0, 0, "INR", null, false),
                 [],
-                0);
+                0,
+                owner.GuestId);
         }
 
         var issues = new List<CartIssueDto>();
@@ -462,7 +463,8 @@ internal sealed class CartService(
             pricedLines.Select(p => p.Line).ToList(),
             pricing.Totals,
             issues,
-            cart.Items.Sum(i => i.Quantity));
+            cart.Items.Sum(i => i.Quantity),
+            owner.GuestId);
     }
 
     private async Task<CommerceCart> GetOrCreateTrackedCartAsync(CartOwner owner, CancellationToken cancellationToken)

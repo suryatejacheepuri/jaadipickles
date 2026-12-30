@@ -39,7 +39,7 @@ import { ToastService } from '../../shared/ui/toast';
         </tbody>
       </table>
       <h2 class="jp-h2" style="margin-top: var(--jp-space-10)">Add category</h2>
-      <form [formGroup]="form" (ngSubmit)="submit()">
+      <form class="admin-form" [formGroup]="form" (ngSubmit)="submit()">
         <jp-field label="Name"><input jpInput formControlName="name" /></jp-field>
         <jp-field label="Slug (optional)"><input jpInput formControlName="slug" /></jp-field>
         @if (formError()) {

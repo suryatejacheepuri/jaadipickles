@@ -54,7 +54,8 @@ public sealed record CartDto(
     IReadOnlyList<CartLineDto> Lines,
     CartTotalsDto Totals,
     IReadOnlyList<CartIssueDto> Issues,
-    int ItemCount);
+    int ItemCount,
+    Guid? GuestSessionId = null);
 
 public sealed record AddCartItemRequest(Guid VariantId, int Quantity);
 

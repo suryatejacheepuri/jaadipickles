@@ -1,10 +1,16 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL, CSRF_HEADER } from '../api/api';
 import { AuthService } from '../auth/auth.service';
 import { Cart } from './cart.models';
+import {
+  GUEST_CART_HEADER,
+  GUEST_CART_SESSION_KEY,
+  readGuestCartSession,
+  writeGuestCartSession,
+} from './guest-cart-session';
 
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -43,11 +49,33 @@ export class CartService {
   readonly hasPriceChanges = computed(() => this.cartSignal().lines.some((l) => l.priceChanged));
 
   private cartOptions() {
+    let headers = new HttpHeaders({ [CSRF_HEADER.name]: CSRF_HEADER.value });
+    for (const [name, value] of Object.entries(this.guestCartHeaders())) {
+      headers = headers.set(name, value);
+    }
+
     return {
       withCredentials: true,
-      headers: { [CSRF_HEADER.name]: CSRF_HEADER.value },
+      headers,
       context: new HttpContext(),
     };
+  }
+
+  private guestCartHeaders(): Record<string, string> {
+    if (!this.isBrowser || this.auth.isAuthenticated()) {
+      return {};
+    }
+
+    const guestId = readGuestCartSession(sessionStorage) ?? this.readGuestIdCookie();
+    return guestId ? { [GUEST_CART_HEADER]: guestId } : {};
+  }
+
+  private persistGuestSession(cart: Cart): void {
+    if (!this.isBrowser || this.auth.isAuthenticated()) {
+      return;
+    }
+
+    writeGuestCartSession(sessionStorage, cart.guestSessionId);
   }
 
   async ensureLoaded(): Promise<void> {
@@ -80,6 +108,7 @@ export class CartService {
     try {
       const cart = await firstValueFrom(this.http.get<Cart>(`${this.api}/cart`, this.cartOptions()));
       this.cartSignal.set(cart);
+      this.persistGuestSession(cart);
       this.statusSignal.set('ready');
     } catch {
       this.statusSignal.set('error');
@@ -92,6 +121,7 @@ export class CartService {
         this.http.post<Cart>(`${this.api}/cart/items`, { variantId, quantity }, this.cartOptions()),
       );
       this.cartSignal.set(cart);
+      this.persistGuestSession(cart);
       this.statusSignal.set('ready');
       return cart;
     } catch (err) {
@@ -109,6 +139,7 @@ export class CartService {
       ),
     );
     this.cartSignal.set(cart);
+    this.persistGuestSession(cart);
     return cart;
   }
 
@@ -121,6 +152,7 @@ export class CartService {
       ),
     );
     this.cartSignal.set(cart);
+    this.persistGuestSession(cart);
     return cart;
   }
 
@@ -132,6 +164,7 @@ export class CartService {
       }),
     );
     this.cartSignal.set(cart);
+    this.persistGuestSession(cart);
     return cart;
   }
 
@@ -144,6 +177,7 @@ export class CartService {
       ),
     );
     this.cartSignal.set(cart);
+    this.persistGuestSession(cart);
     return cart;
   }
 
@@ -152,7 +186,7 @@ export class CartService {
       return;
     }
 
-    const guestId = this.readGuestIdCookie();
+    const guestId = readGuestCartSession(sessionStorage) ?? this.readGuestIdCookie();
     if (!guestId) {
       await this.refresh();
       return;
@@ -164,6 +198,7 @@ export class CartService {
       );
       this.cartSignal.set(cart);
       this.statusSignal.set('ready');
+      sessionStorage.removeItem(GUEST_CART_SESSION_KEY);
     } catch {
       await this.refresh();
     }
