@@ -144,6 +144,8 @@ export class AuthService {
 
   clearSession(): void {
     this.clearTimer();
+    this.initialized = null;
+    this.refreshInFlight = null;
     this.state.set(ANONYMOUS);
   }
 

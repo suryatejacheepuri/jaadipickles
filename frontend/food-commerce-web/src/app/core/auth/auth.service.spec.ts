@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthResponse } from './auth.models';
 import { authInterceptor } from './auth.interceptor';
-import { AuthService } from './auth.service';
+import { AuthService, SKIP_AUTH_REFRESH } from './auth.service';
 import { safeReturnUrl } from './auth.guards';
 
 const profile = {
@@ -112,10 +112,17 @@ describe('AuthService and authInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/auth/login'], expect.objectContaining({ queryParams: expect.objectContaining({ reason: 'session-expired' }) }));
   });
 
-  it('does not attempt a refresh for anonymous 401s', () => {
+  it('does not attempt a refresh for anonymous 401s', async () => {
+    const ready = auth.ensureInitialized();
+    backend.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await ready;
+    expect(auth.status()).toBe('anonymous');
+
     let status = 0;
     http.get('/api/v1/account/me').subscribe({ error: (e: { status: number }) => (status = e.status) });
-    backend.expectOne('/api/v1/account/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    const me = backend.expectOne('/api/v1/account/me');
+    expect(me.request.context.get(SKIP_AUTH_REFRESH)).toBeFalsy();
+    me.flush(null, { status: 401, statusText: 'Unauthorized' });
     backend.expectNone('/api/v1/auth/refresh');
     expect(status).toBe(401);
   });
