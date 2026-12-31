@@ -19,9 +19,11 @@ public sealed class RefreshCookieOptions
     /// silent refresh when a session may exist (avoids a 401 round trip for every anonymous visit).
     /// </summary>
     public string SessionHintName { get; set; } = "jp_has_session";
+
+    public string SameSite { get; set; } = "Strict";
 }
 
-/// <summary>Reads and writes the HttpOnly, Secure, SameSite=Strict refresh-token cookie.</summary>
+/// <summary>Reads and writes the HttpOnly, Secure refresh-token cookie.</summary>
 public sealed class RefreshTokenCookie(IOptions<RefreshCookieOptions> options)
 {
     private readonly RefreshCookieOptions _options = options.Value;
@@ -44,7 +46,7 @@ public sealed class RefreshTokenCookie(IOptions<RefreshCookieOptions> options)
     {
         HttpOnly = true,
         Secure = true,
-        SameSite = SameSiteMode.Strict,
+        SameSite = ParseSameSite(_options.SameSite),
         Path = _options.Path,
         Domain = _options.Domain,
         Expires = expires,
@@ -55,10 +57,18 @@ public sealed class RefreshTokenCookie(IOptions<RefreshCookieOptions> options)
     {
         HttpOnly = false,
         Secure = true,
-        SameSite = SameSiteMode.Strict,
+        SameSite = ParseSameSite(_options.SameSite),
         Path = "/",
         Domain = _options.Domain,
         Expires = expires,
         IsEssential = true,
     };
+
+    private static SameSiteMode ParseSameSite(string? value) =>
+        value?.Trim().ToLowerInvariant() switch
+        {
+            "none" => SameSiteMode.None,
+            "strict" => SameSiteMode.Strict,
+            _ => SameSiteMode.Lax,
+        };
 }

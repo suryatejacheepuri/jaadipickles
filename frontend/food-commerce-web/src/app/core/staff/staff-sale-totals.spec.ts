@@ -17,6 +17,8 @@ describe('staff-sale-totals', () => {
         imageUrl: null,
         unitPrice: 200,
         taxRatePercent: 5,
+        trackInventory: true,
+        quantityOnHand: 10,
         quantity: 2,
       },
     ];
