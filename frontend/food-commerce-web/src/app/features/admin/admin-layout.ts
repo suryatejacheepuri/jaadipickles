@@ -29,9 +29,9 @@ import { Icon } from '../../shared/ui/icon';
           [attr.aria-expanded]="drawerOpen()"
           aria-controls="admin-mobile-nav"
         >
-          <jp-icon name="menu" [size]="22" />
+          <jp-icon name="menu" [size]="20" />
         </button>
-        <jp-logo />
+        <jp-logo class="admin-topbar__logo" />
         <p class="jp-small jp-muted admin-topbar__label">{{ auth.canManageStaff() ? 'Admin' : 'Operations' }}</p>
       </header>
 

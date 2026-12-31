@@ -1,6 +1,7 @@
 @use '../../../styles/breakpoints' as bp;
 
 .admin-shell {
+  --admin-topbar-height: 3.125rem;
   min-height: 100vh;
   background: var(--jp-color-bg);
   display: grid;
@@ -13,8 +14,9 @@
 .admin-topbar {
   display: flex;
   align-items: center;
-  gap: var(--jp-space-3);
-  padding: var(--jp-space-3) var(--jp-space-4);
+  gap: var(--jp-space-2);
+  min-height: var(--admin-topbar-height);
+  padding: var(--jp-space-2) var(--jp-space-3);
   border-bottom: 1px solid var(--jp-color-border);
   background: var(--jp-color-bg-subtle);
   position: sticky;
@@ -26,12 +28,17 @@
   }
 }
 
+.admin-topbar__logo {
+  transform: scale(0.9);
+  transform-origin: left center;
+}
+
 .admin-topbar__menu {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--jp-color-border);
   border-radius: var(--jp-radius-sm);
   background: var(--jp-color-surface);
@@ -118,6 +125,62 @@
   margin-bottom: var(--jp-space-10);
 }
 
+.admin-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+  margin-bottom: var(--jp-space-3);
+}
+
+.admin-page-head__title {
+  margin: 0;
+}
+
+.admin-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jp-space-2);
+  min-height: 40px;
+  padding: 0 var(--jp-space-3);
+  border: 1px solid var(--jp-color-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-color-surface);
+  font-size: var(--jp-text-sm);
+  font-weight: var(--jp-weight-semibold);
+  color: var(--jp-color-text);
+  cursor: pointer;
+
+  @include bp.up(lg) {
+    display: none;
+  }
+}
+
+.admin-filter-toggle__label {
+  @include bp.down(sm) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+
+.admin-filter-toggle__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: var(--jp-radius-full);
+  background: var(--jp-color-primary);
+  color: var(--jp-cream-50);
+  font-size: var(--jp-text-xs);
+  font-weight: var(--jp-weight-bold);
+  line-height: 1;
+}
+
 .admin-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -128,6 +191,14 @@
   border: 1px solid var(--jp-color-border);
   border-radius: var(--jp-radius-md);
   background: var(--jp-color-surface);
+
+  @include bp.down(lg) {
+    display: none;
+
+    &.admin-toolbar--open {
+      display: flex;
+    }
+  }
 }
 
 .admin-toolbar .jp-field {
@@ -192,15 +263,19 @@
 }
 
 .admin-main {
-  padding: var(--jp-space-6) var(--jp-space-4) var(--jp-space-16);
+  padding: var(--jp-space-4) var(--jp-space-4) var(--jp-space-16);
 
   @include bp.down(lg) {
-    // Sticky mobile topbar otherwise covers filter forms and action buttons in E2E/viewports.
-    padding-top: 4.75rem;
+    // Clear the sticky mobile topbar without excess whitespace below it.
+    padding-top: calc(var(--admin-topbar-height) + var(--jp-space-3));
   }
 
   @include bp.up(md) {
     padding-inline: var(--jp-space-10);
+  }
+
+  @include bp.up(lg) {
+    padding-top: var(--jp-space-6);
   }
 }
 

@@ -27,6 +27,7 @@ const ICONS = {
   'log-out': '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
   jar: '<path d="M8 3.5h8v2.5H8z"/><path d="M7 6h10l1 2.5V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8.5z"/><path d="M6 11h12M6 16h12"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  sliders: '<path d="M4 7h3M4 12h8M4 17h5"/><circle cx="14" cy="7" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="12" cy="17" r="2.5"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;
