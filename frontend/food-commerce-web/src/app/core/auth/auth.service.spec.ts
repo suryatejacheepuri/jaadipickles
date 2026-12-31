@@ -112,6 +112,17 @@ describe('AuthService and authInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/auth/login'], expect.objectContaining({ queryParams: expect.objectContaining({ reason: 'session-expired' }) }));
   });
 
+  it('does not clear a session established while refresh was in flight', async () => {
+    const ready = auth.ensureInitialized();
+    const refresh = backend.expectOne('/api/v1/auth/refresh');
+    auth.login({ email: 'a@b.co', password: 'x' }).subscribe();
+    backend.expectOne('/api/v1/auth/login').flush(authResponse('fresh'));
+    refresh.flush(null, { status: 401, statusText: 'Unauthorized' });
+    await ready;
+    expect(auth.isAuthenticated()).toBe(true);
+    expect(auth.accessToken).toBe('fresh');
+  });
+
   it('does not attempt a refresh for anonymous 401s', async () => {
     const ready = auth.ensureInitialized();
     backend.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
