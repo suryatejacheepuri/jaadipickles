@@ -69,6 +69,20 @@ export const indianMobile: ValidatorFn = (control) => {
   return !value || normalizeIndianMobile(value) ? null : { mobile: true };
 };
 
+/** Sign-in identifier: email address or 10-digit Indian mobile (matches backend login). */
+export const emailOrIndianMobile: ValidatorFn = (control) => {
+  const value: string = (control.value ?? '').trim();
+  if (!value) {
+    return null;
+  }
+
+  if (value.includes('@')) {
+    return EMAIL_PATTERN.test(value) ? null : { email: true };
+  }
+
+  return normalizeIndianMobile(value) ? null : { loginIdentifier: true };
+};
+
 export const fullName: ValidatorFn = (control) => {
   const value: string = (control.value ?? '').trim();
   if (!value) {
@@ -108,6 +122,7 @@ const MESSAGES: Record<string, string | ((label: string) => string)> = {
   required: (label) => `${label} is required.`,
   email: 'Enter a valid email address.',
   mobile: 'Enter a valid 10-digit Indian mobile number.',
+  loginIdentifier: 'Enter a valid email address or 10-digit mobile number.',
   weakPassword: 'Use at least 10 characters with upper and lower case letters, a number and a symbol.',
   passwordTooLong: `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`,
   passwordRepeats: 'Avoid repeating the same character 4 or more times in a row.',

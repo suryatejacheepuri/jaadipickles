@@ -51,7 +51,7 @@ public static class AuthenticationSetup
             .AddPolicy(AuthorizationPolicies.Admin, p => p.RequireRole(Roles.Admin))
             .AddPolicy(AuthorizationPolicies.CatalogManagement, p => p.RequireRole(Roles.Admin, Roles.CatalogManager))
             .AddPolicy(AuthorizationPolicies.OrderManagement, p => p.RequireRole(Roles.Admin, Roles.OrderManager))
-            .AddPolicy(AuthorizationPolicies.StaffCounter, p => p.RequireRole(Roles.Staff));
+            .AddPolicy(AuthorizationPolicies.StaffCounter, p => p.RequireRole(Roles.Admin, Roles.Staff));
 
         return services;
     }

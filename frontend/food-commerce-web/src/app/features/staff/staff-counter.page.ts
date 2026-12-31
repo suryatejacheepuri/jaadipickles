@@ -98,11 +98,23 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
               @if (saleProblem()) {
                 <jp-alert tone="danger">{{ saleProblem() }}</jp-alert>
               }
+              <jp-field label="Customer mobile" [error]="checkoutError('customerMobile', 'Mobile')">
+                <input
+                  jpInput
+                  formControlName="customerMobile"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  (blur)="lookupCustomerByMobile()"
+                  (input)="customerLookup.set(null)"
+                />
+              </jp-field>
+              @if (customerLookup(); as found) {
+                <jp-alert tone="info">
+                  Found <strong>{{ found.fullName }}</strong> for this number. Confirm the name below or edit it.
+                </jp-alert>
+              }
               <jp-field label="Customer name" [error]="checkoutError('customerName', 'Name')">
                 <input jpInput formControlName="customerName" autocomplete="name" />
-              </jp-field>
-              <jp-field label="Customer mobile" [error]="checkoutError('customerMobile', 'Mobile')">
-                <input jpInput formControlName="customerMobile" inputmode="tel" autocomplete="tel" />
               </jp-field>
 
               <fieldset class="counter__pay-mode">
@@ -268,6 +280,8 @@ export class StaffCounterPage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly saleProblem = signal<string | null>(null);
   protected readonly checkoutSubmitted = signal(false);
+  protected readonly customerLookup = signal<{ fullName: string } | null>(null);
+  private lookupGeneration = 0;
 
   protected packVariants(variants: StaffCatalogProduct['variants']): StaffCatalogProduct['variants'] {
     return sortVariantsByPackSize(variants);
@@ -306,6 +320,31 @@ export class StaffCounterPage implements OnInit {
   protected onSearch(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.search.set(value);
+  }
+
+  protected async lookupCustomerByMobile(): Promise<void> {
+    const control = this.checkout.controls.customerMobile;
+    control.markAsTouched();
+    if (control.invalid) {
+      return;
+    }
+
+    const gen = ++this.lookupGeneration;
+    const mobile = control.value.trim();
+    try {
+      const hit = await this.staffApi.lookupCustomer(mobile);
+      if (gen !== this.lookupGeneration) {
+        return;
+      }
+
+      this.customerLookup.set({ fullName: hit.fullName });
+      this.checkout.controls.customerName.setValue(hit.fullName);
+      this.checkout.controls.customerName.markAsTouched();
+    } catch {
+      if (gen === this.lookupGeneration) {
+        this.customerLookup.set(null);
+      }
+    }
   }
 
   protected async loadCatalog(): Promise<void> {
@@ -400,6 +439,7 @@ export class StaffCounterPage implements OnInit {
         upiAmount: 0,
         note: '',
       });
+      this.customerLookup.set(null);
       this.checkoutSubmitted.set(false);
       void this.loadCatalog();
     } catch (err) {

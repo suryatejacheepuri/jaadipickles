@@ -19,6 +19,40 @@ internal sealed class StaffCounterService(
     TimeProvider timeProvider,
     IValidator<RecordStaffSaleRequest> saleValidator) : IStaffCounterService
 {
+    public async Task<Result<StaffCustomerLookupDto>> LookupCustomerByMobileAsync(string mobile, CancellationToken cancellationToken)
+    {
+        var normalized = MobileNumbers.NormalizeIndian(mobile);
+        if (normalized is null)
+        {
+            return new Error(StaffErrorCodes.InvalidSale, "Enter a valid customer mobile number.", ErrorType.Validation);
+        }
+
+        var user = await db.Users.AsNoTracking()
+            .Include(u => u.Roles)
+            .SingleOrDefaultAsync(u => u.MobileNumber == normalized, cancellationToken);
+        if (user is not null)
+        {
+            if (user.Roles.Any(r => r.RoleId == Roles.StaffId))
+            {
+                return new Error(StaffErrorCodes.CustomerNotFound, "No customer record for this number.", ErrorType.NotFound);
+            }
+
+            return new StaffCustomerLookupDto(user.FullName, normalized, "account");
+        }
+
+        var lastOrderName = await db.Orders.AsNoTracking()
+            .Where(o => o.CustomerMobile == normalized && o.CustomerName != "")
+            .OrderByDescending(o => o.PlacedAtUtc)
+            .Select(o => o.CustomerName)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (lastOrderName is not null)
+        {
+            return new StaffCustomerLookupDto(lastOrderName, normalized, "last_order");
+        }
+
+        return new Error(StaffErrorCodes.CustomerNotFound, "No previous customer found for this number.", ErrorType.NotFound);
+    }
+
     public async Task<IReadOnlyList<StaffCatalogProductDto>> GetCatalogAsync(string? search, CancellationToken cancellationToken)
     {
         var q = db.Products.AsNoTracking()

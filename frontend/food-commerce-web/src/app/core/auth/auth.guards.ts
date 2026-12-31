@@ -43,10 +43,17 @@ export const staffGuestGuard: CanActivateFn = async () => {
     return true;
   }
 
-  return auth.user()?.roles.includes('Staff')
-    ? router.createUrlTree(['/staff/counter'])
-    : router.createUrlTree(['/']);
+  const roles = auth.user()?.roles ?? [];
+  if (roles.includes('Staff') || roles.includes('Admin')) {
+    return router.createUrlTree(['/staff/counter']);
+  }
+
+  return router.createUrlTree(['/']);
 };
+
+function canUseStaffCounter(roles: readonly string[]): boolean {
+  return roles.includes('Staff') || roles.includes('Admin');
+}
 
 export const staffGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
@@ -54,10 +61,10 @@ export const staffGuard: CanActivateFn = async (_route, state) => {
   await auth.ensureInitialized();
 
   if (!auth.isAuthenticated()) {
-    return router.createUrlTree(['/staff/login'], { queryParams: { returnUrl: state.url } });
+    return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
   }
 
-  return auth.user()?.roles.includes('Staff') ? true : router.createUrlTree(['/']);
+  return canUseStaffCounter(auth.user()?.roles ?? []) ? true : router.createUrlTree(['/']);
 };
 
 /** Only allows same-site relative return URLs, preventing open redirects. */

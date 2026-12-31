@@ -8,7 +8,7 @@ import { applyServerFieldErrors, invalidFieldFocuser } from '../../shared/forms/
 import { Button } from '../../shared/ui/button';
 import { Alert } from '../../shared/ui/feedback';
 import { Field, Input, PasswordToggle } from '../../shared/ui/field';
-import { controlError, indianMobile } from '../../shared/validation/validators';
+import { controlError, emailOrIndianMobile } from '../../shared/validation/validators';
 
 @Component({
   selector: 'jp-staff-login-page',
@@ -24,8 +24,8 @@ import { controlError, indianMobile } from '../../shared/validation/validators';
         @if (problem(); as p) {
           <jp-alert tone="danger">{{ p.title }}</jp-alert>
         }
-        <jp-field label="Mobile number" [error]="error('mobile', 'Mobile')">
-          <input jpInput formControlName="mobile" inputmode="tel" autocomplete="tel" />
+        <jp-field label="Email or mobile" [error]="error('mobile', 'Email or mobile')">
+          <input jpInput formControlName="mobile" inputmode="text" autocomplete="username" placeholder="Email or 10-digit mobile" />
         </jp-field>
         <jp-field label="Password" [error]="error('password', 'Password')">
           <input jpInput #pw formControlName="password" type="password" autocomplete="current-password" />
@@ -57,7 +57,7 @@ export class StaffLoginPage {
   private readonly focusFirstInvalid = invalidFieldFocuser();
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    mobile: ['', [Validators.required, indianMobile]],
+    mobile: ['', [Validators.required, emailOrIndianMobile]],
     password: ['', [Validators.required]],
   });
   protected readonly submitting = signal(false);
@@ -86,7 +86,7 @@ export class StaffLoginPage {
     this.auth.login({ email: mobile.trim(), password }).subscribe({
       next: () => {
         const roles = this.auth.user()?.roles ?? [];
-        void this.router.navigateByUrl(roles.includes('Staff') ? '/staff/counter' : '/');
+        void this.router.navigateByUrl(roles.includes('Staff') || roles.includes('Admin') ? '/staff/counter' : '/');
       },
       error: (err: unknown) => {
         const problem = toApiProblem(err);

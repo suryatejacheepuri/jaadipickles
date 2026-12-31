@@ -43,8 +43,11 @@ public sealed record StaffSaleResultDto(
     decimal UpiAmount,
     DateTimeOffset PlacedAtUtc);
 
+public sealed record StaffCustomerLookupDto(string FullName, string MobileNumber, string Source);
+
 public static class StaffErrorCodes
 {
+    public const string CustomerNotFound = "staff.customer_not_found";
     public const string InvalidSale = "staff.invalid_sale";
     public const string InsufficientInventory = "staff.insufficient_inventory";
     public const string VariantNotFound = "staff.variant_not_found";

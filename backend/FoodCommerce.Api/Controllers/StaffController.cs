@@ -19,6 +19,15 @@ public sealed class StaffController(IStaffCounterService counter) : ControllerBa
     public async Task<IActionResult> Catalog([FromQuery] string? q, CancellationToken cancellationToken) =>
         Ok(await counter.GetCatalogAsync(q, cancellationToken));
 
+    [HttpGet("customers/lookup")]
+    [ProducesResponseType<StaffCustomerLookupDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> LookupCustomer([FromQuery] string mobile, CancellationToken cancellationToken)
+    {
+        var result = await counter.LookupCustomerByMobileAsync(mobile, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
     [HttpPost("sales")]
     [ProducesResponseType<StaffSaleResultDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
