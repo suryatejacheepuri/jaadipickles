@@ -135,6 +135,7 @@ public static class AuditActions
     public const string VariantInventoryAdjusted = "catalog.variant_inventory_adjusted";
     public const string BannerCreated = "catalog.banner_created";
     public const string BannerUpdated = "catalog.banner_updated";
+    public const string BannerDeleted = "catalog.banner_deleted";
 }
 
 public static class OutboxEventTypes

@@ -9,7 +9,12 @@ import express from 'express';
 import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
-const apiBase = (process.env['SSR_API_BASE_URL'] ?? 'http://127.0.0.1:5080/api/v1').replace(/\/$/, '');
+const localSsrApi = 'http://127.0.0.1:5080/api/v1';
+const appServiceApi =
+  'https://jaadipickles-cgftf7d5etdderfy.centralindia-01.azurewebsites.net/api/v1';
+const apiBase = (
+  process.env['SSR_API_BASE_URL'] ?? (process.env['NODE_ENV'] === 'production' ? appServiceApi : localSsrApi)
+).replace(/\/$/, '');
 const siteBase = (process.env['SITE_BASE_URL'] ?? 'http://localhost:4000').replace(/\/$/, '');
 
 const app = express();
@@ -20,7 +25,7 @@ app.use((_req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' data:; connect-src 'self' wss: https://api.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' data:; connect-src 'self' https://jaadipickles-cgftf7d5etdderfy.centralindia-01.azurewebsites.net wss: https://api.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   );
   next();
 });

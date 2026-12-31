@@ -104,4 +104,8 @@ export class AdminService {
   updateBanner(id: string, body: UpsertAdminBannerRequest): Observable<AdminBanner> {
     return this.http.put<AdminBanner>(this.url(`banners/${id}`), body);
   }
+
+  deleteBanner(id: string): Observable<void> {
+    return this.http.delete<void>(this.url(`banners/${id}`));
+  }
 }

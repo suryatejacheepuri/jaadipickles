@@ -2,6 +2,7 @@ import {
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
+  effect,
   inject,
   input,
   signal,
@@ -25,7 +26,7 @@ export const CATALOG_IMAGE_FALLBACK = '/images/catalog/fallback.jpg';
     @if (!useFallback()) {
       <img
         [src]="displaySrc()"
-        alt=""
+        [attr.alt]="alt() || null"
         [attr.width]="width()"
         [attr.height]="height()"
         [attr.loading]="priority() ? 'eager' : 'lazy'"
@@ -61,12 +62,21 @@ export class CatalogImage {
   private readonly apiBase = inject(API_BASE_URL);
 
   readonly src = input.required<string>();
+  readonly alt = input('');
   readonly width = input<number | undefined>();
   readonly height = input<number | undefined>();
   readonly priority = input(false, { transform: booleanAttribute });
 
   private readonly resolvedSrc = signal<string | null>(null);
   protected readonly useFallback = signal(false);
+
+  constructor() {
+    effect(() => {
+      this.src();
+      this.resolvedSrc.set(null);
+      this.useFallback.set(false);
+    });
+  }
 
   protected displaySrc(): string {
     const raw = this.resolvedSrc() ?? this.src();

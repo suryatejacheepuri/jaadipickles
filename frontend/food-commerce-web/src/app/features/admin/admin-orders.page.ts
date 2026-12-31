@@ -74,12 +74,18 @@ import { formatOrderStatus } from '../orders/order-status';
     }
   `,
   styles: `
+    @use '../../../styles/breakpoints' as bp;
+
     .admin-orders__filters {
       display: flex;
       flex-wrap: wrap;
       gap: var(--jp-space-3);
       margin-block: var(--jp-space-6);
-      align-items: center;
+      align-items: stretch;
+
+      @include bp.down(md) {
+        flex-direction: column;
+      }
     }
     .admin-orders__filters input,
     .admin-orders__filters select {
@@ -88,6 +94,11 @@ import { formatOrderStatus } from '../orders/order-status';
       border: 1px solid var(--jp-color-border);
       font: inherit;
       min-width: 12rem;
+      max-width: 100%;
+    }
+    .admin-orders__filters button[jpButton] {
+      scroll-margin-top: 5rem;
+      align-self: flex-start;
     }
   `,
   styleUrl: './admin-layout.scss',

@@ -5,16 +5,24 @@
 export const AZURE_APP_SERVICE_API_BASE =
   'https://jaadipickles-cgftf7d5etdderfy.centralindia-01.azurewebsites.net/api/v1';
 
+function isLocalDevHost(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1';
+}
+
+/**
+ * SWA often does not proxy `/api` (404 on catalog-media images). Use the App Service API
+ * for every deployed host; only local dev uses the Angular/vite `/api/v1` proxy.
+ */
 export function resolveBrowserApiBaseUrl(): string {
   if (typeof globalThis.location === 'undefined') {
-    return '/api/v1';
-  }
-
-  if (globalThis.location.hostname.endsWith('.azurestaticapps.net')) {
     return AZURE_APP_SERVICE_API_BASE;
   }
 
-  return '/api/v1';
+  if (isLocalDevHost(globalThis.location.hostname)) {
+    return '/api/v1';
+  }
+
+  return AZURE_APP_SERVICE_API_BASE;
 }
 
 export function resolveCommerceHubUrl(apiBase: string): string {

@@ -68,7 +68,7 @@ test.describe('Phase 6 orders', () => {
     await signInAdmin(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin/orders');
     await waitForAdminOrders(page);
     await page.getByTestId('admin-orders-search').fill(orderNumber.trim());
-    await page.getByTestId('admin-orders-apply').click();
+    await page.getByTestId('admin-orders-search').press('Enter');
     const orderLink = page.getByRole('link', { name: orderNumber.trim() });
     await expect(orderLink).toBeVisible({ timeout: 30_000 });
     await orderLink.click();

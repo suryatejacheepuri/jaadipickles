@@ -20,6 +20,15 @@ public sealed class AdminMediaController(AdminMediaService media) : ControllerBa
     public async Task<IActionResult> Upload(IFormFile file, CancellationToken cancellationToken)
     {
         var result = await media.UploadCatalogImageAsync(file, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+        if (!result.IsSuccess)
+        {
+            return this.ToProblem(result.Error!);
+        }
+
+        var upload = result.Value!;
+        var pathBase = Request.PathBase.HasValue ? Request.PathBase.Value : string.Empty;
+        var apiBase = $"{Request.Scheme}://{Request.Host}{pathBase}/api/v1".TrimEnd('/');
+        var proxyUrl = $"{apiBase}/storefront/catalog-media/{upload.BlobName.TrimStart('/')}";
+        return Ok(upload with { Url = proxyUrl });
     }
 }

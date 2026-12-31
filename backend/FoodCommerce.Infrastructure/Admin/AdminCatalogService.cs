@@ -432,6 +432,28 @@ internal sealed partial class AdminCatalogService(
         return MapBanner(updated);
     }
 
+    public async Task<Result> DeleteBannerAsync(
+        Guid id,
+        Guid actorUserId,
+        ClientContext client,
+        CancellationToken cancellationToken)
+    {
+        var banner = await db.Banners.SingleOrDefaultAsync(b => b.Id == id, cancellationToken);
+        if (banner is null)
+        {
+            return new Error(AdminErrorCodes.BannerNotFound, "Banner not found.", ErrorType.NotFound);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        db.Banners.Remove(banner);
+        Audit(AuditActions.BannerDeleted, actorUserId, nameof(Banner), banner.Id, client, now, new { banner.Title });
+        EnqueueBannerChanged(banner, client, now);
+        await db.SaveChangesAsync(cancellationToken);
+        cache.InvalidateHomepage();
+        await outboxDispatcher.DispatchPendingAsync(cancellationToken);
+        return Result.Success();
+    }
+
     public async Task<IReadOnlyList<AttributeDefinitionDto>> ListAttributeDefinitionsAsync(CancellationToken cancellationToken) =>
         await db.AttributeDefinitions.AsNoTracking()
             .Where(a => a.IsActive)

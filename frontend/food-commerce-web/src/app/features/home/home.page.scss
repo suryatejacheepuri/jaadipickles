@@ -48,25 +48,22 @@
 }
 
 .promo-card {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--jp-color-border);
   border-radius: var(--jp-radius-md);
   overflow: hidden;
-  text-decoration: none;
-  color: inherit;
   background: var(--jp-color-surface);
-
-  img {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-  }
 }
 
-.promo-card__copy {
-  display: grid;
-  gap: var(--jp-space-1);
-  padding: var(--jp-space-4);
+.promo-card__image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.promo-card__cta {
+  align-self: flex-start;
+  margin: var(--jp-space-4);
 }
 
 .brand-story {

@@ -3,6 +3,7 @@ import { AdminService } from '../../core/admin/admin.service';
 import { Button } from '../../shared/ui/button';
 import { Alert } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
+import { CatalogImage } from '../../shared/ui/catalog-image';
 
 export interface AdminGalleryImage {
   readonly url: string;
@@ -15,7 +16,7 @@ export interface AdminGalleryImage {
 @Component({
   selector: 'jp-admin-image-gallery',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Field, Input, Alert],
+  imports: [Button, Field, Input, Alert, CatalogImage],
   template: `
     <section class="admin-gallery">
       <div class="admin-gallery__toolbar">
@@ -36,7 +37,7 @@ export interface AdminGalleryImage {
       <ul class="admin-gallery__list">
         @for (img of images(); track img.url; let i = $index) {
           <li class="admin-gallery__item">
-            <img [src]="img.url" alt="" width="96" height="96" />
+            <jp-catalog-image class="admin-gallery__thumb" [src]="img.url" [width]="96" [height]="96" />
             <jp-field label="Alt text">
               <input jpInput [value]="img.altText" (input)="patchAlt(i, $event)" />
             </jp-field>
@@ -83,8 +84,9 @@ export interface AdminGalleryImage {
       border: 1px solid var(--jp-color-border);
       border-radius: var(--jp-radius-md);
     }
-    .admin-gallery__item img {
-      object-fit: cover;
+    .admin-gallery__thumb {
+      width: 96px;
+      height: 96px;
       border-radius: var(--jp-radius-sm);
     }
   `,
