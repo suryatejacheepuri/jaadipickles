@@ -5,16 +5,16 @@ export function formatPackLabelReadable(label: string): string {
     return trimmed;
   }
 
-  const glued = /^(.+?)(\d+(?:\.\d+)?)\s*(g|kg)\s*$/i.exec(trimmed);
+  const weightOnly = /^(\d+(?:\.\d+)?)\s*(g|kg)\s*$/i.exec(trimmed);
+  if (weightOnly) {
+    return formatWeightToken(Number(weightOnly[1]), weightOnly[2]);
+  }
+
+  const glued = /^(.+?\D)(\d+(?:\.\d+)?)\s*(g|kg)\s*$/i.exec(trimmed);
   if (glued) {
     const base = glued[1].trim();
     const weight = formatWeightToken(Number(glued[2]), glued[3]);
     return base ? `${base} (${weight})` : weight;
-  }
-
-  const weightOnly = /^(\d+(?:\.\d+)?)\s*(g|kg)\s*$/i.exec(trimmed);
-  if (weightOnly) {
-    return formatWeightToken(Number(weightOnly[1]), weightOnly[2]);
   }
 
   return trimmed;
