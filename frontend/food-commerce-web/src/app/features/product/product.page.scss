@@ -93,9 +93,14 @@
   background: var(--jp-color-bg-subtle);
 }
 
-.variant-pill:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.variant-pill--oos:not(.variant-pill--active) {
+  border-color: var(--jp-color-border);
+  color: var(--jp-color-text-muted);
+}
+
+.variant-pill__oos {
+  font-weight: 400;
+  opacity: 0.85;
 }
 
 .product__attrs {

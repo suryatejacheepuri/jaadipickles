@@ -76,29 +76,40 @@ type State = 'loading' | 'ready' | 'error';
                       <span class="product__compare">{{ cmp }}</span>
                     }
                   </p>
-                  @if (!v.inStock) {
+                  @if (!effectiveInStock(v)) {
                     <jp-alert tone="warning" heading="Out of stock" />
                   }
                 }
-                <div class="product__variants" role="list" aria-label="Pack sizes">
-                  @for (v of p.variants; track v.id) {
-                    <button
-                      type="button"
-                      class="variant-pill"
-                      [class.variant-pill--active]="selectedVariant()?.id === v.id"
-                      [disabled]="!v.inStock"
-                      (click)="selectVariant(v)"
-                      [attr.data-testid]="'variant-' + v.sku"
-                    >
-                      {{ v.name }}
-                    </button>
-                  }
-                </div>
+                @if (p.variants.length > 1) {
+                  <div class="product__variants" role="list" aria-label="Pack sizes">
+                    @for (v of p.variants; track v.id) {
+                      <button
+                        type="button"
+                        class="variant-pill"
+                        [class.variant-pill--active]="selectedVariant()?.id === v.id"
+                        [class.variant-pill--oos]="!effectiveInStock(v)"
+                        (click)="selectVariant(v)"
+                        [attr.data-testid]="'variant-' + v.sku"
+                        [attr.aria-pressed]="selectedVariant()?.id === v.id"
+                      >
+                        {{ v.name }}
+                        @if (!effectiveInStock(v)) {
+                          <span class="variant-pill__oos jp-small"> · Out of stock</span>
+                        }
+                      </button>
+                    }
+                  </div>
+                }
                 @if (cartNote()) {
                   <jp-alert tone="info" [heading]="cartNote()!" />
                 }
                 <p style="margin-top: var(--jp-space-6)">
-                  <button jpButton type="button" (click)="addToCart()" [disabled]="!selectedVariant()?.inStock || adding()">
+                  <button
+                    jpButton
+                    type="button"
+                    (click)="addToCart()"
+                    [disabled]="!selectedVariant() || (selectedVariant() && !effectiveInStock(selectedVariant()!)) || adding()"
+                  >
                     {{ adding() ? 'Adding…' : 'Add to cart' }}
                   </button>
                 </p>
@@ -236,10 +247,11 @@ export class ProductPage implements OnInit {
   }
 
   selectVariant(variant: ProductVariantDetail): void {
-    if (!variant.inStock) {
-      return;
-    }
     this.selectedVariantId.set(variant.id);
+  }
+
+  protected effectiveInStock(variant: ProductVariantDetail): boolean {
+    return this.realtime.inStockForVariant(variant.id, variant.inStock);
   }
 
   formatPrice(v: ProductVariantDetail): string {

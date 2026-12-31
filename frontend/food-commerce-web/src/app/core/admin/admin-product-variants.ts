@@ -68,7 +68,7 @@ export function variantFromGrams(
       quantityOnHand: 0,
       quantityReserved: 0,
       lowStockThreshold: 5,
-      trackInventory: true,
+      trackInventory: false,
       rowVersion: '',
     },
   };
