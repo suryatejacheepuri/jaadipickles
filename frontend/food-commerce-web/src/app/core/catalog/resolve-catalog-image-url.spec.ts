@@ -17,6 +17,22 @@ describe('resolveCatalogImageUrl', () => {
     expect(isBlobCatalogSource(src)).toBe(true);
   });
 
+  it('rewrites site-relative catalog-media proxy paths', () => {
+    const src =
+      '/api/v1/storefront/catalog-media/Content/catalog/2026/12/0c14255b55ef4a289562c09ec6c78def-1000328855.jpg';
+    expect(isBlobCatalogSource(src)).toBe(true);
+    expect(resolveCatalogImageUrl(src, API)).toBe(
+      `${API}/storefront/catalog-media/Content/catalog/2026/12/0c14255b55ef4a289562c09ec6c78def-1000328855.jpg`,
+    );
+  });
+
+  it('prefixes Content/ when the blob key omits the content root folder', () => {
+    const src = 'catalog/2026/12/0c14255b55ef4a289562c09ec6c78def-1000328855.jpg';
+    expect(resolveCatalogImageUrl(src, API)).toBe(
+      `${API}/storefront/catalog-media/Content/catalog/2026/12/0c14255b55ef4a289562c09ec6c78def-1000328855.jpg`,
+    );
+  });
+
   it('rewrites Content/catalog blob keys', () => {
     const key = 'Content/catalog/2026/12/abc-badminton.jpg';
     expect(resolveCatalogImageUrl(key, API)).toBe(

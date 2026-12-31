@@ -95,13 +95,13 @@ export function resolveCatalogImageUrl(src: string | null | undefined, apiBaseUr
     return '';
   }
 
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-    return '';
-  }
-
   const proxyBlob = extractProxyBlobName(trimmed);
   if (proxyBlob) {
     return toProxyUrl(apiBaseUrl, proxyBlob);
+  }
+
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return '';
   }
 
   const blobMatch = BLOB_CATALOG_PATH.exec(trimmed);
@@ -110,7 +110,11 @@ export function resolveCatalogImageUrl(src: string | null | undefined, apiBaseUr
   }
 
   if (BLOB_OBJECT_KEY.test(trimmed)) {
-    return toProxyUrl(apiBaseUrl, trimmed);
+    const key =
+      /^catalog\//i.test(trimmed) && !/^Content\/catalog\//i.test(trimmed)
+        ? `Content/${trimmed}`
+        : trimmed;
+    return toProxyUrl(apiBaseUrl, key);
   }
 
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
