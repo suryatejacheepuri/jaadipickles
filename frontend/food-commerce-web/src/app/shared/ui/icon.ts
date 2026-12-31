@@ -28,6 +28,10 @@ const ICONS = {
   jar: '<path d="M8 3.5h8v2.5H8z"/><path d="M7 6h10l1 2.5V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8.5z"/><path d="M6 11h12M6 16h12"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   sliders: '<path d="M4 7h3M4 12h8M4 17h5"/><circle cx="14" cy="7" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="12" cy="17" r="2.5"/>',
+  pencil:
+    '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>',
+  'trash-2':
+    '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;
