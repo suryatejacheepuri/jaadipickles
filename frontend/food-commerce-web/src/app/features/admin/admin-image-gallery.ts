@@ -36,7 +36,7 @@ export interface AdminGalleryImage {
       @if (images().length === 0) {
         <p class="jp-small jp-muted">
           @if (readonly()) {
-            No images on this product.
+            No images to display.
           } @else {
             No images yet. Upload JPEG, PNG, or WebP (max 5 MB each).
           }

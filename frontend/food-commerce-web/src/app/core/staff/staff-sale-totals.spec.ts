@@ -7,7 +7,7 @@ describe('staff-sale-totals', () => {
     expect(roundMoney(10.004)).toBe(10);
   });
 
-  it('sums line tax into cart grand total', () => {
+  it('omits tax from offline counter grand total', () => {
     const lines: StaffCartLine[] = [
       {
         variantId: 'a',
@@ -20,7 +20,7 @@ describe('staff-sale-totals', () => {
         quantity: 2,
       },
     ];
-    expect(lineTaxAmount(lines[0])).toBe(20);
-    expect(cartGrandTotal(lines)).toBe(420);
+    expect(lineTaxAmount(lines[0])).toBe(0);
+    expect(cartGrandTotal(lines)).toBe(400);
   });
 });

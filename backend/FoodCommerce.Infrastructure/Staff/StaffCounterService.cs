@@ -193,9 +193,7 @@ internal sealed class StaffCounterService(
         {
             var variant = variants.Single(v => v.Id == line.VariantId);
             var unitPrice = variant.EffectivePrice;
-            var taxRate = variant.Product.TaxClass?.RatePercent ?? 0;
             var lineSubtotal = unitPrice * line.Quantity;
-            var taxAmount = Math.Round(lineSubtotal * taxRate / 100m, 2, MidpointRounding.AwayFromZero);
             order.Items.Add(new OrderItem
             {
                 ProductId = variant.ProductId,
@@ -207,10 +205,10 @@ internal sealed class StaffCounterService(
                 UnitBasePrice = variant.BasePrice,
                 UnitPrice = unitPrice,
                 Quantity = line.Quantity,
-                TaxRatePercent = taxRate,
-                TaxAmount = taxAmount,
+                TaxRatePercent = 0,
+                TaxAmount = 0,
                 DiscountAmount = 0,
-                LineTotal = lineSubtotal + taxAmount,
+                LineTotal = lineSubtotal,
                 PriceVersion = variant.PriceVersion,
             });
 
@@ -292,19 +290,15 @@ internal sealed class StaffCounterService(
         IReadOnlyList<ProductVariant> variants)
     {
         decimal subtotal = 0;
-        decimal taxTotal = 0;
         foreach (var line in lines)
         {
             var variant = variants.Single(v => v.Id == line.VariantId);
             var unitPrice = variant.EffectivePrice;
-            var lineSubtotal = unitPrice * line.Quantity;
-            var taxRate = variant.Product.TaxClass?.RatePercent ?? 0;
-            var tax = Math.Round(lineSubtotal * taxRate / 100m, 2, MidpointRounding.AwayFromZero);
-            subtotal += lineSubtotal;
-            taxTotal += tax;
+            subtotal += unitPrice * line.Quantity;
         }
 
-        return (subtotal, taxTotal, subtotal + taxTotal);
+        subtotal = Math.Round(subtotal, 2, MidpointRounding.AwayFromZero);
+        return (subtotal, 0, subtotal);
     }
 
     private static (decimal Cash, decimal Upi) ResolvePaymentAmounts(RecordStaffSaleRequest request, decimal grandTotal) =>

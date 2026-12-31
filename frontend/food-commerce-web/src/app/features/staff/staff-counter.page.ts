@@ -22,7 +22,7 @@ import {
   StaffCounterService,
 } from '../../core/staff/staff-counter.service';
 import { formatPackLabel } from '../../core/staff/staff-pack-label';
-import { cartGrandTotal, cartSubtotal, cartTaxTotal, lineGrandTotal } from '../../core/staff/staff-sale-totals';
+import { cartGrandTotal, cartSubtotal, lineGrandTotal } from '../../core/staff/staff-sale-totals';
 import { toApiProblem } from '../../core/api/api';
 import { Button } from '../../shared/ui/button';
 import { CatalogImage } from '../../shared/ui/catalog-image';
@@ -197,8 +197,6 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
                   }
                 </ul>
                 <dl class="pos__totals">
-                  <div><dt>Subtotal</dt><dd>{{ cartSubtotal() | currency: 'INR' }}</dd></div>
-                  <div><dt>Tax</dt><dd>{{ cartTax() | currency: 'INR' }}</dd></div>
                   <div class="pos__totals-grand"><dt>Total due</dt><dd>{{ cartTotal() | currency: 'INR' }}</dd></div>
                 </dl>
               }
@@ -360,7 +358,6 @@ export class StaffCounterPage implements OnInit {
   });
 
   protected readonly cartSubtotal = computed(() => cartSubtotal(this.cart()));
-  protected readonly cartTax = computed(() => cartTaxTotal(this.cart()));
   protected readonly cartTotal = computed(() => cartGrandTotal(this.cart()));
   protected readonly cartCount = computed(() => this.cart().reduce((n, l) => n + l.quantity, 0));
   protected readonly lineGrand = lineGrandTotal;
