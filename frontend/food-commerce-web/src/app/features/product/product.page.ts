@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
 import { ProductDetail, ProductVariantDetail } from '../../core/catalog/catalog.models';
+import { sortVariantsByPackSize } from '../../core/catalog/sort-variants';
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { CartService } from '../../core/cart/cart.service';
 import { CommerceRealtimeService } from '../../core/realtime/commerce-realtime.service';
@@ -82,7 +83,7 @@ type State = 'loading' | 'ready' | 'error';
                 }
                 @if (p.variants.length > 1) {
                   <div class="product__variants" role="list" aria-label="Pack sizes">
-                    @for (v of p.variants; track v.id) {
+                    @for (v of packVariants(p.variants); track v.id) {
                       <button
                         type="button"
                         class="variant-pill"
@@ -149,6 +150,10 @@ export class ProductPage implements OnInit {
   readonly selectedVariantId = signal<string | null>(null);
   readonly cartNote = signal<string | null>(null);
   readonly adding = signal(false);
+
+  protected packVariants(variants: readonly ProductVariantDetail[]): readonly ProductVariantDetail[] {
+    return sortVariantsByPackSize(variants);
+  }
 
   readonly selectedVariant = computed(() => {
     const p = this.product();

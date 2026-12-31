@@ -12,6 +12,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'checkout/**', renderMode: RenderMode.Client },
   { path: 'admin', renderMode: RenderMode.Client },
   { path: 'admin/**', renderMode: RenderMode.Client },
+  { path: 'staff', renderMode: RenderMode.Client },
+  { path: 'staff/**', renderMode: RenderMode.Client },
   { path: 'auth/verify-email', renderMode: RenderMode.Client },
   { path: 'auth/reset-password', renderMode: RenderMode.Client },
   { path: 'auth/**', renderMode: RenderMode.Prerender },

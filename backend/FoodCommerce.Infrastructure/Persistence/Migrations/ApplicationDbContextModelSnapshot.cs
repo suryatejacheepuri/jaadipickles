@@ -1129,6 +1129,13 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                             Description = "Manages orders, fulfilment and refunds",
                             Name = "OrderManager",
                             NormalizedName = "ORDERMANAGER"
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1c1a52-2b8e-4c7c-9d55-2f3c3a8b0a05"),
+                            Description = "Offline stall counter sales",
+                            Name = "Staff",
+                            NormalizedName = "STAFF"
                         });
                 });
 
@@ -1305,6 +1312,11 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<string>("CouponCode")
                         .HasMaxLength(32)
                         .IsUnicode(false)
@@ -1363,6 +1375,14 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(64)");
 
+                    b.Property<decimal?>("OfflineCashAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("OfflineUpiAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("OrderNumber")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -1385,6 +1405,9 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<Guid?>("ServedByUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("ShippingTotal")
                         .HasPrecision(18, 2)
@@ -1423,6 +1446,11 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderNumber")
                         .IsUnique();
+
+                    b.HasIndex("ServedByUserId");
+
+                    b.HasIndex("Channel", "PlacedAtUtc")
+                        .IsDescending(false, true);
 
                     b.HasIndex("PaymentStatus", "PlacedAtUtc");
 
@@ -2294,6 +2322,11 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CouponId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("FoodCommerce.Domain.Identity.User", "ServedByUser")
+                        .WithMany()
+                        .HasForeignKey("ServedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FoodCommerce.Domain.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -2370,6 +2403,8 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Coupon");
+
+                    b.Navigation("ServedByUser");
 
                     b.Navigation("ShippingAddress")
                         .IsRequired();

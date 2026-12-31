@@ -47,7 +47,8 @@ internal sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
             new Role(Roles.CustomerId, Roles.Customer, "Storefront customer"),
             new Role(Roles.AdminId, Roles.Admin, "Full administrative access"),
             new Role(Roles.CatalogManagerId, Roles.CatalogManager, "Manages categories, products, pricing and banners"),
-            new Role(Roles.OrderManagerId, Roles.OrderManager, "Manages orders, fulfilment and refunds"));
+            new Role(Roles.OrderManagerId, Roles.OrderManager, "Manages orders, fulfilment and refunds"),
+            new Role(Roles.StaffId, Roles.Staff, "Offline stall counter sales"));
     }
 }
 

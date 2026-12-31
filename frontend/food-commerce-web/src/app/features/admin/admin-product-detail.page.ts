@@ -15,8 +15,10 @@ import {
   mapAdminVariantToUpsert,
   STANDARD_PACK_GRAMS,
   variantFromGrams,
+  withPackSizeDisplayOrder,
   type VariantUpsert,
 } from '../../core/admin/admin-product-variants';
+import { sortVariantsByPackSize } from '../../core/catalog/sort-variants';
 import { defaultVariantInventory } from '../../core/admin/default-variant-inventory';
 import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
 
@@ -249,7 +251,7 @@ export class AdminProductDetailPage implements OnInit {
           })),
         );
         this.form.patchValue({ name: p.name, shortDescription: p.shortDescription ?? '' });
-        this.variantDrafts.set(p.variants.map(mapAdminVariantToUpsert));
+        this.variantDrafts.set(withPackSizeDisplayOrder(p.variants.map(mapAdminVariantToUpsert)));
         this.loading.set(false);
       },
       error: () => {
@@ -462,17 +464,16 @@ export class AdminProductDetailPage implements OnInit {
     }
     this.savingVariants.set(true);
     this.variantsError.set(null);
-    const variants = ensureExactlyOneDefault(
-      this.variantDrafts().map((v, index) => ({
+    const variants = withPackSizeDisplayOrder(
+      this.variantDrafts().map((v) => ({
         ...v,
-        displayOrder: index,
         inventory: v.inventory ?? defaultVariantInventory(),
       })),
     );
     this.admin.updateProduct(p.id, toUpsertProductRequest(p, { variants })).subscribe({
       next: (updated) => {
         this.product.set(updated);
-        this.variantDrafts.set(updated.variants.map(mapAdminVariantToUpsert));
+        this.variantDrafts.set(withPackSizeDisplayOrder(updated.variants.map(mapAdminVariantToUpsert)));
         this.toast.success('Variants saved');
         this.savingVariants.set(false);
       },
@@ -524,7 +525,7 @@ export class AdminProductDetailPage implements OnInit {
       .subscribe({
         next: (updated) => {
           this.product.set(updated);
-          this.variantDrafts.set(updated.variants.map(mapAdminVariantToUpsert));
+          this.variantDrafts.set(withPackSizeDisplayOrder(updated.variants.map(mapAdminVariantToUpsert)));
           this.toast.success('Pack sizes added');
           this.addingJarSizes.set(false);
         },

@@ -149,10 +149,17 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         });
         builder.Navigation(o => o.ShippingAddress).IsRequired();
 
+        builder.Property(o => o.Channel).HasConversion<string>().HasMaxLength(32);
+        builder.Property(o => o.OfflineCashAmount).HasPrecision(18, 2);
+        builder.Property(o => o.OfflineUpiAmount).HasPrecision(18, 2);
+
         builder.HasOne(o => o.User).WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(o => o.ServedByUser).WithMany().HasForeignKey(o => o.ServedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(o => o.Coupon).WithMany().HasForeignKey(o => o.CouponId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(o => o.OrderNumber).IsUnique();
+        builder.HasIndex(o => new { o.Channel, o.PlacedAtUtc }).IsDescending(false, true);
+        builder.HasIndex(o => o.ServedByUserId);
         builder.HasIndex(o => new { o.UserId, o.IdempotencyKey }).IsUnique();
         builder.HasIndex(o => new { o.UserId, o.PlacedAtUtc }).IsDescending(false, true);
         builder.HasIndex(o => new { o.Status, o.PlacedAtUtc }).IsDescending(false, true);

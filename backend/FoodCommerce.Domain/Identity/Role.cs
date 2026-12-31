@@ -30,11 +30,13 @@ public static class Roles
     public const string Admin = "Admin";
     public const string CatalogManager = "CatalogManager";
     public const string OrderManager = "OrderManager";
+    public const string Staff = "Staff";
 
     public static readonly Guid CustomerId = new("6f1c1a52-2b8e-4c7c-9d55-2f3c3a8b0a01");
     public static readonly Guid AdminId = new("6f1c1a52-2b8e-4c7c-9d55-2f3c3a8b0a02");
     public static readonly Guid CatalogManagerId = new("6f1c1a52-2b8e-4c7c-9d55-2f3c3a8b0a03");
     public static readonly Guid OrderManagerId = new("6f1c1a52-2b8e-4c7c-9d55-2f3c3a8b0a04");
+    public static readonly Guid StaffId = new("6f1c1a52-2b8e-4c7c-9d55-2f3c3a8b0a05");
 }
 
 public sealed class UserRole

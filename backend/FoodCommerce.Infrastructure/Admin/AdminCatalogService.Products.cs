@@ -312,7 +312,7 @@ internal sealed partial class AdminCatalogService
                 p.SeoDescription,
                 p.SeoKeywords,
                 p.RowVersion,
-                p.Variants.OrderBy(v => v.DisplayOrder)
+                p.Variants.OrderBy(v => v.NetWeightGrams ?? int.MaxValue).ThenBy(v => v.DisplayOrder)
                     .Select(v => new AdminVariantDto(
                         v.Id,
                         v.Sku,

@@ -116,20 +116,36 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
     }
 }
 
-public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
+public sealed partial class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
     public LoginRequestValidator()
     {
         RuleFor(x => x.Email)
             .Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage("Email is required.")
+            .NotEmpty().WithMessage("Email or mobile number is required.")
             .MaximumLength(254)
-            .ValidEmail();
+            .Must(IsEmailOrIndianMobile).WithMessage("Enter a valid email address or 10-digit mobile number.");
 
         RuleFor(x => x.Password)
             .NotEmpty().WithMessage("Password is required.")
             .MaximumLength(PasswordPolicy.MaxLength);
     }
+
+    private static bool IsEmailOrIndianMobile(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var trimmed = value.Trim();
+        return trimmed.Contains('@', StringComparison.Ordinal)
+            ? LoginEmailPattern().IsMatch(trimmed)
+            : MobileNumbers.NormalizeIndian(trimmed) is not null;
+    }
+
+    [GeneratedRegex(@"^[^@\s]+@[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$")]
+    private static partial Regex LoginEmailPattern();
 }
 
 public sealed class ForgotPasswordRequestValidator : AbstractValidator<ForgotPasswordRequest>

@@ -34,6 +34,32 @@ export const roleGuard =
     return roles.some((r) => auth.user()?.roles.includes(r)) ? true : router.createUrlTree(['/']);
   };
 
+export const staffGuestGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.ensureInitialized();
+
+  if (!auth.isAuthenticated()) {
+    return true;
+  }
+
+  return auth.user()?.roles.includes('Staff')
+    ? router.createUrlTree(['/staff/counter'])
+    : router.createUrlTree(['/']);
+};
+
+export const staffGuard: CanActivateFn = async (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.ensureInitialized();
+
+  if (!auth.isAuthenticated()) {
+    return router.createUrlTree(['/staff/login'], { queryParams: { returnUrl: state.url } });
+  }
+
+  return auth.user()?.roles.includes('Staff') ? true : router.createUrlTree(['/']);
+};
+
 /** Only allows same-site relative return URLs, preventing open redirects. */
 export function safeReturnUrl(value: string | null | undefined): string {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\') || value.startsWith('/auth')) {

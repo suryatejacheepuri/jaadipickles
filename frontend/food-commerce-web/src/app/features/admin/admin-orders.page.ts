@@ -52,6 +52,7 @@ import { formatOrderStatus } from '../orders/order-status';
           <tr>
             <th>Order</th>
             <th>Customer</th>
+            <th>Channel</th>
             <th>Status</th>
             <th>Payment</th>
             <th>Total</th>
@@ -62,7 +63,15 @@ import { formatOrderStatus } from '../orders/order-status';
           @for (o of items(); track o.orderId) {
             <tr>
               <td><a [routerLink]="['/admin/orders', o.orderId]">{{ o.orderNumber }}</a></td>
-              <td>{{ o.customerName }}<br /><span class="jp-small jp-muted">{{ o.customerEmail }}</span></td>
+              <td>{{ o.customerName }}<br /><span class="jp-small jp-muted">{{ o.customerMobile }}</span></td>
+              <td>
+                {{ o.channel === 'OfflineCounter' ? 'Stall' : 'Online' }}
+                @if (o.channel === 'OfflineCounter' && (o.offlineCashAmount != null || o.offlineUpiAmount != null)) {
+                  <br /><span class="jp-small jp-muted"
+                    >Cash {{ o.offlineCashAmount ?? 0 | currency: 'INR' }} · UPI {{ o.offlineUpiAmount ?? 0 | currency: 'INR' }}</span
+                  >
+                }
+              </td>
               <td>{{ format(o.status) }}</td>
               <td>{{ format(o.paymentStatus) }}</td>
               <td>{{ o.grandTotal | currency: 'INR' }}</td>

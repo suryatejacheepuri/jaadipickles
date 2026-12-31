@@ -113,8 +113,15 @@ internal sealed partial class AuthService(
             return validationError;
         }
 
-        var normalizedEmail = User.NormalizeEmail(request.Email);
-        return await WithConcurrencyRetryAsync(() => LoginCoreAsync(normalizedEmail, request.Password, client, cancellationToken));
+        var identifier = request.Email.Trim();
+        if (identifier.Contains('@', StringComparison.Ordinal))
+        {
+            var normalizedEmail = User.NormalizeEmail(identifier);
+            return await WithConcurrencyRetryAsync(() => LoginCoreAsync(request.Password, client, normalizedEmail, null, cancellationToken));
+        }
+
+        var mobile = MobileNumbers.NormalizeIndian(identifier)!;
+        return await WithConcurrencyRetryAsync(() => LoginCoreAsync(request.Password, client, null, mobile, cancellationToken));
     }
 
     public async Task<Result<AuthSession>> RefreshAsync(string? refreshToken, ClientContext client, CancellationToken cancellationToken)
@@ -285,12 +292,18 @@ internal sealed partial class AuthService(
         return Result.Success();
     }
 
-    private async Task<Result<AuthSession>> LoginCoreAsync(string normalizedEmail, string password, ClientContext client, CancellationToken cancellationToken)
+    private async Task<Result<AuthSession>> LoginCoreAsync(
+        string password,
+        ClientContext client,
+        string? normalizedEmail,
+        string? mobileE164,
+        CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
-        var user = await db.Users
-            .Include(u => u.Roles).ThenInclude(r => r.Role)
-            .SingleOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, cancellationToken);
+        var query = db.Users.Include(u => u.Roles).ThenInclude(r => r.Role);
+        var user = normalizedEmail is not null
+            ? await query.SingleOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, cancellationToken)
+            : await query.SingleOrDefaultAsync(u => u.MobileNumber == mobileE164, cancellationToken);
 
         if (user is null)
         {

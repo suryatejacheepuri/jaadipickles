@@ -12,6 +12,7 @@ public static class AuthorizationPolicies
     public const string Admin = "Admin";
     public const string CatalogManagement = "CatalogManagement";
     public const string OrderManagement = "OrderManagement";
+    public const string StaffCounter = "StaffCounter";
 }
 
 public static class AuthenticationSetup
@@ -49,7 +50,8 @@ public static class AuthenticationSetup
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(AuthorizationPolicies.Admin, p => p.RequireRole(Roles.Admin))
             .AddPolicy(AuthorizationPolicies.CatalogManagement, p => p.RequireRole(Roles.Admin, Roles.CatalogManager))
-            .AddPolicy(AuthorizationPolicies.OrderManagement, p => p.RequireRole(Roles.Admin, Roles.OrderManager));
+            .AddPolicy(AuthorizationPolicies.OrderManagement, p => p.RequireRole(Roles.Admin, Roles.OrderManager))
+            .AddPolicy(AuthorizationPolicies.StaffCounter, p => p.RequireRole(Roles.Staff));
 
         return services;
     }

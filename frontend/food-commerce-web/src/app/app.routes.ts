@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
+import { authGuard, guestGuard, roleGuard, staffGuard, staffGuestGuard } from './core/auth/auth.guards';
 import { SiteShell } from './layout/site-shell';
 
 export const routes: Routes = [
@@ -56,6 +56,23 @@ export const routes: Routes = [
         path: 'orders/:orderId',
         loadComponent: () => import('./features/admin/admin-order-detail.page').then((m) => m.AdminOrderDetailPage),
       },
+      { path: 'staff', loadComponent: () => import('./features/admin/admin-staff.page').then((m) => m.AdminStaffPage) },
+    ],
+  },
+  {
+    path: 'staff',
+    children: [
+      {
+        path: 'login',
+        canActivate: [staffGuestGuard],
+        loadComponent: () => import('./features/staff/staff-login.page').then((m) => m.StaffLoginPage),
+      },
+      {
+        path: 'counter',
+        canActivate: [staffGuard],
+        loadComponent: () => import('./features/staff/staff-counter.page').then((m) => m.StaffCounterPage),
+      },
+      { path: '', pathMatch: 'full', redirectTo: 'counter' },
     ],
   },
   {
