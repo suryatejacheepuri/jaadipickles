@@ -298,9 +298,6 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
   styleUrl: './staff-counter.page.scss',
 })
 export class StaffCounterPage implements OnInit {
-  /** Matches the mobile counter reference chip row (All + these filters). */
-  private static readonly chipCategories = ['Pickles', 'Snacks', 'Sweets'] as const;
-
   private readonly staffApi = inject(StaffCounterService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -335,12 +332,13 @@ export class StaffCounterPage implements OnInit {
   }
 
   protected readonly categories = computed(() => {
-    const present = new Set(
-      this.products()
-        .map((p) => p.categoryName)
-        .filter((name): name is string => Boolean(name)),
-    );
-    return StaffCounterPage.chipCategories.filter((name) => present.has(name));
+    const names = new Set<string>();
+    for (const p of this.products()) {
+      if (p.categoryName) {
+        names.add(p.categoryName);
+      }
+    }
+    return [...names].sort((a, b) => a.localeCompare(b));
   });
 
   protected readonly filteredProducts = computed(() => {
