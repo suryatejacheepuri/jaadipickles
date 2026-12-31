@@ -35,7 +35,7 @@ export const routes: Routes = [
   // Must be registered before the SiteShell empty-path route; its ** child would otherwise swallow /admin.
   {
     path: 'admin',
-    canActivate: [roleGuard('Admin', 'CatalogManager', 'OrderManager')],
+    canActivate: [roleGuard('Admin', 'CatalogManager', 'OrderManager', 'Staff')],
     loadComponent: () => import('./features/admin/admin-layout').then((m) => m.AdminLayout),
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./features/admin/admin-dashboard.page').then((m) => m.AdminDashboardPage) },
@@ -56,7 +56,11 @@ export const routes: Routes = [
         path: 'orders/:orderId',
         loadComponent: () => import('./features/admin/admin-order-detail.page').then((m) => m.AdminOrderDetailPage),
       },
-      { path: 'staff', loadComponent: () => import('./features/admin/admin-staff.page').then((m) => m.AdminStaffPage) },
+      {
+        path: 'staff',
+        canActivate: [roleGuard('Admin')],
+        loadComponent: () => import('./features/admin/admin-staff.page').then((m) => m.AdminStaffPage),
+      },
     ],
   },
   {

@@ -21,6 +21,8 @@ export interface StaffCatalogProduct {
   readonly productId: string;
   readonly name: string;
   readonly slug: string;
+  readonly categoryName: string;
+  readonly imageUrl: string | null;
   readonly variants: readonly StaffCatalogVariant[];
 }
 
@@ -28,6 +30,8 @@ export interface StaffCartLine {
   readonly variantId: string;
   readonly productName: string;
   readonly variantName: string;
+  readonly packLabel: string;
+  readonly imageUrl: string | null;
   readonly unitPrice: number;
   readonly taxRatePercent: number;
   quantity: number;

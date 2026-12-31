@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminCategoryListItem, AdminProductListItem } from '../../core/admin/admin.models';
 import { AdminService } from '../../core/admin/admin.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
@@ -70,9 +71,13 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
               <td>{{ p.defaultPrice | currency: 'INR' }}</td>
               <td>{{ p.inStock ? 'In stock' : 'Out' }}</td>
               <td>
-                <a [routerLink]="['/admin/products', p.id]" data-testid="admin-product-manage">Manage</a>
+                <a [routerLink]="['/admin/products', p.id]" data-testid="admin-product-manage">{{
+                  canWriteCatalog() ? 'Manage' : 'View'
+                }}</a>
                 ·
-                <a [routerLink]="['/admin/pricing']" [queryParams]="{ productId: p.id }">Pricing</a>
+                <a [routerLink]="['/admin/pricing']" [queryParams]="{ productId: p.id }">{{
+                  canWriteCatalog() ? 'Pricing' : 'Prices'
+                }}</a>
               </td>
             </tr>
           } @empty {
@@ -83,6 +88,7 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
         </tbody>
       </table>
 
+      @if (canWriteCatalog()) {
       <h2 class="jp-h2" style="margin-top: var(--jp-space-10)">Add draft product</h2>
       <form class="admin-form" [formGroup]="createForm" (ngSubmit)="create()" data-testid="admin-product-create">
         <jp-field label="Name"><input jpInput formControlName="name" /></jp-field>
@@ -104,6 +110,7 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
         }
         <button jpButton type="submit" [loading]="creating()">Create draft</button>
       </form>
+      }
     }
   `,
   styles: `
@@ -120,6 +127,8 @@ export class AdminProductsPage implements OnInit {
   private readonly admin = inject(AdminService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+  readonly canWriteCatalog = this.auth.canWriteCatalog;
 
   readonly statusOptions = ['Draft', 'Published', 'Unpublished', 'Archived'];
 

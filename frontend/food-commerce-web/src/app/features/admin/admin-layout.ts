@@ -7,6 +7,7 @@ import {
   PLATFORM_ID,
   signal,
 } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { SeoService } from '../../core/seo/seo.service';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Logo } from '../../shared/ui/brand';
@@ -31,7 +32,7 @@ import { Icon } from '../../shared/ui/icon';
           <jp-icon name="menu" [size]="22" />
         </button>
         <jp-logo />
-        <p class="jp-small jp-muted admin-topbar__label">Admin</p>
+        <p class="jp-small jp-muted admin-topbar__label">{{ auth.canManageStaff() ? 'Admin' : 'Operations' }}</p>
       </header>
 
       @if (drawerOpen()) {
@@ -47,7 +48,7 @@ import { Icon } from '../../shared/ui/icon';
         <div class="admin-nav__head">
           <div class="admin-nav__brand">
             <jp-logo />
-            <p class="jp-small jp-muted">Administration</p>
+            <p class="jp-small jp-muted">{{ auth.canManageStaff() ? 'Administration' : 'Operations' }}</p>
           </div>
           <button type="button" class="admin-nav__close" (click)="closeDrawer()" aria-label="Close menu">
             <jp-icon name="x" [size]="22" />
@@ -60,7 +61,9 @@ import { Icon } from '../../shared/ui/icon';
           <a routerLink="/admin/pricing" routerLinkActive="active" (click)="closeDrawer()">Pricing</a>
           <a routerLink="/admin/banners" routerLinkActive="active" (click)="closeDrawer()">Banners</a>
           <a routerLink="/admin/orders" routerLinkActive="active" (click)="closeDrawer()">Orders</a>
-          <a routerLink="/admin/staff" routerLinkActive="active" (click)="closeDrawer()">Staff</a>
+          @if (auth.canManageStaff()) {
+            <a routerLink="/admin/staff" routerLinkActive="active" (click)="closeDrawer()">Staff</a>
+          }
           <a routerLink="/staff/counter" routerLinkActive="active" (click)="closeDrawer()">Counter</a>
           <a routerLink="/" (click)="closeDrawer()">← Storefront</a>
         </nav>
@@ -74,6 +77,7 @@ import { Icon } from '../../shared/ui/icon';
 })
 export class AdminLayout implements OnInit {
   private readonly seo = inject(SeoService);
+  protected readonly auth = inject(AuthService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly drawerOpen = signal(false);
 

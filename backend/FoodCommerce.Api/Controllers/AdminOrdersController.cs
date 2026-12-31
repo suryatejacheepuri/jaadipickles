@@ -14,7 +14,7 @@ namespace FoodCommerce.Api.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/admin/orders")]
-[Authorize(Policy = AuthorizationPolicies.OrderManagement)]
+[Authorize(Policy = AuthorizationPolicies.OrderRead)]
 [RequireCsrfHeader]
 public sealed class AdminOrdersController(IOrderService orders) : ControllerBase
 {
@@ -74,6 +74,7 @@ public sealed class AdminOrdersController(IOrderService orders) : ControllerBase
     }
 
     [HttpPut("{orderId:guid}/fulfilment")]
+    [Authorize(Policy = AuthorizationPolicies.OrderManagement)]
     [ProducesResponseType<AdminOrderDetailDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateFulfilment(
         Guid orderId,
@@ -85,6 +86,7 @@ public sealed class AdminOrdersController(IOrderService orders) : ControllerBase
     }
 
     [HttpPost("{orderId:guid}/cancel")]
+    [Authorize(Policy = AuthorizationPolicies.OrderManagement)]
     [ProducesResponseType<AdminOrderDetailDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Cancel(Guid orderId, [FromBody] CancelOrderRequest request, CancellationToken cancellationToken)
     {
@@ -93,6 +95,7 @@ public sealed class AdminOrdersController(IOrderService orders) : ControllerBase
     }
 
     [HttpPost("{orderId:guid}/refunds")]
+    [Authorize(Policy = AuthorizationPolicies.OrderManagement)]
     [ProducesResponseType<RefundDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Refund(Guid orderId, [FromBody] RefundRequest request, CancellationToken cancellationToken)
     {

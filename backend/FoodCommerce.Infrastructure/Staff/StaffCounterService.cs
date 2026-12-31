@@ -57,6 +57,8 @@ internal sealed class StaffCounterService(
     {
         var q = db.Products.AsNoTracking()
             .Where(p => p.Status == ProductStatus.Published)
+            .Include(p => p.Category)
+            .Include(p => p.Images)
             .Include(p => p.TaxClass)
             .Include(p => p.Variants.Where(v => v.IsActive))
             .ThenInclude(v => v.Inventory)
@@ -356,6 +358,18 @@ internal sealed class StaffCounterService(
             })
             .ToList();
 
-        return new StaffCatalogProductDto(product.Id, product.Name, product.Slug, variants);
+        var imageUrl = product.Images
+            .OrderByDescending(i => i.IsPrimary)
+            .ThenBy(i => i.DisplayOrder)
+            .Select(i => i.Url)
+            .FirstOrDefault();
+
+        return new StaffCatalogProductDto(
+            product.Id,
+            product.Name,
+            product.Slug,
+            product.Category.Name,
+            imageUrl,
+            variants);
     }
 }

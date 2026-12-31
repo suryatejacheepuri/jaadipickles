@@ -13,6 +13,8 @@ describe('staff-sale-totals', () => {
         variantId: 'a',
         productName: 'Pickle',
         variantName: '500 g',
+        packLabel: '500 g',
+        imageUrl: null,
         unitPrice: 200,
         taxRatePercent: 5,
         quantity: 2,

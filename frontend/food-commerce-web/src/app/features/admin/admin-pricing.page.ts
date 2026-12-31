@@ -6,6 +6,7 @@ import { ActivatedRoute } from '@angular/router';
 import { AdminProductDetail, AdminVariant, PriceHistoryEntry } from '../../core/admin/admin.models';
 import { defaultVariantInventory } from '../../core/admin/default-variant-inventory';
 import { AdminService } from '../../core/admin/admin.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
@@ -38,20 +39,24 @@ import { ToastService } from '../../shared/ui/toast';
                 <jp-field label="Discount (optional)"><input jpInput type="number" formControlName="discountPrice" /></jp-field>
                 <jp-field label="Reason"><input jpInput formControlName="reason" /></jp-field>
               </div>
+              @if (canWriteCatalog()) {
               <button jpButton type="submit" [loading]="savingId() === v.id" style="margin-top: var(--jp-space-4)">Save prices</button>
+              }
             </form>
             <form class="admin-inventory-form" [formGroup]="inventoryForm(v.id)" (ngSubmit)="saveInventory(v)" data-testid="admin-inventory">
               <h3 class="jp-h3">Inventory</h3>
               <p class="jp-small jp-muted">Set on-hand quantity and whether checkout should block when stock is zero.</p>
               <div style="display: grid; gap: var(--jp-space-4); max-width: 28rem">
-                <jp-field label="On hand"><input jpInput type="number" min="0" formControlName="quantityOnHand" /></jp-field>
+                <jp-field label="On hand"><input jpInput type="number" min="0" formControlName="quantityOnHand" [readOnly]="!canWriteCatalog()" /></jp-field>
                 <jp-field label="Low-stock threshold"><input jpInput type="number" min="0" formControlName="lowStockThreshold" /></jp-field>
-                <label class="jp-small"><input type="checkbox" formControlName="trackInventory" /> Track inventory</label>
+                <label class="jp-small"><input type="checkbox" formControlName="trackInventory" [disabled]="!canWriteCatalog()" /> Track inventory</label>
                 <jp-field label="Reason (optional)"><input jpInput formControlName="reason" /></jp-field>
               </div>
+              @if (canWriteCatalog()) {
               <button jpButton type="submit" variant="secondary" [loading]="inventorySavingId() === v.id" style="margin-top: var(--jp-space-4)">
                 Save inventory
               </button>
+              }
             </form>
             @if (history(v.id); as rows) {
               @if (rows.length) {
@@ -82,6 +87,8 @@ import { ToastService } from '../../shared/ui/toast';
 })
 export class AdminPricingPage implements OnInit {
   private readonly admin = inject(AdminService);
+  private readonly auth = inject(AuthService);
+  readonly canWriteCatalog = this.auth.canWriteCatalog;
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
