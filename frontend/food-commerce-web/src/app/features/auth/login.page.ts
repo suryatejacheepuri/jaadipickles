@@ -9,7 +9,7 @@ import { applyServerFieldErrors, invalidFieldFocuser } from '../../shared/forms/
 import { Button } from '../../shared/ui/button';
 import { Alert } from '../../shared/ui/feedback';
 import { Field, Input, PasswordToggle } from '../../shared/ui/field';
-import { controlError, emailAddress } from '../../shared/validation/validators';
+import { controlError, emailOrIndianMobile } from '../../shared/validation/validators';
 
 @Component({
   selector: 'jp-login-page',
@@ -30,8 +30,17 @@ import { controlError, emailAddress } from '../../shared/validation/validators';
         <jp-alert [tone]="p.status === 423 || p.status === 429 ? 'warning' : 'danger'">{{ p.title }}</jp-alert>
       }
 
-      <jp-field label="Email address" [error]="error('email', 'Email')">
-        <input jpInput formControlName="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" />
+      <jp-field label="Email or mobile" [error]="error('email', 'Email or mobile')">
+        <input
+          jpInput
+          formControlName="email"
+          type="text"
+          autocomplete="username"
+          inputmode="text"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="Email or 10-digit mobile"
+        />
       </jp-field>
 
       <jp-field label="Password" [error]="error('password', 'Password')">
@@ -56,7 +65,7 @@ export class LoginPage {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    email: ['', [Validators.required, emailAddress]],
+    email: ['', [Validators.required, emailOrIndianMobile]],
     password: ['', [Validators.required]],
   });
   protected readonly submitting = signal(false);
@@ -90,6 +99,22 @@ export class LoginPage {
     return returnUrl === '/' ? {} : { returnUrl };
   }
 
+  private navigateAfterLogin(): void {
+    const roles = this.auth.user()?.roles ?? [];
+    const returnUrl = this.resolveReturnUrl();
+    if (returnUrl !== '/') {
+      void this.router.navigateByUrl(returnUrl);
+      return;
+    }
+
+    if (roles.includes('Staff')) {
+      void this.router.navigateByUrl('/staff/counter');
+      return;
+    }
+
+    void this.router.navigateByUrl('/');
+  }
+
   protected submit(): void {
     if (this.submitting()) {
       return;
@@ -106,7 +131,7 @@ export class LoginPage {
     this.submitting.set(true);
     const { email, password } = this.form.getRawValue();
     this.auth.login({ email: email.trim(), password }).subscribe({
-      next: () => void this.router.navigateByUrl(this.resolveReturnUrl()),
+      next: () => this.navigateAfterLogin(),
       error: (err: unknown) => {
         const problem = toApiProblem(err);
         this.submitting.set(false);

@@ -61,6 +61,7 @@ import { Icon } from '../../shared/ui/icon';
           <a routerLink="/admin/banners" routerLinkActive="active" (click)="closeDrawer()">Banners</a>
           <a routerLink="/admin/orders" routerLinkActive="active" (click)="closeDrawer()">Orders</a>
           <a routerLink="/admin/staff" routerLinkActive="active" (click)="closeDrawer()">Staff</a>
+          <a routerLink="/staff/counter" routerLinkActive="active" (click)="closeDrawer()">Counter</a>
           <a routerLink="/" (click)="closeDrawer()">← Storefront</a>
         </nav>
       </aside>

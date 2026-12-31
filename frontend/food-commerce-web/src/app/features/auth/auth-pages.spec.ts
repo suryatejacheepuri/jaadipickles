@@ -44,9 +44,9 @@ describe('LoginPage', () => {
     const { fixture, backend, el } = setup(LoginPage);
     await submit(fixture);
 
-    expect(el.textContent).toContain('Email is required.');
+    expect(el.textContent).toContain('Email or mobile is required.');
     expect(el.textContent).toContain('Password is required.');
-    expect(el.querySelector('input[type=email]')?.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('input[autocomplete=username]')?.getAttribute('aria-invalid')).toBe('true');
     backend.expectNone('/api/v1/auth/login');
   });
 
@@ -56,14 +56,14 @@ describe('LoginPage', () => {
     await submit(fixture);
     await fixture.whenStable();
 
-    expect(document.activeElement).toBe(el.querySelector('input[type=email]'));
+    expect(document.activeElement).toBe(el.querySelector('input[autocomplete=username]'));
     el.remove();
   });
 
   it('signs in and returns to a safe return URL', async () => {
     const { fixture, backend, el } = setup(LoginPage, { returnUrl: '/account' });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    type(el, 'input[type=email]', ' asha@example.com ');
+    type(el, 'input[autocomplete=username]', ' asha@example.com ');
     type(el, 'input[autocomplete=current-password]', 'Mango&Chilli42');
     await submit(fixture);
 
@@ -76,16 +76,29 @@ describe('LoginPage', () => {
   it('ignores external return URLs', async () => {
     const { fixture, backend, el } = setup(LoginPage, { returnUrl: '//evil.example' });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    type(el, 'input[type=email]', 'asha@example.com');
+    type(el, 'input[autocomplete=username]', 'asha@example.com');
     type(el, 'input[autocomplete=current-password]', 'Mango&Chilli42');
     await submit(fixture);
     backend.expectOne('/api/v1/auth/login').flush(authResponse);
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
+  it('accepts a mobile number as the sign-in identifier', async () => {
+    const { fixture, backend, el } = setup(LoginPage);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    type(el, 'input[autocomplete=username]', '9876543210');
+    type(el, 'input[autocomplete=current-password]', 'Mango&Chilli42');
+    await submit(fixture);
+
+    const req = backend.expectOne('/api/v1/auth/login');
+    expect(req.request.body).toEqual({ email: '9876543210', password: 'Mango&Chilli42' });
+    req.flush(authResponse);
+    expect(navigate).toHaveBeenCalledWith('/');
+  });
+
   it('shows the generic server message and clears the password on failure', async () => {
     const { fixture, backend, el } = setup(LoginPage);
-    type(el, 'input[type=email]', 'asha@example.com');
+    type(el, 'input[autocomplete=username]', 'asha@example.com');
     type(el, 'input[autocomplete=current-password]', 'wrong-password');
     await submit(fixture);
 

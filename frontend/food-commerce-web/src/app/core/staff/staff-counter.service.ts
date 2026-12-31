@@ -42,6 +42,12 @@ export interface RecordStaffSaleRequest {
   readonly note: string | null;
 }
 
+export interface StaffCustomerLookup {
+  readonly fullName: string;
+  readonly mobileNumber: string;
+  readonly source: string;
+}
+
 export interface StaffSaleResult {
   readonly orderId: string;
   readonly orderNumber: string;
@@ -55,6 +61,14 @@ export interface StaffSaleResult {
 export class StaffCounterService {
   private readonly http = inject(HttpClient);
   private readonly api = inject(API_BASE_URL);
+
+  lookupCustomer(mobile: string): Promise<StaffCustomerLookup> {
+    return firstValueFrom(
+      this.http.get<StaffCustomerLookup>(`${this.api}/staff/customers/lookup`, {
+        params: { mobile: mobile.trim() },
+      }),
+    );
+  }
 
   catalog(search?: string): Promise<readonly StaffCatalogProduct[]> {
     const params = search?.trim() ? { q: search.trim() } : undefined;
