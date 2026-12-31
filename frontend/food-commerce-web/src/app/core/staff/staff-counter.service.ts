@@ -34,6 +34,8 @@ export interface StaffCartLine {
   readonly imageUrl: string | null;
   readonly unitPrice: number;
   readonly taxRatePercent: number;
+  readonly trackInventory: boolean;
+  readonly quantityOnHand: number;
   quantity: number;
 }
 

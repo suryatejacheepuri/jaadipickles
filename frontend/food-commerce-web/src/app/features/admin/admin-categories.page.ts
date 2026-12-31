@@ -22,7 +22,7 @@ import { ToastService } from '../../shared/ui/toast';
       <jp-error-state heading="Could not load categories" (retry)="load()" />
     } @else {
       <table class="admin-table" data-testid="admin-categories">
-        <thead><tr><th>Name</th><th>Slug</th><th>Order</th><th>Visible</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Slug</th><th>Order</th><th>Visible</th><th>Actions</th></tr></thead>
         <tbody>
           @for (c of items(); track c.id) {
             <tr>

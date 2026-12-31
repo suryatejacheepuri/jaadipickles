@@ -81,7 +81,7 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
             <th><button type="button" class="th-sort" (click)="toggleSort('status')">Status {{ sortMark('status') }}</button></th>
             <th><button type="button" class="th-sort" (click)="toggleSort('price')">Price {{ sortMark('price') }}</button></th>
             <th><button type="button" class="th-sort" (click)="toggleSort('stock')">Stock {{ sortMark('stock') }}</button></th>
-            <th></th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>

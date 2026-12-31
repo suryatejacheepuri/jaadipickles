@@ -60,7 +60,7 @@ import { controlError, indianMobile, strongPassword } from '../../shared/validat
                   <th>Mobile</th>
                   <th>Status</th>
                   <th>Last sign-in</th>
-                  <th></th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>

@@ -143,7 +143,7 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
               <th>Track stock</th>
               <th>Default</th>
               <th>Active</th>
-              <th></th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
