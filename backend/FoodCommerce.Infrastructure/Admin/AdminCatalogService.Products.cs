@@ -328,7 +328,7 @@ internal sealed partial class AdminCatalogService
                         v.PriceVersion,
                         v.RowVersion,
                         v.Inventory == null
-                            ? null
+                            ? new AdminInventoryDto(0, 0, 5, false, Array.Empty<byte>())
                             : new AdminInventoryDto(
                                 v.Inventory.QuantityOnHand,
                                 v.Inventory.QuantityReserved,
@@ -366,7 +366,7 @@ internal sealed partial class AdminCatalogService
                 v.PriceVersion,
                 v.RowVersion,
                 v.Inventory == null
-                    ? null
+                    ? new AdminInventoryDto(0, 0, 5, false, Array.Empty<byte>())
                     : new AdminInventoryDto(
                         v.Inventory.QuantityOnHand,
                         v.Inventory.QuantityReserved,
@@ -447,7 +447,16 @@ internal sealed partial class AdminCatalogService
             variant.UpdatedAtUtc = now;
             if (req.Inventory is { } inv)
             {
-                variant.Inventory ??= new Inventory { VariantId = variant.Id, UpdatedAtUtc = now };
+                variant.Inventory ??= new Inventory
+                {
+                    VariantId = variant.Id,
+                    UpdatedAtUtc = now,
+                };
+                if (variant.Inventory.VariantId == Guid.Empty)
+                {
+                    variant.Inventory.VariantId = variant.Id;
+                }
+
                 variant.Inventory.QuantityOnHand = inv.QuantityOnHand;
                 variant.Inventory.LowStockThreshold = inv.LowStockThreshold;
                 variant.Inventory.TrackInventory = inv.TrackInventory;

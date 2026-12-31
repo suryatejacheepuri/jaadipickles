@@ -17,6 +17,7 @@ import {
   variantFromGrams,
   type VariantUpsert,
 } from '../../core/admin/admin-product-variants';
+import { defaultVariantInventory } from '../../core/admin/default-variant-inventory';
 import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
 
 @Component({
@@ -115,6 +116,8 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
               <th>Pack</th>
               <th>SKU</th>
               <th>Price (₹)</th>
+              <th>On hand</th>
+              <th>Track stock</th>
               <th>Default</th>
               <th>Active</th>
               <th></th>
@@ -134,6 +137,24 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
                     step="1"
                     [value]="v.sellingPrice"
                     (input)="patchVariantPrice(i, $event)"
+                  />
+                </td>
+                <td>
+                  <input
+                    jpInput
+                    class="admin-variant-qty"
+                    type="number"
+                    min="0"
+                    step="1"
+                    [value]="v.inventory?.quantityOnHand ?? 0"
+                    (input)="patchVariantOnHand(i, $event)"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="checkbox"
+                    [checked]="v.inventory?.trackInventory ?? false"
+                    (change)="patchVariantTrack(i, $event)"
                   />
                 </td>
                 <td>
@@ -380,6 +401,27 @@ export class AdminProductDetailPage implements OnInit {
     this.variantsError.set(null);
   }
 
+  patchVariantOnHand(index: number, event: Event): void {
+    const qty = Number((event.target as HTMLInputElement).value);
+    if (!Number.isFinite(qty) || qty < 0) {
+      return;
+    }
+    this.variantDrafts.set(
+      this.variantDrafts().map((v, i) =>
+        i === index ? { ...v, inventory: defaultVariantInventory({ ...v.inventory, quantityOnHand: qty }) } : v,
+      ),
+    );
+  }
+
+  patchVariantTrack(index: number, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.variantDrafts.set(
+      this.variantDrafts().map((v, i) =>
+        i === index ? { ...v, inventory: defaultVariantInventory({ ...v.inventory, trackInventory: checked }) } : v,
+      ),
+    );
+  }
+
   patchVariantPrice(index: number, event: Event): void {
     const price = Number((event.target as HTMLInputElement).value);
     if (!Number.isFinite(price) || price < 0) {
@@ -420,8 +462,12 @@ export class AdminProductDetailPage implements OnInit {
     }
     this.savingVariants.set(true);
     this.variantsError.set(null);
-  const variants = ensureExactlyOneDefault(
-      this.variantDrafts().map((v, index) => ({ ...v, displayOrder: index })),
+    const variants = ensureExactlyOneDefault(
+      this.variantDrafts().map((v, index) => ({
+        ...v,
+        displayOrder: index,
+        inventory: v.inventory ?? defaultVariantInventory(),
+      })),
     );
     this.admin.updateProduct(p.id, toUpsertProductRequest(p, { variants })).subscribe({
       next: (updated) => {

@@ -1,4 +1,5 @@
 import { AdminProductDetail, UpsertAdminProductRequest } from './admin.models';
+import { defaultVariantInventory } from './default-variant-inventory';
 
 export type VariantUpsert = UpsertAdminProductRequest['variants'][number];
 
@@ -34,15 +35,7 @@ export function mapAdminVariantToUpsert(v: AdminProductDetail['variants'][number
     isActive: v.isActive,
     displayOrder: v.displayOrder,
     rowVersion: v.rowVersion,
-    inventory: v.inventory
-      ? {
-          quantityOnHand: v.inventory.quantityOnHand,
-          quantityReserved: v.inventory.quantityReserved,
-          lowStockThreshold: v.inventory.lowStockThreshold,
-          trackInventory: v.inventory.trackInventory,
-          rowVersion: v.inventory.rowVersion,
-        }
-      : null,
+    inventory: defaultVariantInventory(v.inventory),
   };
 }
 
@@ -64,12 +57,6 @@ export function variantFromGrams(
     isDefault: options?.isDefault ?? false,
     isActive: true,
     displayOrder: options?.displayOrder ?? 0,
-    inventory: {
-      quantityOnHand: 0,
-      quantityReserved: 0,
-      lowStockThreshold: 5,
-      trackInventory: false,
-      rowVersion: '',
-    },
+    inventory: defaultVariantInventory(),
   };
 }

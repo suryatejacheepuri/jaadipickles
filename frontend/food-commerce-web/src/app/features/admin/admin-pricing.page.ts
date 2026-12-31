@@ -1,9 +1,10 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AdminProductDetail, AdminVariant, PriceHistoryEntry } from '../../core/admin/admin.models';
+import { defaultVariantInventory } from '../../core/admin/default-variant-inventory';
 import { AdminService } from '../../core/admin/admin.service';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
@@ -16,9 +17,9 @@ import { ToastService } from '../../shared/ui/toast';
   imports: [ReactiveFormsModule, Field, Input, Button, CurrencyPipe, DatePipe, Skeleton, ErrorState, Alert],
   template: `
     <section data-testid="admin-pricing">
-      <h1 class="jp-h1">Pricing</h1>
+      <h1 class="jp-h1">Pricing &amp; inventory</h1>
     @if (!productId()) {
-      <jp-alert tone="info" heading="Choose a product from the Products screen to edit variant prices and audit history." />
+      <jp-alert tone="info" heading="Choose a product from the Products screen to edit variant prices and inventory." />
     } @else if (loading()) {
       <jp-skeleton height="280px" width="100%" />
     } @else if (error()) {
@@ -30,7 +31,7 @@ import { ToastService } from '../../shared/ui/toast';
           <section style="margin-block: var(--jp-space-8); padding-bottom: var(--jp-space-8); border-bottom: 1px solid var(--jp-color-border)">
             <h2 class="jp-h3">{{ v.name }} <span class="jp-small jp-muted">({{ v.sku }})</span></h2>
             <p class="jp-small">Version {{ v.priceVersion }} · effective {{ v.discountPrice ?? v.sellingPrice | currency: 'INR' }}</p>
-            <form [formGroup]="formFor(v)" (ngSubmit)="save(v)">
+            <form [formGroup]="priceForm(v.id)" (ngSubmit)="save(v)">
               <div style="display: grid; gap: var(--jp-space-4); max-width: 28rem">
                 <jp-field label="Base (MRP)"><input jpInput type="number" formControlName="basePrice" /></jp-field>
                 <jp-field label="Selling"><input jpInput type="number" formControlName="sellingPrice" /></jp-field>
@@ -39,11 +40,12 @@ import { ToastService } from '../../shared/ui/toast';
               </div>
               <button jpButton type="submit" [loading]="savingId() === v.id" style="margin-top: var(--jp-space-4)">Save prices</button>
             </form>
-            <form class="admin-inventory-form" [formGroup]="inventoryFormFor(v)" (ngSubmit)="saveInventory(v)" data-testid="admin-inventory">
+            <form class="admin-inventory-form" [formGroup]="inventoryForm(v.id)" (ngSubmit)="saveInventory(v)" data-testid="admin-inventory">
               <h3 class="jp-h3">Inventory</h3>
+              <p class="jp-small jp-muted">Set on-hand quantity and whether checkout should block when stock is zero.</p>
               <div style="display: grid; gap: var(--jp-space-4); max-width: 28rem">
-                <jp-field label="On hand"><input jpInput type="number" formControlName="quantityOnHand" /></jp-field>
-                <jp-field label="Low-stock threshold"><input jpInput type="number" formControlName="lowStockThreshold" /></jp-field>
+                <jp-field label="On hand"><input jpInput type="number" min="0" formControlName="quantityOnHand" /></jp-field>
+                <jp-field label="Low-stock threshold"><input jpInput type="number" min="0" formControlName="lowStockThreshold" /></jp-field>
                 <label class="jp-small"><input type="checkbox" formControlName="trackInventory" /> Track inventory</label>
                 <jp-field label="Reason (optional)"><input jpInput formControlName="reason" /></jp-field>
               </div>
@@ -84,6 +86,7 @@ export class AdminPricingPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly productId = signal<string | null>(null);
   readonly loading = signal(false);
@@ -93,8 +96,8 @@ export class AdminPricingPage implements OnInit {
   readonly inventorySavingId = signal<string | null>(null);
   readonly histories = signal<Record<string, readonly PriceHistoryEntry[]>>({});
 
-  private readonly forms = new Map<string, ReturnType<FormBuilder['group']>>();
-  private readonly inventoryForms = new Map<string, ReturnType<FormBuilder['group']>>();
+  private readonly forms = new Map<string, FormGroup>();
+  private readonly inventoryForms = new Map<string, FormGroup>();
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -115,27 +118,39 @@ export class AdminPricingPage implements OnInit {
     this.error.set(false);
     this.admin.getProduct(id).subscribe({
       next: (p) => {
+        this.forms.clear();
+        this.inventoryForms.clear();
         this.product.set(p);
-        this.loading.set(false);
         for (const v of p.variants) {
-          this.ensureForm(v);
-          this.ensureInventoryForm(v);
+          this.buildPriceForm(v);
+          this.buildInventoryForm(v);
           this.loadHistory(v.id);
         }
+        this.loading.set(false);
+        this.cdr.markForCheck();
       },
       error: () => {
         this.error.set(true);
         this.loading.set(false);
+        this.cdr.markForCheck();
       },
     });
   }
 
-  formFor(v: AdminVariant) {
-    return this.ensureForm(v);
+  priceForm(variantId: string): FormGroup {
+    const form = this.forms.get(variantId);
+    if (!form) {
+      throw new Error('Price form not ready');
+    }
+    return form;
   }
 
-  inventoryFormFor(v: AdminVariant) {
-    return this.ensureInventoryForm(v);
+  inventoryForm(variantId: string): FormGroup {
+    const form = this.inventoryForms.get(variantId);
+    if (!form) {
+      throw new Error('Inventory form not ready');
+    }
+    return form;
   }
 
   history(variantId: string): readonly PriceHistoryEntry[] {
@@ -173,9 +188,11 @@ export class AdminPricingPage implements OnInit {
   saveInventory(v: AdminVariant): void {
     const form = this.inventoryForms.get(v.id);
     if (!form?.valid) {
+      this.toast.error('Check inventory values and try again.');
       return;
     }
     const raw = form.getRawValue();
+    const inv = defaultVariantInventory(v.inventory);
     this.inventorySavingId.set(v.id);
     this.admin
       .adjustInventory(v.id, {
@@ -183,7 +200,7 @@ export class AdminPricingPage implements OnInit {
         lowStockThreshold: Number(raw['lowStockThreshold']),
         trackInventory: !!raw['trackInventory'],
         reason: raw['reason'] || undefined,
-        rowVersion: v.inventory?.rowVersion ?? '',
+        rowVersion: inv.rowVersion,
       })
       .subscribe({
         next: () => {
@@ -198,38 +215,28 @@ export class AdminPricingPage implements OnInit {
       });
   }
 
-  private ensureForm(v: AdminVariant) {
-    let form = this.forms.get(v.id);
-    if (!form) {
-      form = this.fb.group({
-        basePrice: [v.basePrice, [Validators.required, Validators.min(0)]],
-        sellingPrice: [v.sellingPrice, [Validators.required, Validators.min(0)]],
-        discountPrice: [v.discountPrice ?? ''],
-        reason: [''],
-      });
-      this.forms.set(v.id, form);
-    }
+  private buildPriceForm(v: AdminVariant): FormGroup {
+    const form = this.fb.group({
+      basePrice: [v.basePrice, [Validators.required, Validators.min(0)]],
+      sellingPrice: [v.sellingPrice, [Validators.required, Validators.min(0)]],
+      discountPrice: [v.discountPrice ?? ''],
+      reason: [''],
+    });
+    form.enable();
+    this.forms.set(v.id, form);
     return form;
   }
 
-  private ensureInventoryForm(v: AdminVariant) {
-    let form = this.inventoryForms.get(v.id);
-    const inv = v.inventory;
-    if (!form) {
-      form = this.fb.group({
-        quantityOnHand: [inv?.quantityOnHand ?? 0, [Validators.required, Validators.min(0)]],
-        lowStockThreshold: [inv?.lowStockThreshold ?? 5, [Validators.required, Validators.min(0)]],
-        trackInventory: [inv?.trackInventory ?? true],
-        reason: [''],
-      });
-      this.inventoryForms.set(v.id, form);
-    } else if (inv) {
-      form.patchValue({
-        quantityOnHand: inv.quantityOnHand,
-        lowStockThreshold: inv.lowStockThreshold,
-        trackInventory: inv.trackInventory,
-      });
-    }
+  private buildInventoryForm(v: AdminVariant): FormGroup {
+    const inv = defaultVariantInventory(v.inventory);
+    const form = this.fb.group({
+      quantityOnHand: [inv.quantityOnHand, [Validators.required, Validators.min(0)]],
+      lowStockThreshold: [inv.lowStockThreshold, [Validators.required, Validators.min(0)]],
+      trackInventory: [inv.trackInventory],
+      reason: [''],
+    });
+    form.enable();
+    this.inventoryForms.set(v.id, form);
     return form;
   }
 
