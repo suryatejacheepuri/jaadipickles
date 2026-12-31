@@ -7,6 +7,7 @@ import { Button } from '../../shared/ui/button';
 import { CatalogImage } from '../../shared/ui/catalog-image';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
+import { Icon } from '../../shared/ui/icon';
 import { ToastService } from '../../shared/ui/toast';
 
 type BannerPlacement = 'HomeHero' | 'HomePromo';
@@ -14,7 +15,7 @@ type BannerPlacement = 'HomeHero' | 'HomePromo';
 @Component({
   selector: 'jp-admin-banners',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Field, Input, Button, Skeleton, ErrorState, Alert, CatalogImage],
+  imports: [ReactiveFormsModule, Field, Input, Button, Skeleton, ErrorState, Alert, CatalogImage, Icon],
   template: `
     <h1 class="jp-h1">Banners</h1>
     <p class="jp-small jp-muted">Hero carousel uses <strong>Home hero</strong> placement; promo tiles use <strong>Home promo</strong>.</p>
@@ -54,16 +55,31 @@ type BannerPlacement = 'HomeHero' | 'HomePromo';
                 }
               </td>
               <td>{{ b.isActive ? 'Yes' : 'No' }}</td>
-              <td class="admin-banners__row-actions">
-                @if (canWriteCatalog() && editingId() === b.id) {
-                  <button jpButton type="button" size="sm" [loading]="saving()" (click)="saveEdit(b)">Save</button>
-                  <button jpButton type="button" size="sm" variant="ghost" (click)="cancelEdit()">Cancel</button>
-                } @else if (canWriteCatalog()) {
-                  <button jpButton type="button" size="sm" variant="secondary" (click)="startEdit(b)">Edit</button>
-                  <button jpButton type="button" size="sm" variant="ghost" [loading]="deletingId() === b.id" (click)="remove(b)">
-                    Delete
-                  </button>
-                }
+              <td>
+                <div class="admin-row-actions admin-banners__row-actions">
+                  @if (canWriteCatalog() && editingId() === b.id) {
+                    <button jpButton type="button" size="sm" [loading]="saving()" (click)="saveEdit(b)">Save</button>
+                    <button jpButton type="button" size="sm" variant="ghost" (click)="cancelEdit()">Cancel</button>
+                  } @else if (canWriteCatalog()) {
+                    <button
+                      type="button"
+                      class="admin-icon-btn"
+                      aria-label="Edit banner"
+                      (click)="startEdit(b)"
+                    >
+                      <jp-icon name="pencil" [size]="18" />
+                    </button>
+                    <button
+                      type="button"
+                      class="admin-icon-btn admin-icon-btn--danger"
+                      aria-label="Delete banner"
+                      [disabled]="deletingId() === b.id"
+                      (click)="remove(b)"
+                    >
+                      <jp-icon name="trash-2" [size]="18" />
+                    </button>
+                  }
+                </div>
               </td>
             </tr>
             @if (editingId() === b.id) {

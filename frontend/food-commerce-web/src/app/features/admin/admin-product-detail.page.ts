@@ -9,6 +9,7 @@ import { AdminService } from '../../core/admin/admin.service';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
+import { Icon } from '../../shared/ui/icon';
 import { ToastService } from '../../shared/ui/toast';
 import { AdminGalleryImage, AdminImageGallery } from './admin-image-gallery';
 import {
@@ -26,7 +27,7 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
 @Component({
   selector: 'jp-admin-product-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Field, Input, Button, Skeleton, ErrorState, Alert, AdminImageGallery],
+  imports: [ReactiveFormsModule, RouterLink, Field, Input, Button, Skeleton, ErrorState, Alert, AdminImageGallery, Icon],
   template: `
     <p class="jp-small"><a routerLink="/admin/products">← Products</a></p>
     @if (loading()) {
@@ -53,8 +54,15 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
                 Unpublish
               </button>
             }
-            <button jpButton type="button" variant="ghost" [loading]="archiving()" (click)="archive()" data-testid="admin-product-archive">
-              Archive
+            <button
+              type="button"
+              class="admin-icon-btn admin-icon-btn--danger"
+              [disabled]="archiving()"
+              [attr.aria-label]="'Delete product ' + p.name"
+              data-testid="admin-product-archive"
+              (click)="archive()"
+            >
+              <jp-icon name="trash-2" [size]="18" />
             </button>
             }
             <a
@@ -210,7 +218,7 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
       </section>
     }
   `,
-  styleUrl: './admin-product-detail.scss',
+  styleUrls: ['./admin-product-detail.scss', './admin-layout.scss'],
 })
 export class AdminProductDetailPage implements OnInit {
   private readonly admin = inject(AdminService);
@@ -561,6 +569,9 @@ export class AdminProductDetailPage implements OnInit {
   archive(): void {
     const p = this.product();
     if (!p) {
+      return;
+    }
+    if (!globalThis.confirm(`Delete (archive) product “${p.name}”? It will be hidden from the catalog.`)) {
       return;
     }
     this.archiving.set(true);
