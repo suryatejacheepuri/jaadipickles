@@ -13,7 +13,7 @@ import { ProductRail } from '../../shared/ui/product-rail';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { ProductCardComponent } from '../../shared/ui/product-card';
 import { Button } from '../../shared/ui/button';
-import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-image';
+import { CatalogImage } from '../../shared/ui/catalog-image';
 import { parseStorefrontLink } from '../../core/routing/storefront-link';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -87,7 +87,7 @@ type LoadState = 'loading' | 'ready' | 'error';
                   <article class="promo-card">
                     <jp-catalog-image
                       class="promo-card__image"
-                      [src]="banner.desktopImageUrl || banner.mobileImageUrl || fallback"
+                      [src]="banner.desktopImageUrl || banner.mobileImageUrl || ''"
                       [alt]="banner.altText"
                       [width]="640"
                       [height]="360"
@@ -149,7 +149,7 @@ type LoadState = 'loading' | 'ready' | 'error';
               </div>
               <jp-catalog-image
                 class="brand-story__image"
-                [src]="home.brandStory.imageUrl ?? fallback"
+                [src]="home.brandStory.imageUrl ?? ''"
                 [width]="720"
                 [height]="540"
               />
@@ -189,7 +189,6 @@ type LoadState = 'loading' | 'ready' | 'error';
 })
 export class HomePage implements OnInit {
   protected readonly storefrontLink = parseStorefrontLink;
-  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
   protected readonly auth = inject(AuthService);
   private readonly catalog = inject(CatalogService);
   private readonly destroyRef = inject(DestroyRef);

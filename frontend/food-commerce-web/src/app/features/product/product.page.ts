@@ -11,7 +11,7 @@ import { SeoService } from '../../core/seo/seo.service';
 import { productStructuredData } from '../../core/seo/structured-data';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
-import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-image';
+import { CatalogImage } from '../../shared/ui/catalog-image';
 
 type State = 'loading' | 'ready' | 'error';
 
@@ -46,13 +46,7 @@ type State = 'loading' | 'ready' | 'error';
                     priority
                   />
                 } @else {
-                  <jp-catalog-image
-                    class="product__primary-image"
-                    [src]="fallback"
-                    [width]="800"
-                    [height]="800"
-                    priority
-                  />
+                  <div class="product__primary-image product__primary-image--empty" aria-hidden="true"></div>
                 }
               </div>
               <div>
@@ -125,8 +119,6 @@ type State = 'loading' | 'ready' | 'error';
   styleUrl: './product.page.scss',
 })
 export class ProductPage implements OnInit {
-  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
-
   private readonly route = inject(ActivatedRoute);
   private readonly catalog = inject(CatalogService);
   private readonly cart = inject(CartService);

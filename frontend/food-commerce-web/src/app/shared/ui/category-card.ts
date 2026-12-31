@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FeaturedCategory } from '../../core/catalog/catalog.models';
-import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
+import { CatalogImage } from './catalog-image';
 
 @Component({
   selector: 'jp-category-card',
@@ -11,7 +11,7 @@ import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
     <a class="category-card" [routerLink]="['/categories', category().slug]">
       <div class="category-card__media">
         <jp-catalog-image
-          [src]="category().imageUrl ?? fallback"
+          [src]="category().imageUrl ?? ''"
           [width]="480"
           [height]="320"
           priority
@@ -76,6 +76,4 @@ import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
 })
 export class CategoryCard {
   readonly category = input.required<FeaturedCategory>();
-
-  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
 }

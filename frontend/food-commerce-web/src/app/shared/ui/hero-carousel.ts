@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
 import { Banner } from '../../core/catalog/catalog.models';
 import { isInternalStorefrontLink, parseStorefrontLink } from '../../core/routing/storefront-link';
 import { Button } from './button';
-import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
+import { CatalogImage } from './catalog-image';
 import { Icon } from './icon';
 
 @Component({
@@ -27,7 +27,7 @@ import { Icon } from './icon';
           <div class="hero__slide" [attr.aria-hidden]="false">
             <jp-catalog-image
               class="hero__image"
-              [src]="slide.desktopImageUrl || slide.mobileImageUrl || fallback"
+              [src]="slide.desktopImageUrl || slide.mobileImageUrl || ''"
               [alt]="slide.altText"
               [width]="1440"
               [height]="560"
@@ -81,8 +81,6 @@ import { Icon } from './icon';
 export class HeroCarousel implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-
-  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
 
   readonly slides = input.required<readonly Banner[]>();
   readonly ariaLabel = input('Featured collections');

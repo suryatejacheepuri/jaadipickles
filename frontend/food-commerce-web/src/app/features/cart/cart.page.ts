@@ -5,7 +5,7 @@ import { SeoService } from '../../core/seo/seo.service';
 import { CartLine } from '../../core/cart/cart.models';
 import { Button } from '../../shared/ui/button';
 import { Alert, EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedback';
-import { CatalogImage, CATALOG_IMAGE_FALLBACK } from '../../shared/ui/catalog-image';
+import { CatalogImage } from '../../shared/ui/catalog-image';
 import { toApiProblem } from '../../core/api/api';
 import { ToastService } from '../../shared/ui/toast';
 
@@ -45,7 +45,7 @@ import { ToastService } from '../../shared/ui/toast';
                   <li class="cart-line" [attr.data-testid]="'cart-line-' + line.sku">
                     <jp-catalog-image
                       class="cart-line__img"
-                      [src]="line.imageUrl ?? fallback"
+                      [src]="line.imageUrl ?? ''"
                       [width]="96"
                       [height]="96"
                     />
@@ -191,7 +191,6 @@ import { ToastService } from '../../shared/ui/toast';
   `,
 })
 export class CartPage implements OnInit {
-  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
   protected readonly cartService = inject(CartService);
   private readonly seo = inject(SeoService);
   private readonly toast = inject(ToastService);

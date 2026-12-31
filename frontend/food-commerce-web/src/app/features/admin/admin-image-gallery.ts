@@ -35,7 +35,7 @@ export interface AdminGalleryImage {
         <p class="jp-small jp-muted">No images yet. Upload JPEG, PNG, or WebP (max 5 MB each).</p>
       }
       <ul class="admin-gallery__list">
-        @for (img of images(); track img.url; let i = $index) {
+        @for (img of images(); track $index; let i = $index) {
           <li class="admin-gallery__item">
             <jp-catalog-image class="admin-gallery__thumb" [src]="img.url" [width]="96" [height]="96" />
             <jp-field label="Alt text">

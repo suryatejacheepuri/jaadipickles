@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { discountPercent, productCompareLabel, productPriceLabel } from '../../core/catalog/catalog.format';
 import { ProductCard as Product } from '../../core/catalog/catalog.models';
 import { CommerceRealtimeService } from '../../core/realtime/commerce-realtime.service';
-import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
+import { CatalogImage } from './catalog-image';
 
 @Component({
   selector: 'jp-product-card',
@@ -14,7 +14,7 @@ import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
     <article class="product-card">
       <a class="product-card__media" [routerLink]="shopLink()" [queryParams]="shopQuery()" [attr.aria-label]="product().name">
         <jp-catalog-image
-          [src]="product().imageUrl ?? fallback"
+          [src]="product().imageUrl ?? ''"
           [width]="400"
           [height]="400"
           priority
@@ -55,8 +55,6 @@ import { CatalogImage, CATALOG_IMAGE_FALLBACK } from './catalog-image';
 export class ProductCardComponent {
   private readonly realtime = inject(CommerceRealtimeService);
   readonly product = input.required<Product>();
-
-  protected readonly fallback = CATALOG_IMAGE_FALLBACK;
 
   private readonly liveProduct = computed(() => {
     const p = this.product();

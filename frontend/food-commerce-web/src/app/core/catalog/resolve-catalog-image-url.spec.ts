@@ -1,10 +1,11 @@
-import { resolveCatalogImageUrl } from './resolve-catalog-image-url';
+import { isBlobCatalogSource, resolveCatalogImageUrl } from './resolve-catalog-image-url';
 
 const API = 'https://api.example.com/api/v1';
 
 describe('resolveCatalogImageUrl', () => {
-  it('keeps site-relative catalog paths', () => {
-    expect(resolveCatalogImageUrl('/images/catalog/products/x.jpg', API)).toBe('/images/catalog/products/x.jpg');
+  it('does not serve static /images/catalog assets', () => {
+    expect(resolveCatalogImageUrl('/images/catalog/products/x.jpg', API)).toBe('');
+    expect(isBlobCatalogSource('/images/catalog/products/x.jpg')).toBe(false);
   });
 
   it('rewrites Azure blob URLs to the storefront proxy', () => {
@@ -13,13 +14,22 @@ describe('resolveCatalogImageUrl', () => {
     expect(resolveCatalogImageUrl(src, API)).toBe(
       `${API}/storefront/catalog-media/catalog/2025/12/abc-photo.jpg`,
     );
+    expect(isBlobCatalogSource(src)).toBe(true);
+  });
+
+  it('rewrites Content/catalog blob keys', () => {
+    const key = 'Content/catalog/2026/12/abc-badminton.jpg';
+    expect(resolveCatalogImageUrl(key, API)).toBe(
+      `${API}/storefront/catalog-media/Content/catalog/2026/12/abc-badminton.jpg`,
+    );
+    expect(isBlobCatalogSource(key)).toBe(true);
   });
 
   it('rewrites an API proxy URL onto the current API base', () => {
     const src =
-      'https://old-api.example.com/api/v1/storefront/catalog-media/catalog/2025/12/abc-photo.jpg';
+      'https://old-api.example.com/api/v1/storefront/catalog-media/Content/catalog/2025/12/abc-photo.jpg';
     expect(resolveCatalogImageUrl(src, API)).toBe(
-      `${API}/storefront/catalog-media/catalog/2025/12/abc-photo.jpg`,
+      `${API}/storefront/catalog-media/Content/catalog/2025/12/abc-photo.jpg`,
     );
   });
 
