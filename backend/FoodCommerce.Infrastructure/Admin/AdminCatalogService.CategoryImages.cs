@@ -5,14 +5,14 @@ namespace FoodCommerce.Infrastructure.Admin;
 
 internal sealed partial class AdminCatalogService
 {
-    private static void ApplyCategoryImages(Category category, IReadOnlyList<UpsertAdminCategoryImageRequest> images, DateTimeOffset now)
+    private void ApplyCategoryImages(Category category, IReadOnlyList<UpsertAdminCategoryImageRequest> images, DateTimeOffset now)
     {
         foreach (var img in images)
         {
             category.Images.Add(new CategoryImage
             {
                 Category = category,
-                Url = img.Url.Trim(),
+                Url = CanonicalCatalogMediaUrl(img.Url),
                 AltText = string.IsNullOrWhiteSpace(img.AltText) ? category.Name : img.AltText.Trim(),
                 Width = img.Width,
                 Height = img.Height,
@@ -24,7 +24,7 @@ internal sealed partial class AdminCatalogService
         }
     }
 
-    private static void SyncCategoryImages(Category category, IReadOnlyList<UpsertAdminCategoryImageRequest> images, DateTimeOffset now)
+    private void SyncCategoryImages(Category category, IReadOnlyList<UpsertAdminCategoryImageRequest> images, DateTimeOffset now)
     {
         category.Images.Clear();
         ApplyCategoryImages(category, images, now);

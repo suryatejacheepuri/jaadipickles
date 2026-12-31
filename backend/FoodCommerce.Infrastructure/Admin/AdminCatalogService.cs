@@ -10,8 +10,11 @@ using FoodCommerce.Domain.Identity;
 using FoodCommerce.Domain.Ordering;
 using FoodCommerce.Domain.Platform;
 using FoodCommerce.Infrastructure.Catalog;
+using FoodCommerce.Application.Media;
+using FoodCommerce.Application.Security;
 using FoodCommerce.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FoodCommerce.Infrastructure.Admin;
 
@@ -23,8 +26,17 @@ internal sealed partial class AdminCatalogService(
     IValidator<UpsertAdminProductRequest> productValidator,
     IValidator<UpdateVariantPriceRequest> priceValidator,
     IValidator<UpsertAdminBannerRequest> bannerValidator,
-    TimeProvider timeProvider) : IAdminCatalogService
+    TimeProvider timeProvider,
+    IOptions<MediaOptions> mediaOptions) : IAdminCatalogService
 {
+    private string CanonicalCatalogMediaUrl(string url)
+    {
+        var trimmed = url.Trim();
+        return MediaUrlRules.TryGetCatalogBlobName(trimmed, mediaOptions.Value, out var blobName)
+            ? blobName
+            : trimmed;
+    }
+
     public async Task<AdminDashboardDto> GetDashboardAsync(CancellationToken cancellationToken)
     {
         var totalOrders = await db.Orders.CountAsync(cancellationToken);
@@ -500,15 +512,17 @@ internal sealed partial class AdminCatalogService(
             images);
     }
 
-    private static CommerceBanner MapToBanner(CommerceBanner banner, UpsertAdminBannerRequest request, DateTimeOffset now)
+    private CommerceBanner MapToBanner(CommerceBanner banner, UpsertAdminBannerRequest request, DateTimeOffset now)
     {
         banner.Placement = request.Placement;
         banner.Title = request.Title.Trim();
         banner.Subtitle = request.Subtitle;
         banner.CallToActionText = request.CallToActionText;
         banner.LinkUrl = request.LinkUrl;
-        banner.DesktopImageUrl = request.DesktopImageUrl.Trim();
-        banner.MobileImageUrl = request.MobileImageUrl;
+        banner.DesktopImageUrl = CanonicalCatalogMediaUrl(request.DesktopImageUrl);
+        banner.MobileImageUrl = string.IsNullOrWhiteSpace(request.MobileImageUrl)
+            ? request.MobileImageUrl
+            : CanonicalCatalogMediaUrl(request.MobileImageUrl);
         banner.AltText = request.AltText.Trim();
         banner.CategoryId = request.CategoryId;
         banner.DisplayOrder = request.DisplayOrder;

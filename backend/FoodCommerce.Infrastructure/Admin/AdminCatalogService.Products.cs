@@ -453,14 +453,14 @@ internal sealed partial class AdminCatalogService
         }
     }
 
-    private static void ApplyImages(Product product, IReadOnlyList<UpsertAdminProductImageRequest> images, DateTimeOffset now)
+    private void ApplyImages(Product product, IReadOnlyList<UpsertAdminProductImageRequest> images, DateTimeOffset now)
     {
         foreach (var img in images)
         {
             product.Images.Add(new ProductImage
             {
                 Product = product,
-                Url = img.Url.Trim(),
+                Url = CanonicalCatalogMediaUrl(img.Url),
                 AltText = img.AltText.Trim(),
                 Width = img.Width,
                 Height = img.Height,
@@ -472,7 +472,7 @@ internal sealed partial class AdminCatalogService
         }
     }
 
-    private static void SyncImages(Product product, IReadOnlyList<UpsertAdminProductImageRequest> images, DateTimeOffset now)
+    private void SyncImages(Product product, IReadOnlyList<UpsertAdminProductImageRequest> images, DateTimeOffset now)
     {
         product.Images.Clear();
         ApplyImages(product, images, now);

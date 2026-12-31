@@ -122,16 +122,17 @@ export class AdminImageGallery {
     let next = [...this.images()];
     for (const file of files) {
       try {
-        const result = await new Promise<{ url: string }>((resolve, reject) => {
+        const result = await new Promise<{ url: string; blobName: string }>((resolve, reject) => {
           this.admin.uploadCatalogImage(file).subscribe({
             next: (r) => resolve(r),
             error: (err) => reject(err),
           });
         });
+        const imageUrl = result.blobName?.trim() || result.url;
         next = [
           ...next,
           {
-            url: result.url,
+            url: imageUrl,
             altText: file.name.replace(/\.[^.]+$/, ''),
             displayOrder: next.length,
             isPrimary: next.length === 0,

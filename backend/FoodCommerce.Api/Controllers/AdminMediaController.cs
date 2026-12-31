@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using FoodCommerce.Api.Auth;
 using FoodCommerce.Api.Infrastructure;
+using FoodCommerce.Application.Media;
 using FoodCommerce.Infrastructure.Media;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,7 +29,7 @@ public sealed class AdminMediaController(AdminMediaService media) : ControllerBa
         var upload = result.Value!;
         var pathBase = Request.PathBase.HasValue ? Request.PathBase.Value : string.Empty;
         var apiBase = $"{Request.Scheme}://{Request.Host}{pathBase}/api/v1".TrimEnd('/');
-        var proxyUrl = $"{apiBase}/storefront/catalog-media/{upload.BlobName.TrimStart('/')}";
+        var proxyUrl = CatalogMediaUrls.BuildStorefrontProxyUrl(apiBase, upload.BlobName);
         return Ok(upload with { Url = proxyUrl });
     }
 }

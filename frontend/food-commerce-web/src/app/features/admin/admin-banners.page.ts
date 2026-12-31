@@ -237,7 +237,7 @@ export class AdminBannersPage implements OnInit {
     }
     this.admin.uploadCatalogImage(file).subscribe({
       next: (r) => {
-        form.patchValue({ desktopImageUrl: r.url });
+        form.patchValue({ desktopImageUrl: r.blobName?.trim() || r.url });
         if (!form.controls.altText.value) {
           form.patchValue({ altText: file.name.replace(/\.[^.]+$/, '') });
         }
