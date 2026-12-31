@@ -65,19 +65,19 @@ export class AuthService {
       return Promise.resolve();
     }
 
-    if (!this.hasSessionHint()) {
-      if (this.state().status === 'unknown') {
-        this.state.set(ANONYMOUS);
-      }
-      this.initialized ??= Promise.resolve();
-      return this.initialized;
-    }
-
     if (this.state().status === 'authenticated' && this.state().accessToken) {
       this.initialized ??= Promise.resolve();
       return this.initialized;
     }
 
+    // After sign-out there is no hint and memory is cleared — skip a pointless refresh call.
+    if (this.state().status === 'anonymous' && !this.hasSessionHint()) {
+      this.initialized ??= Promise.resolve();
+      return this.initialized;
+    }
+
+    // Page reload (`unknown`) or session hint: try refresh. The HttpOnly refresh cookie lives on the
+    // API host (cross-origin SWA); `jp_has_session` is often unreadable on the SPA origin.
     this.initialized ??= firstValueFrom(
       this.refresh().pipe(
         map(() => undefined),

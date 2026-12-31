@@ -120,9 +120,19 @@ describe('AuthService and authInterceptor', () => {
     expect(status).toBe(401);
   });
 
-  it('skips the silent refresh entirely for visitors without a session hint cookie', async () => {
+  it('attempts silent refresh on first load even without a readable hint cookie', async () => {
+    const ready = auth.ensureInitialized();
+    backend.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await ready;
+    expect(auth.status()).toBe('anonymous');
+  });
+
+  it('does not call refresh again after an explicit anonymous session', async () => {
+    const ready = auth.ensureInitialized();
+    backend.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await ready;
     await auth.ensureInitialized();
-    backend.expectNone('/api/v1/auth/refresh');
+    backend.verify();
     expect(auth.status()).toBe('anonymous');
   });
 
