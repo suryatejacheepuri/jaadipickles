@@ -143,7 +143,7 @@
 .pos__chip {
   flex: none;
   border: 0;
-  background: var(--jp-cream-100);
+  background: rgb(29 26 22 / 7%);
   color: var(--jp-color-text);
   font: inherit;
   font-size: var(--jp-text-sm);
@@ -154,8 +154,8 @@
 }
 
 .pos__chip--on {
-  background: var(--jp-green-800);
-  color: var(--jp-cream-50);
+  background: var(--jp-green-50);
+  color: var(--jp-green-800);
 }
 
 .pos__grid,
