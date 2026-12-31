@@ -10,6 +10,13 @@ import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
 import { ToastService } from '../../shared/ui/toast';
 import { AdminGalleryImage, AdminImageGallery } from './admin-image-gallery';
+import {
+  ensureExactlyOneDefault,
+  mapAdminVariantToUpsert,
+  STANDARD_PACK_GRAMS,
+  variantFromGrams,
+  type VariantUpsert,
+} from '../../core/admin/admin-product-variants';
 import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
 
 @Component({
@@ -71,34 +78,92 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
         </div>
 
         <h2 class="jp-h2">Variants</h2>
-        @if (!hasJarSizes(p)) {
-          <p class="jp-small jp-muted">Offer standard jar sizes for customers to choose at checkout.</p>
-          <button
-            jpButton
-            type="button"
-            variant="secondary"
-            [loading]="addingJarSizes()"
-            (click)="addJarSizes()"
-            data-testid="admin-product-add-jar-sizes"
-          >
-            Add jar sizes (250–1000 g)
-          </button>
-        }
+        <p class="jp-small jp-muted">
+          Configure pack sizes (grams) and prices. Shoppers pick a variant on the product page; the price updates with their selection.
+        </p>
+        <div class="admin-variant-presets">
+          <span class="jp-small jp-muted">Quick add:</span>
+          @for (grams of standardGrams; track grams) {
+            <button jpButton type="button" variant="ghost" size="sm" (click)="addPresetGrams(grams)">{{ grams }} g</button>
+          }
+          @if (!hasJarSizes(p)) {
+            <button
+              jpButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              [loading]="addingJarSizes()"
+              (click)="addJarSizes()"
+              data-testid="admin-product-add-jar-sizes"
+            >
+              Add full set (200–1000 g)
+            </button>
+          }
+        </div>
+        <div class="admin-variant-add">
+          <jp-field label="Grams">
+            <input jpInput type="number" min="50" step="50" [value]="newGrams()" (input)="onNewGrams($event)" />
+          </jp-field>
+          <jp-field label="Selling price (₹)">
+            <input jpInput type="number" min="1" step="1" [value]="newVariantPrice()" (input)="onNewVariantPrice($event)" />
+          </jp-field>
+          <button jpButton type="button" variant="secondary" size="sm" (click)="addCustomVariant()">Add variant</button>
+        </div>
         <table class="admin-table" data-testid="admin-product-variants">
-          <thead><tr><th>SKU</th><th>Name</th><th>Active</th><th></th></tr></thead>
+          <thead>
+            <tr>
+              <th>Pack</th>
+              <th>SKU</th>
+              <th>Price (₹)</th>
+              <th>Default</th>
+              <th>Active</th>
+              <th></th>
+            </tr>
+          </thead>
           <tbody>
-            @for (v of p.variants; track v.id) {
+            @for (v of variantDrafts(); track trackVariant(v); let i = $index) {
               <tr>
-                <td>{{ v.sku }}</td>
                 <td>{{ v.name }}</td>
-                <td>{{ v.isActive ? 'Yes' : 'No' }}</td>
+                <td class="jp-small jp-muted">{{ v.sku }}</td>
                 <td>
-                  <a [routerLink]="['/admin/pricing']" [queryParams]="{ productId: p.id }">{{ v.sku }}</a>
+                  <input
+                    jpInput
+                    class="admin-variant-price"
+                    type="number"
+                    min="0"
+                    step="1"
+                    [value]="v.sellingPrice"
+                    (input)="patchVariantPrice(i, $event)"
+                  />
+                </td>
+                <td>
+                  <input type="radio" name="default-variant" [checked]="v.isDefault" (change)="setDefaultVariant(i)" />
+                </td>
+                <td>
+                  <input type="checkbox" [checked]="v.isActive" (change)="toggleVariantActive(i, $event)" />
+                </td>
+                <td>
+                  <button
+                    jpButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    [disabled]="variantDrafts().length <= 1"
+                    (click)="removeVariant(i)"
+                  >
+                    Remove
+                  </button>
                 </td>
               </tr>
             }
           </tbody>
         </table>
+        @if (variantsError()) {
+          <jp-alert tone="danger" [heading]="variantsError()!" />
+        }
+        <div class="admin-section-actions">
+          <button jpButton type="button" variant="secondary" [loading]="savingVariants()" (click)="saveVariants()">Save variants</button>
+        </div>
       </section>
     }
   `,
@@ -119,9 +184,15 @@ export class AdminProductDetailPage implements OnInit {
   readonly archiving = signal(false);
   readonly formError = signal<string | null>(null);
   readonly savingImages = signal(false);
+  readonly savingVariants = signal(false);
+  readonly variantsError = signal<string | null>(null);
   readonly addingJarSizes = signal(false);
   readonly product = signal<AdminProductDetail | null>(null);
   readonly gallery = signal<readonly AdminGalleryImage[]>([]);
+  readonly variantDrafts = signal<readonly VariantUpsert[]>([]);
+  readonly newGrams = signal(500);
+  readonly newVariantPrice = signal(199);
+  protected readonly standardGrams = STANDARD_PACK_GRAMS;
 
   readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -157,6 +228,7 @@ export class AdminProductDetailPage implements OnInit {
           })),
         );
         this.form.patchValue({ name: p.name, shortDescription: p.shortDescription ?? '' });
+        this.variantDrafts.set(p.variants.map(mapAdminVariantToUpsert));
         this.loading.set(false);
       },
       error: () => {
@@ -254,6 +326,118 @@ export class AdminProductDetailPage implements OnInit {
     });
   }
 
+  trackVariant(v: VariantUpsert): string {
+    return v.id ?? v.sku;
+  }
+
+  onNewGrams(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    if (Number.isFinite(value) && value > 0) {
+      this.newGrams.set(value);
+    }
+  }
+
+  onNewVariantPrice(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    if (Number.isFinite(value) && value >= 0) {
+      this.newVariantPrice.set(value);
+    }
+  }
+
+  private skuPrefix(p: AdminProductDetail): string {
+    const defaultVariant = p.variants.find((v) => v.isDefault) ?? p.variants[0];
+    return (defaultVariant?.sku ?? p.slug).replace(/-(200|250|300|500|1000)G$/i, '');
+  }
+
+  addPresetGrams(grams: number): void {
+    const p = this.product();
+    if (!p) {
+      return;
+    }
+    const price = this.newVariantPrice();
+    const sku = `${this.skuPrefix(p)}-${grams}G`.toUpperCase();
+    if (this.variantDrafts().some((v) => v.sku.toUpperCase() === sku)) {
+      this.toast.error(`${grams} g variant already exists`);
+      return;
+    }
+    const next = [
+      ...this.variantDrafts(),
+      variantFromGrams(this.skuPrefix(p), grams, price, {
+        isDefault: this.variantDrafts().length === 0,
+        displayOrder: this.variantDrafts().length,
+      }),
+    ];
+    this.variantDrafts.set(ensureExactlyOneDefault(next));
+  }
+
+  addCustomVariant(): void {
+    const grams = this.newGrams();
+    if (!Number.isFinite(grams) || grams <= 0) {
+      this.variantsError.set('Enter a valid pack size in grams.');
+      return;
+    }
+    this.addPresetGrams(grams);
+    this.variantsError.set(null);
+  }
+
+  patchVariantPrice(index: number, event: Event): void {
+    const price = Number((event.target as HTMLInputElement).value);
+    if (!Number.isFinite(price) || price < 0) {
+      return;
+    }
+    this.variantDrafts.set(
+      this.variantDrafts().map((v, i) =>
+        i === index ? { ...v, sellingPrice: price, basePrice: price } : v,
+      ),
+    );
+  }
+
+  setDefaultVariant(index: number): void {
+    this.variantDrafts.set(
+      this.variantDrafts().map((v, i) => ({ ...v, isDefault: i === index })),
+    );
+  }
+
+  toggleVariantActive(index: number, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.variantDrafts.set(
+      this.variantDrafts().map((v, i) => (i === index ? { ...v, isActive: checked } : v)),
+    );
+  }
+
+  removeVariant(index: number): void {
+    if (this.variantDrafts().length <= 1) {
+      return;
+    }
+    const next = this.variantDrafts().filter((_, i) => i !== index);
+    this.variantDrafts.set(ensureExactlyOneDefault(next));
+  }
+
+  saveVariants(): void {
+    const p = this.product();
+    if (!p) {
+      return;
+    }
+    this.savingVariants.set(true);
+    this.variantsError.set(null);
+  const variants = ensureExactlyOneDefault(
+      this.variantDrafts().map((v, index) => ({ ...v, displayOrder: index })),
+    );
+    this.admin.updateProduct(p.id, toUpsertProductRequest(p, { variants })).subscribe({
+      next: (updated) => {
+        this.product.set(updated);
+        this.variantDrafts.set(updated.variants.map(mapAdminVariantToUpsert));
+        this.toast.success('Variants saved');
+        this.savingVariants.set(false);
+      },
+      error: (err) => {
+        const message = err?.error?.errors?.variants?.[0] ?? err?.error?.title ?? 'Variant save failed';
+        this.variantsError.set(message);
+        this.savingVariants.set(false);
+      },
+    });
+  }
+
   hasJarSizes(p: AdminProductDetail): boolean {
     return hasStandardJarSizes(p.variants.map((v) => v.sku));
   }
@@ -266,29 +450,24 @@ export class AdminProductDetailPage implements OnInit {
 
     const defaultVariant = p.variants.find((v) => v.isDefault) ?? p.variants[0];
     const price = defaultVariant?.sellingPrice ?? 199;
-    const skuPrefix = (defaultVariant?.sku ?? p.slug).replace(/-(250|300|500|1000)G$/i, '');
-    const drafts = standardJarVariants(skuPrefix, price);
-    const mapDraft = (draft: (typeof drafts)[number]) => ({
-      id: null as string | null,
-      ...draft,
-      inventory: {
-        quantityOnHand: 0,
-        quantityReserved: 0,
-        lowStockThreshold: 5,
-        trackInventory: true,
-        rowVersion: '',
-      },
-    });
-    const newVariants = drafts.map(mapDraft);
+    const prefix = this.skuPrefix(p);
+    const drafts = standardJarVariants(prefix, price);
     const replaceDefault = p.variants.length === 1 && defaultVariant?.name === 'Default';
-    const variants = replaceDefault
-      ? newVariants
-      : [
-          ...p.variants,
-          ...newVariants.filter((nv) => !p.variants.some((v) => v.sku.toUpperCase() === nv.sku.toUpperCase())),
-        ];
+    let variants: VariantUpsert[];
+    if (replaceDefault) {
+      variants = ensureExactlyOneDefault(drafts.map((d, index) => ({ ...d, displayOrder: index })));
+    } else {
+      const newOnes = drafts
+        .filter((nv) => !this.variantDrafts().some((v) => v.sku.toUpperCase() === nv.sku.toUpperCase()))
+        .map((d) => ({ ...d, isDefault: false }));
+      variants = ensureExactlyOneDefault([
+        ...this.variantDrafts(),
+        ...newOnes.map((v, i) => ({ ...v, displayOrder: this.variantDrafts().length + i })),
+      ]);
+    }
 
     this.addingJarSizes.set(true);
+    this.variantDrafts.set(variants);
     this.admin
       .updateProduct(
         p.id,
@@ -299,7 +478,8 @@ export class AdminProductDetailPage implements OnInit {
       .subscribe({
         next: (updated) => {
           this.product.set(updated);
-          this.toast.success('Jar sizes added');
+          this.variantDrafts.set(updated.variants.map(mapAdminVariantToUpsert));
+          this.toast.success('Pack sizes added');
           this.addingJarSizes.set(false);
         },
         error: (err) => {

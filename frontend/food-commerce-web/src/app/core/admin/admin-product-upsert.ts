@@ -1,11 +1,12 @@
 import { AdminProductDetail, UpsertAdminProductRequest } from './admin.models';
+import { ensureExactlyOneDefault, mapAdminVariantToUpsert } from './admin-product-variants';
 
 /** Builds an API upsert body from a loaded admin product detail snapshot. */
 export function toUpsertProductRequest(
   detail: AdminProductDetail,
   overrides: Partial<UpsertAdminProductRequest> = {},
 ): UpsertAdminProductRequest {
-  return {
+  const merged: UpsertAdminProductRequest = {
     name: detail.name,
     slug: detail.slug,
     shortDescription: detail.shortDescription,
@@ -21,29 +22,7 @@ export function toUpsertProductRequest(
     seoDescription: detail.seoDescription,
     seoKeywords: detail.seoKeywords,
     rowVersion: detail.rowVersion,
-    variants: detail.variants.map((v) => ({
-      id: v.id,
-      sku: v.sku,
-      name: v.name,
-      packageSize: v.packageSize,
-      netWeightGrams: v.netWeightGrams,
-      basePrice: v.basePrice,
-      sellingPrice: v.sellingPrice,
-      discountPrice: v.discountPrice,
-      isDefault: v.isDefault,
-      isActive: v.isActive,
-      displayOrder: v.displayOrder,
-      rowVersion: v.rowVersion,
-      inventory: v.inventory
-        ? {
-            quantityOnHand: v.inventory.quantityOnHand,
-            quantityReserved: v.inventory.quantityReserved,
-            lowStockThreshold: v.inventory.lowStockThreshold,
-            trackInventory: v.inventory.trackInventory,
-            rowVersion: v.inventory.rowVersion,
-          }
-        : null,
-    })),
+    variants: ensureExactlyOneDefault(detail.variants.map(mapAdminVariantToUpsert)),
     images: detail.images.map((i) => ({
       id: i.id,
       url: i.url,
@@ -61,5 +40,10 @@ export function toUpsertProductRequest(
       value: a.value,
     })),
     ...overrides,
+  };
+
+  return {
+    ...merged,
+    variants: ensureExactlyOneDefault(merged.variants),
   };
 }

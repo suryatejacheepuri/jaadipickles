@@ -93,7 +93,7 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
         <jp-field label="Selling price (INR)"><input jpInput type="number" formControlName="sellingPrice" /></jp-field>
         <label class="jp-small admin-form__check">
           <input type="checkbox" formControlName="useJarSizes" />
-          Add jar sizes (250 g, 300 g, 500 g, 1000 g)
+          Add pack sizes (200 g, 300 g, 500 g, 1000 g)
         </label>
         @if (createError()) {
           <jp-alert tone="danger" [heading]="createError()!" />

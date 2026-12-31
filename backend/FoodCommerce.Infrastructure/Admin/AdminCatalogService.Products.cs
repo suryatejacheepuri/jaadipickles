@@ -438,6 +438,9 @@ internal sealed partial class AdminCatalogService
             variant.Name = req.Name.Trim();
             variant.PackageSize = req.PackageSize;
             variant.NetWeightGrams = req.NetWeightGrams;
+            variant.BasePrice = req.BasePrice;
+            variant.SellingPrice = req.SellingPrice;
+            variant.DiscountPrice = req.DiscountPrice;
             variant.IsDefault = req.IsDefault;
             variant.IsActive = req.IsActive;
             variant.DisplayOrder = req.DisplayOrder;

@@ -19,3 +19,24 @@
   max-width: 36rem;
   margin-bottom: var(--jp-space-10);
 }
+
+.admin-variant-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jp-space-2);
+  margin-bottom: var(--jp-space-4);
+}
+
+.admin-variant-add {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--jp-space-3);
+  align-items: end;
+  max-width: 36rem;
+  margin-bottom: var(--jp-space-4);
+}
+
+.admin-variant-price {
+  max-width: 7rem;
+}
