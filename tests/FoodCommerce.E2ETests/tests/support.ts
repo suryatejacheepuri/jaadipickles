@@ -6,6 +6,9 @@ const testsDir = join(fileURLToPath(import.meta.url), '..');
 
 export const PASSWORD = 'Mango&Chilli42';
 
+/** Label on `/auth/login` (email or 10-digit Indian mobile). */
+export const LOGIN_IDENTIFIER_LABEL = 'Email or mobile';
+
 export interface TestCustomer {
   fullName: string;
   email: string;
@@ -183,8 +186,8 @@ export async function signIn(
   if (!page.url().includes('/auth/login')) {
     await open(page, '/auth/login');
   }
-  await expect(page.getByLabel('Email address')).toBeVisible();
-  await page.getByLabel('Email address').fill(email);
+  await expect(page.getByLabel(LOGIN_IDENTIFIER_LABEL)).toBeVisible();
+  await page.getByLabel(LOGIN_IDENTIFIER_LABEL).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   const loginResponse = page.waitForResponse(
     (r) => r.url().includes('/api/v1/auth/login') && r.request().method() === 'POST',
@@ -254,7 +257,7 @@ export async function advanceAdminFulfilmentToShipped(page: Page, trackingNumber
 
 /** Fills the login form, waits for a successful API response, and leaves the auth screen. */
 export async function signInSuccessfully(page: Page, email: string, password: string): Promise<void> {
-  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel(LOGIN_IDENTIFIER_LABEL).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   const responsePromise = page.waitForResponse(
     (response) => response.url().includes('/api/v1/auth/login') && response.request().method() === 'POST',
