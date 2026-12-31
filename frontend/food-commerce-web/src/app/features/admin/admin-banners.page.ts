@@ -31,7 +31,7 @@ type BannerPlacement = 'HomeHero' | 'HomePromo';
             <th>Placement</th>
             <th>Order</th>
             <th>Active</th>
-            <th></th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>

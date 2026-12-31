@@ -21,7 +21,8 @@ import {
   StaffCatalogVariant,
   StaffCounterService,
 } from '../../core/staff/staff-counter.service';
-import { formatPackLabel } from '../../core/staff/staff-pack-label';
+import { formatPackLabel, formatPackLabelReadable } from '../../core/staff/staff-pack-label';
+import { canIncreaseCartQuantity, clampCartQuantity } from '../../core/staff/staff-cart-stock';
 import { cartGrandTotal, cartSubtotal, lineGrandTotal } from '../../core/staff/staff-sale-totals';
 import { toApiProblem } from '../../core/api/api';
 import { Button } from '../../shared/ui/button';
@@ -142,7 +143,7 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
                         <button
                           type="button"
                           class="pos-add"
-                          [disabled]="!v.inStock"
+                          [disabled]="!canAddVariant(v)"
                           [attr.aria-label]="'Add ' + p.name + ' ' + packLabel(v)"
                           (click)="addVariant(p, v)"
                         >
@@ -184,13 +185,20 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
                         [height]="48"
                       />
                       <div>
-                        <strong>{{ line.productName }}</strong>
+                        <strong>{{ displayProductName(line.productName) }}</strong>
                         <span class="jp-small jp-muted">{{ line.packLabel }}</span>
                       </div>
                       <div class="pos__qty">
                         <button type="button" aria-label="Decrease" (click)="changeQty(line.variantId, -1)">−</button>
                         <span>{{ line.quantity }}</span>
-                        <button type="button" aria-label="Increase" (click)="changeQty(line.variantId, 1)">+</button>
+                        <button
+                          type="button"
+                          aria-label="Increase"
+                          [disabled]="!canIncreaseLine(line)"
+                          (click)="changeQty(line.variantId, 1)"
+                        >
+                          +
+                        </button>
                       </div>
                       <span class="pos__line-total">{{ lineGrand(line) | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
                     </li>
@@ -325,6 +333,10 @@ export class StaffCounterPage implements OnInit {
     return formatPackLabel(variant.netWeightGrams, variant.name);
   }
 
+  protected displayProductName(name: string): string {
+    return formatPackLabelReadable(name);
+  }
+
   protected packVariants(product: StaffCatalogProduct): StaffCatalogProduct['variants'] {
     return sortVariantsByPackSize(product.variants);
   }
@@ -429,22 +441,67 @@ export class StaffCounterPage implements OnInit {
   protected async loadCatalog(): Promise<void> {
     this.catalogError.set(false);
     try {
-      this.products.set(await this.staffApi.catalog());
+      const catalog = await this.staffApi.catalog();
+      this.products.set(catalog);
+      this.syncCartWithCatalog(catalog);
     } catch {
       this.catalogError.set(true);
     }
   }
 
+  protected catalogVariant(variantId: string): StaffCatalogVariant | undefined {
+    for (const product of this.products()) {
+      const variant = product.variants.find((v) => v.variantId === variantId);
+      if (variant) {
+        return variant;
+      }
+    }
+
+    return undefined;
+  }
+
+  protected cartQuantityFor(variantId: string): number {
+    return this.cart().find((l) => l.variantId === variantId)?.quantity ?? 0;
+  }
+
+  protected canAddVariant(variant: StaffCatalogVariant): boolean {
+    return canIncreaseCartQuantity(this.cartQuantityFor(variant.variantId), variant);
+  }
+
+  protected canIncreaseLine(line: StaffCartLine): boolean {
+    const variant = this.catalogVariant(line.variantId);
+    if (variant) {
+      return canIncreaseCartQuantity(line.quantity, variant);
+    }
+
+    return canIncreaseCartQuantity(line.quantity, {
+      trackInventory: line.trackInventory,
+      quantityOnHand: line.quantityOnHand,
+      inStock: line.quantityOnHand > 0 || !line.trackInventory,
+    });
+  }
+
   protected addVariant(product: StaffCatalogProduct, variant: StaffCatalogVariant): void {
-    if (!variant.inStock) {
+    if (!this.canAddVariant(variant)) {
       return;
     }
 
     this.cart.update((lines) => {
       const existing = lines.find((l) => l.variantId === variant.variantId);
       if (existing) {
+        const nextQty = clampCartQuantity(existing.quantity + 1, {
+          trackInventory: variant.trackInventory,
+          quantityOnHand: variant.quantityOnHand,
+        });
         return lines.map((l) =>
-          l.variantId === variant.variantId ? { ...l, quantity: l.quantity + 1 } : l,
+          l.variantId === variant.variantId
+            ? {
+                ...l,
+                quantity: nextQty,
+                quantityOnHand: variant.quantityOnHand,
+                trackInventory: variant.trackInventory,
+              }
+            : l,
         );
       }
 
@@ -458,6 +515,8 @@ export class StaffCounterPage implements OnInit {
           imageUrl: product.imageUrl,
           unitPrice: variant.unitPrice,
           taxRatePercent: variant.taxRatePercent ?? 0,
+          trackInventory: variant.trackInventory,
+          quantityOnHand: variant.quantityOnHand,
           quantity: 1,
         },
       ];
@@ -467,7 +526,50 @@ export class StaffCounterPage implements OnInit {
   protected changeQty(variantId: string, delta: number): void {
     this.cart.update((lines) =>
       lines
-        .map((l) => (l.variantId === variantId ? { ...l, quantity: l.quantity + delta } : l))
+        .map((l) => {
+          if (l.variantId !== variantId) {
+            return l;
+          }
+
+          const variant = this.catalogVariant(variantId);
+          const stock = {
+            trackInventory: variant?.trackInventory ?? l.trackInventory,
+            quantityOnHand: variant?.quantityOnHand ?? l.quantityOnHand,
+          };
+          if (delta > 0 && !canIncreaseCartQuantity(l.quantity, variant ?? { ...stock, inStock: true })) {
+            return l;
+          }
+
+          return { ...l, ...stock, quantity: clampCartQuantity(l.quantity + delta, stock) };
+        })
+        .filter((l) => l.quantity > 0),
+    );
+  }
+
+  private syncCartWithCatalog(catalog: readonly StaffCatalogProduct[]): void {
+    this.cart.update((lines) =>
+      lines
+        .map((line) => {
+          let variant: StaffCatalogVariant | undefined;
+          for (const product of catalog) {
+            variant = product.variants.find((v) => v.variantId === line.variantId);
+            if (variant) {
+              break;
+            }
+          }
+
+          if (!variant) {
+            return line;
+          }
+
+          return {
+            ...line,
+            trackInventory: variant.trackInventory,
+            quantityOnHand: variant.quantityOnHand,
+            unitPrice: variant.unitPrice,
+            quantity: clampCartQuantity(line.quantity, variant),
+          };
+        })
         .filter((l) => l.quantity > 0),
     );
   }
