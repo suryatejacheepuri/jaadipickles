@@ -14,33 +14,35 @@ import {
   resolveCatalogImageUrl,
 } from '../../core/catalog/resolve-catalog-image-url';
 
+export const CATALOG_IMAGE_FALLBACK = '/images/catalog/fallback.jpg';
+
+const STATIC_CATALOG_ASSET = /^\/images\/catalog\//i;
+
+function isStaticCatalogAsset(src: string): boolean {
+  return STATIC_CATALOG_ASSET.test(src.trim());
+}
+
 /**
- * Renders catalog images only from Azure blob storage via the storefront media proxy.
- * No stock fallbacks — failed or non-blob URLs show an empty frame.
+ * Prefer Azure blob catalog media via the API proxy; use the site fallback when missing or broken.
  */
 @Component({
   selector: 'jp-catalog-image',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'jp-catalog-image',
-    '[class.jp-catalog-image--empty]': 'isEmpty()',
-    '[class.jp-catalog-image--failed]': 'failed()',
+    '[class.jp-catalog-image--fallback]': 'showingFallback()',
   },
   template: `
-    @if (resolvedUrl(); as url) {
-      @if (!failed()) {
-        <img
-          [src]="url"
-          [attr.alt]="alt() || null"
-          [attr.width]="width()"
-          [attr.height]="height()"
-          [attr.loading]="priority() ? 'eager' : 'lazy'"
-          [attr.fetchpriority]="priority() ? 'high' : null"
-          decoding="async"
-          (error)="onError()"
-        />
-      }
-    }
+  <img
+    [src]="displaySrc()"
+    [attr.alt]="alt() || null"
+    [attr.width]="width()"
+    [attr.height]="height()"
+    [attr.loading]="priority() ? 'eager' : 'lazy'"
+    [attr.fetchpriority]="priority() ? 'high' : null"
+    decoding="async"
+    (error)="onError()"
+  />
   `,
   styles: `
     :host {
@@ -49,9 +51,6 @@ import {
       height: 100%;
       overflow: hidden;
       background-color: var(--jp-color-bg-subtle);
-    }
-    :host(.jp-catalog-image--failed) {
-      outline: 1px dashed var(--jp-color-border-strong);
     }
     img {
       display: block;
@@ -70,27 +69,43 @@ export class CatalogImage {
   readonly height = input<number | undefined>();
   readonly priority = input(false, { transform: booleanAttribute });
 
-  protected readonly failed = signal(false);
+  private readonly forceFallback = signal(false);
 
-  protected readonly resolvedUrl = computed(() => {
-    const raw = this.src();
-    if (!isBlobCatalogSource(raw)) {
-      return null;
+  protected readonly displaySrc = computed(() => {
+    if (this.forceFallback()) {
+      return CATALOG_IMAGE_FALLBACK;
     }
-    const url = resolveCatalogImageUrl(raw, this.apiBase);
-    return url || null;
+
+    const raw = this.src()?.trim() ?? '';
+    if (!raw) {
+      return CATALOG_IMAGE_FALLBACK;
+    }
+
+    if (isStaticCatalogAsset(raw)) {
+      return raw;
+    }
+
+    if (isBlobCatalogSource(raw)) {
+      return resolveCatalogImageUrl(raw, this.apiBase) || CATALOG_IMAGE_FALLBACK;
+    }
+
+    return CATALOG_IMAGE_FALLBACK;
   });
 
-  protected readonly isEmpty = computed(() => !this.resolvedUrl() || this.failed());
+  protected readonly showingFallback = computed(
+    () => this.displaySrc() === CATALOG_IMAGE_FALLBACK,
+  );
 
   constructor() {
     effect(() => {
       this.src();
-      this.failed.set(false);
+      this.forceFallback.set(false);
     });
   }
 
   protected onError(): void {
-    this.failed.set(true);
+    if (this.displaySrc() !== CATALOG_IMAGE_FALLBACK) {
+      this.forceFallback.set(true);
+    }
   }
 }

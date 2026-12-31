@@ -92,7 +92,7 @@ export function resolveCatalogImageUrl(src: string | null | undefined, apiBaseUr
   }
 
   if (STATIC_CATALOG_ASSET.test(trimmed)) {
-    return '';
+    return trimmed;
   }
 
   const proxyBlob = extractProxyBlobName(trimmed);

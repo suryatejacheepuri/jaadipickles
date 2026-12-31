@@ -46,7 +46,13 @@ type State = 'loading' | 'ready' | 'error';
                     priority
                   />
                 } @else {
-                  <div class="product__primary-image product__primary-image--empty" aria-hidden="true"></div>
+                  <jp-catalog-image
+                    class="product__primary-image"
+                    [src]="''"
+                    [width]="800"
+                    [height]="800"
+                    priority
+                  />
                 }
               </div>
               <div>

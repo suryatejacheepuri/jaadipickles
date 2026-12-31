@@ -47,12 +47,7 @@ async function waitForCatalogImages(page) {
       if (!hosts.length) return true;
       return [...hosts].every((host) => {
         const img = host.querySelector('img');
-        if (!img) {
-          return (
-            host.classList.contains('jp-catalog-image--empty') ||
-            host.classList.contains('jp-catalog-image--failed')
-          );
-        }
+        if (!img) return host.classList.contains('jp-catalog-image--fallback');
         return img.complete && img.naturalWidth > 0;
       });
     },

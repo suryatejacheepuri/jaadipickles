@@ -3,8 +3,8 @@ import { isBlobCatalogSource, resolveCatalogImageUrl } from './resolve-catalog-i
 const API = 'https://api.example.com/api/v1';
 
 describe('resolveCatalogImageUrl', () => {
-  it('does not serve static /images/catalog assets', () => {
-    expect(resolveCatalogImageUrl('/images/catalog/products/x.jpg', API)).toBe('');
+  it('keeps static /images/catalog assets on the site', () => {
+    expect(resolveCatalogImageUrl('/images/catalog/products/x.jpg', API)).toBe('/images/catalog/products/x.jpg');
     expect(isBlobCatalogSource('/images/catalog/products/x.jpg')).toBe(false);
   });
 
