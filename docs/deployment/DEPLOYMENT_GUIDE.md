@@ -47,7 +47,7 @@ Kubernetes secrets) and never from source or images.
 | `Auth__RefreshCookie__Domain` | no | no | Leave unset (host-only cookie), which is the most restrictive option |
 | `Cors__AllowedOrigins__0` | no | no | Not needed when same-origin; only list trusted origins |
 | `ReverseProxy__KnownProxies__0` | yes behind a proxy | no | IP of the proxy, so client IPs (rate limiting, audit) come from `X-Forwarded-For` safely |
-| `Database__ApplyMigrationsOnStartup` | no | no | Keep `false` in production; apply the reviewed script instead |
+| `Database__ApplyMigrationsOnStartup` | no | no | **`true`** in `appsettings.Production.json` for Azure: pending EF migrations apply when the API starts after each deploy. Override with App Service setting `false` only if you return to manual SQL scripts. The SQL login must allow DDL (see Database). |
 | `BootstrapAdmin__Email`, `BootstrapAdmin__Password` | first deploy only | **yes** | Creates the first administrator if that email doesn't exist. Remove after first start and change the password. |
 | `PasswordHashing__Iterations` | no | no | Default 210,000. Raise over time; existing hashes upgrade on sign-in. |
 | `RateLimiting__UseSqlServerStore` | no | no | `true` in `appsettings.Production.json` so auth limits are shared across API instances |
@@ -67,12 +67,17 @@ Kubernetes secrets) and never from source or images.
 
 ## Database
 
-1. Create the database and a least-privilege login for the API.
-2. Generate the idempotent script (see above), review it, and apply it with a privileged deployment
-   identity (`sqlcmd -i migrate.sql`, or a pipeline step).
-3. Seeded data: the four roles are inserted by the migration. Create the first admin with the
-   `BootstrapAdmin` settings.
-4. Backups: enable point-in-time restore (Azure SQL) or scheduled full and log backups.
+1. Create the database and a SQL login for the API. **Auto-migrations** need permission to create/alter
+   tables and indexes (typical Azure SQL connection strings use a user with these rights). Read-only
+   logins will fail at startup with a migration error.
+2. **Azure App Service (production):** with `ApplyMigrationsOnStartup: true`, you do **not** need to run
+   `migrate.sql` by hand after each release. Push to `main`, let the API deploy, and restart (deploy
+   restarts the app). On boot, `DatabaseInitializer` runs `MigrateAsync` before serving traffic.
+3. **Optional manual path:** generate an idempotent script (`dotnet tool run dotnet-ef migrations script
+   --idempotent …`) for review or DR; useful if you turn off auto-migrate.
+4. Seeded data: roles (including new ones) are inserted by migrations. Create the first admin with
+   `BootstrapAdmin` settings when needed.
+5. Backups: enable point-in-time restore (Azure SQL) or scheduled full and log backups.
 
 ## Reverse proxy requirements
 
@@ -96,7 +101,7 @@ Kubernetes secrets) and never from source or images.
 ## Release checklist
 
 1. CI is green (build, unit, integration, frontend unit, E2E).
-2. The migration script has been reviewed and applied.
+2. After deploy, confirm the API started cleanly (migrations run automatically in Production unless disabled).
 3. Secrets are present in the secret store: the connection string, the JWT key, the email provider
    settings and, on first deploy only, the admin bootstrap credentials.
 4. `Auth__PublicAppUrl` matches the public origin, and HTTPS works end to end. The refresh cookie
