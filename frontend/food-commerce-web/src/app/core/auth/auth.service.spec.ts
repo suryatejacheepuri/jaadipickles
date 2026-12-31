@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthResponse } from './auth.models';
 import { authInterceptor } from './auth.interceptor';
-import { AuthService } from './auth.service';
+import { AuthService, SKIP_AUTH_REFRESH } from './auth.service';
 import { safeReturnUrl } from './auth.guards';
 
 const profile = {
@@ -112,17 +112,45 @@ describe('AuthService and authInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/auth/login'], expect.objectContaining({ queryParams: expect.objectContaining({ reason: 'session-expired' }) }));
   });
 
-  it('does not attempt a refresh for anonymous 401s', () => {
+  it('does not clear a session established while refresh was in flight', async () => {
+    const ready = auth.ensureInitialized();
+    const refresh = backend.expectOne('/api/v1/auth/refresh');
+    auth.login({ email: 'a@b.co', password: 'x' }).subscribe();
+    backend.expectOne('/api/v1/auth/login').flush(authResponse('fresh'));
+    refresh.flush(null, { status: 401, statusText: 'Unauthorized' });
+    await ready;
+    expect(auth.isAuthenticated()).toBe(true);
+    expect(auth.accessToken).toBe('fresh');
+  });
+
+  it('does not attempt a refresh for anonymous 401s', async () => {
+    const ready = auth.ensureInitialized();
+    backend.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await ready;
+    expect(auth.status()).toBe('anonymous');
+
     let status = 0;
     http.get('/api/v1/account/me').subscribe({ error: (e: { status: number }) => (status = e.status) });
-    backend.expectOne('/api/v1/account/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    const me = backend.expectOne('/api/v1/account/me');
+    expect(me.request.context.get(SKIP_AUTH_REFRESH)).toBeFalsy();
+    me.flush(null, { status: 401, statusText: 'Unauthorized' });
     backend.expectNone('/api/v1/auth/refresh');
     expect(status).toBe(401);
   });
 
-  it('skips the silent refresh entirely for visitors without a session hint cookie', async () => {
+  it('attempts silent refresh on first load even without a readable hint cookie', async () => {
+    const ready = auth.ensureInitialized();
+    backend.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await ready;
+    expect(auth.status()).toBe('anonymous');
+  });
+
+  it('does not call refresh again after an explicit anonymous session', async () => {
+    const ready = auth.ensureInitialized();
+    backend.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await ready;
     await auth.ensureInitialized();
-    backend.expectNone('/api/v1/auth/refresh');
+    backend.verify();
     expect(auth.status()).toBe('anonymous');
   });
 

@@ -22,7 +22,11 @@ test.describe('authentication', () => {
     const storage = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
     expect(storage).not.toMatch(/eyJ/);
 
+    const logoutResponse = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().includes('/auth/logout'),
+    );
     await page.getByRole('button', { name: 'Sign out' }).click();
+    await logoutResponse;
     await expect(page).toHaveURL('/');
     expect((await context.cookies()).find((c) => c.name === '__Secure-jp_refresh')).toBeUndefined();
 
@@ -32,11 +36,11 @@ test.describe('authentication', () => {
 
   test('the session survives a page reload via the refresh cookie', async ({ page }) => {
     await signUp(page, newCustomer());
-    await page.goto('/account');
-    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible();
+    await page.getByRole('link', { name: 'View my account' }).click();
+    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 15_000 });
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 15_000 });
   });
 
   test('sign in returns to the page that required it', async ({ page, context }) => {

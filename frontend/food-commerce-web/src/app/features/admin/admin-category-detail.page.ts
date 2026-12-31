@@ -27,6 +27,7 @@ import { AdminGalleryImage, AdminImageGallery } from './admin-image-gallery';
       <jp-admin-image-gallery
         [images]="gallery()"
         [showBannerFlag]="true"
+        [readonly]="!canWriteCatalog()"
         (imagesChange)="onGalleryChange($event)"
       />
       @if (saveError()) {

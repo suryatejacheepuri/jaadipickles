@@ -172,7 +172,7 @@ export class AdminStaffPage implements OnInit {
       this.staff.update((list) => [...list, row].sort((a, b) => a.fullName.localeCompare(b.fullName)));
       this.form.reset();
       this.submitted.set(false);
-      this.toast.show('Staff account created. They can sign in at /staff/login.');
+      this.toast.show('Staff account created. They can sign in on the main Sign in page.');
     } catch (err) {
       const problem = toApiProblem(err);
       if (!applyServerFieldErrors(this.form, problem)) {

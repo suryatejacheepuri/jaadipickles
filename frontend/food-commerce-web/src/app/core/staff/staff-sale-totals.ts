@@ -15,22 +15,23 @@ export function lineSubtotal(line: StaffCartLine): number {
   return line.unitPrice * line.quantity;
 }
 
-export function lineTaxAmount(line: StaffCartLine): number {
-  return roundMoney((lineSubtotal(line) * line.taxRatePercent) / 100);
+/** Offline counter totals exclude tax for now (matches backend staff sales). */
+export function lineTaxAmount(_line: StaffCartLine): number {
+  return 0;
 }
 
 export function lineGrandTotal(line: StaffCartLine): number {
-  return roundMoney(lineSubtotal(line) + lineTaxAmount(line));
+  return roundMoney(lineSubtotal(line));
 }
 
 export function cartGrandTotal(lines: readonly StaffCartLine[]): number {
-  return roundMoney(lines.reduce((sum, line) => sum + lineGrandTotal(line), 0));
+  return cartSubtotal(lines);
 }
 
 export function cartSubtotal(lines: readonly StaffCartLine[]): number {
   return roundMoney(lines.reduce((sum, line) => sum + lineSubtotal(line), 0));
 }
 
-export function cartTaxTotal(lines: readonly StaffCartLine[]): number {
-  return roundMoney(lines.reduce((sum, line) => sum + lineTaxAmount(line), 0));
+export function cartTaxTotal(_lines: readonly StaffCartLine[]): number {
+  return 0;
 }
