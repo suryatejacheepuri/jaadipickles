@@ -20,7 +20,6 @@
 .pos__order-head,
 .pos-card__head,
 .pos-row,
-.pos-row__pay,
 .pos__qty,
 .pos__bar {
   display: flex;
@@ -73,8 +72,6 @@
 }
 
 .pos__badge-desk,
-.pos-row__stock-desk,
-.pos-row__price,
 .pos__kbd,
 .pos__bar-kicker--desk,
 .pos__bar-value--desk,
@@ -103,13 +100,14 @@
   display: flex;
   align-items: center;
   gap: var(--jp-space-3);
-  padding: 0 0.9rem;
+  padding: 0 0.85rem;
   height: 3rem;
-  border: 1px solid var(--jp-color-border);
-  border-radius: var(--jp-radius-pill);
+  border: 1px solid rgb(29 26 22 / 8%);
+  border-radius: 0.75rem;
   background: var(--jp-color-surface);
   color: var(--jp-color-text-muted);
   margin-bottom: var(--jp-space-4);
+  box-shadow: 0 1px 2px rgb(29 26 22 / 4%);
 
   input {
     flex: 1;
@@ -134,7 +132,7 @@
   display: flex;
   gap: var(--jp-space-2);
   overflow-x: auto;
-  margin-bottom: var(--jp-space-4);
+  margin-bottom: var(--jp-space-5);
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -145,19 +143,19 @@
 .pos__chip {
   flex: none;
   border: 0;
-  background: transparent;
-  color: var(--jp-color-text-muted);
+  background: var(--jp-cream-100);
+  color: var(--jp-color-text);
   font: inherit;
   font-size: var(--jp-text-sm);
-  font-weight: 650;
-  padding: 0.4rem 0.85rem;
+  font-weight: 600;
+  padding: 0.45rem 0.9rem;
   border-radius: var(--jp-radius-pill);
   cursor: pointer;
 }
 
 .pos__chip--on {
-  background: var(--jp-green-50);
-  color: var(--jp-green-800);
+  background: var(--jp-green-800);
+  color: var(--jp-cream-50);
 }
 
 .pos__grid,
@@ -186,21 +184,22 @@
 .pos-card {
   background: var(--jp-color-surface);
   border: 1px solid rgb(29 26 22 / 6%);
-  border-radius: 1.15rem;
-  padding: var(--jp-space-4);
-  box-shadow: var(--jp-shadow-xs);
+  border-radius: 1rem;
+  padding: var(--jp-space-5);
+  box-shadow: 0 1px 3px rgb(29 26 22 / 5%);
 }
 
 .pos-card__head {
   gap: var(--jp-space-3);
-  margin-bottom: var(--jp-space-3);
+  margin-bottom: var(--jp-space-4);
+  align-items: flex-start;
 }
 
 .pos-card__img,
 .pos__cart-img {
   width: 3.5rem;
   height: 3.5rem;
-  border-radius: 0.85rem;
+  border-radius: 0.5rem;
   overflow: hidden;
   flex: none;
   background: var(--jp-cream-100);
@@ -214,6 +213,7 @@
 
 .pos-card__name {
   margin: 0;
+  font-family: var(--jp-font-body);
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -222,18 +222,19 @@
 .pos-card__meta,
 .pos-row__stock,
 .pos__totals dt {
-  margin: 0.1rem 0 0;
+  margin: 0.2rem 0 0;
   color: var(--jp-color-text-muted);
   font-size: var(--jp-text-sm);
 }
 
 .pos-card__variants {
-  gap: 0.15rem;
+  gap: var(--jp-space-3);
 }
 
 .pos-row {
   min-height: 2.75rem;
   gap: var(--jp-space-3);
+  justify-content: space-between;
 }
 
 .pos-row--out {
@@ -242,47 +243,43 @@
 
 .pos-row__copy {
   min-width: 0;
+  flex: 1;
 }
 
 .pos-row__pack {
   margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.pos-row__price-inline,
-.pos-row__price,
 .pos__line-total,
 .pos__totals dd {
   font-weight: 700;
 }
 
-.pos-row__price,
 .pos__line-total {
   font-variant-numeric: tabular-nums;
 }
 
-.pos-row__pay {
-  gap: 0.35rem;
-  flex: none;
-}
-
 .pos-add {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 2rem;
   height: 2rem;
-  border: 0;
-  background: transparent;
-  color: var(--jp-color-text-muted);
-  font-size: 1.35rem;
+  border: 1px solid rgb(29 26 22 / 12%);
+  background: var(--jp-cream-100);
+  color: var(--jp-color-text);
+  font-size: 1.25rem;
+  line-height: 1;
   cursor: pointer;
-  border-radius: var(--jp-radius-pill);
+  border-radius: 0.5rem;
 }
 
-.pos-add:hover:not(:disabled) {
-  color: var(--jp-color-primary);
-  background: var(--jp-green-50);
+.pos-add:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .pos__order {
@@ -433,8 +430,6 @@
   }
 
   .pos__badge-desk,
-  .pos-row__stock-desk,
-  .pos-row__price,
   .pos__bar-kicker--desk,
   .pos__bar-value--desk,
   .pos__bar-cta--desk {
@@ -442,9 +437,6 @@
   }
 
   .pos__badge-mob,
-  .pos-row__stock-mob,
-  .pos-row__price-inline,
-  .pos-card__cat,
   .pos__bar-kicker--mob,
   .pos__bar-value--mob,
   .pos__bar-cta--mob {
