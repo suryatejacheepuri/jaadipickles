@@ -80,7 +80,11 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
         </form>
 
         <h2 class="jp-h2">Images</h2>
-        <jp-admin-image-gallery [images]="gallery()" (imagesChange)="onGalleryChange($event)" />
+        <jp-admin-image-gallery
+          [images]="gallery()"
+          [readonly]="!canWriteCatalog()"
+          (imagesChange)="onGalleryChange($event)"
+        />
         @if (canWriteCatalog()) {
         <div class="admin-section-actions">
           <button jpButton type="button" variant="secondary" [loading]="savingImages()" (click)="saveImages()">Save images</button>

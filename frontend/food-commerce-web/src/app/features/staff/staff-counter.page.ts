@@ -116,8 +116,8 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
                       class="pos-card__img"
                       [src]="p.imageUrl ?? ''"
                       [alt]="p.name"
-                      [width]="72"
-                      [height]="72"
+                      [width]="56"
+                      [height]="56"
                     />
                     <div>
                       <h2 class="pos-card__name">{{ p.name }}</h2>
@@ -133,28 +133,21 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
                       <li class="pos-row" [class.pos-row--out]="!v.inStock">
                         <div class="pos-row__copy">
                           <p class="pos-row__pack">
-                            <span>{{ packLabel(v) }}</span>
-                            <span class="pos-row__price-inline">{{ v.unitPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                            {{ packLabel(v) }} · {{ v.unitPrice | currency: 'INR' : 'symbol' : '1.0-0' }}
                           </p>
                           @if (v.trackInventory) {
-                            <p class="pos-row__stock">
-                              <span class="pos-row__stock-desk">{{ v.quantityOnHand }} left</span>
-                              <span class="pos-row__stock-mob">{{ v.quantityOnHand }} in stock</span>
-                            </p>
+                            <p class="pos-row__stock">{{ v.quantityOnHand }} in stock</p>
                           }
                         </div>
-                        <div class="pos-row__pay">
-                          <span class="pos-row__price">{{ v.unitPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-                          <button
-                            type="button"
-                            class="pos-add"
-                            [disabled]="!v.inStock"
-                            [attr.aria-label]="'Add ' + p.name + ' ' + packLabel(v)"
-                            (click)="addVariant(p, v)"
-                          >
-                            +
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          class="pos-add"
+                          [disabled]="!v.inStock"
+                          [attr.aria-label]="'Add ' + p.name + ' ' + packLabel(v)"
+                          (click)="addVariant(p, v)"
+                        >
+                          +
+                        </button>
                       </li>
                     }
                   </ul>
