@@ -149,6 +149,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         });
         builder.Navigation(o => o.ShippingAddress).IsRequired();
 
+        builder.Property(o => o.Channel).HasConversion<string>().HasMaxLength(32);
         builder.Property(o => o.OfflineCashAmount).HasPrecision(18, 2);
         builder.Property(o => o.OfflineUpiAmount).HasPrecision(18, 2);
 

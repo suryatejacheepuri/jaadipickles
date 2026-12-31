@@ -11,6 +11,7 @@ public sealed record StaffCatalogVariantDto(
     Guid VariantId,
     string Name,
     string Sku,
+    int? NetWeightGrams,
     decimal UnitPrice,
     bool TrackInventory,
     int QuantityOnHand,

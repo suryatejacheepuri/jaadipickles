@@ -178,7 +178,9 @@ internal sealed partial class CatalogQueries(
                 p.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.DisplayOrder)
                     .Select(i => new ProductImageDto(i.Id, i.Url, i.AltText, i.Width, i.Height, i.DisplayOrder, i.IsPrimary, i.VariantId))
                     .ToList(),
-                p.Variants.Where(v => v.IsActive).OrderBy(v => v.DisplayOrder)
+                p.Variants.Where(v => v.IsActive)
+                    .OrderBy(v => v.NetWeightGrams ?? int.MaxValue)
+                    .ThenBy(v => v.DisplayOrder)
                     .Select(v => new ProductVariantDetailDto(
                         v.Id,
                         v.Sku,

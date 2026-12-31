@@ -289,7 +289,8 @@ internal sealed class StaffCounterService(
     {
         var variants = product.Variants
             .Where(v => v.IsActive)
-            .OrderBy(v => v.DisplayOrder)
+            .OrderBy(v => v.NetWeightGrams ?? int.MaxValue)
+            .ThenBy(v => v.DisplayOrder)
             .Select(v =>
             {
                 var onHand = v.Inventory?.QuantityOnHand ?? 0;
@@ -299,6 +300,7 @@ internal sealed class StaffCounterService(
                     v.Id,
                     v.Name,
                     v.Sku,
+                    v.NetWeightGrams,
                     v.EffectivePrice,
                     track,
                     onHand,

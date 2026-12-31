@@ -10,6 +10,7 @@ import {
   StaffCounterService,
 } from '../../core/staff/staff-counter.service';
 import { toApiProblem } from '../../core/api/api';
+import { sortVariantsByPackSize } from '../../core/catalog/sort-variants';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
@@ -50,7 +51,7 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
                 <li>
                   <p class="counter__product-name">{{ p.name }}</p>
                   <div class="counter__variants">
-                    @for (v of p.variants; track v.variantId) {
+                    @for (v of packVariants(p.variants); track v.variantId) {
                       <button
                         type="button"
                         class="counter__variant"
@@ -267,6 +268,10 @@ export class StaffCounterPage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly saleProblem = signal<string | null>(null);
   protected readonly checkoutSubmitted = signal(false);
+
+  protected packVariants(variants: StaffCatalogProduct['variants']): StaffCatalogProduct['variants'] {
+    return sortVariantsByPackSize(variants);
+  }
 
   protected readonly filteredProducts = computed(() => {
     const q = this.search().trim().toLowerCase();

@@ -9,6 +9,7 @@ export interface StaffCatalogVariant {
   readonly variantId: string;
   readonly name: string;
   readonly sku: string;
+  readonly netWeightGrams: number | null;
   readonly unitPrice: number;
   readonly trackInventory: boolean;
   readonly quantityOnHand: number;

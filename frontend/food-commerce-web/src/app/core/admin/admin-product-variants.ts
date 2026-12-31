@@ -1,3 +1,4 @@
+import { sortVariantsByPackSize } from '../catalog/sort-variants';
 import { AdminProductDetail, UpsertAdminProductRequest } from './admin.models';
 import { defaultVariantInventory } from './default-variant-inventory';
 
@@ -5,6 +6,12 @@ export type VariantUpsert = UpsertAdminProductRequest['variants'][number];
 
 /** Standard pack sizes offered as quick-add presets (grams). */
 export const STANDARD_PACK_GRAMS = [200, 300, 500, 1000] as const;
+
+/** Re-sorts variants by pack size and writes displayOrder 0…n for persistence. */
+export function withPackSizeDisplayOrder(variants: readonly VariantUpsert[]): VariantUpsert[] {
+  const sorted = sortVariantsByPackSize(variants).map((v, index) => ({ ...v, displayOrder: index }));
+  return ensureExactlyOneDefault(sorted);
+}
 
 export function ensureExactlyOneDefault<T extends { isDefault: boolean }>(variants: readonly T[]): T[] {
   if (variants.length === 0) {

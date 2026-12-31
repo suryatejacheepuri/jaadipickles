@@ -18,7 +18,7 @@ namespace FoodCommerce.Infrastructure.Persistence.Migrations
                 type: "nvarchar(32)",
                 maxLength: 32,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "Online");
 
             migrationBuilder.AddColumn<decimal>(
                 name: "OfflineCashAmount",
