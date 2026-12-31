@@ -93,13 +93,28 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
               <td>{{ p.defaultPrice | currency: 'INR' }}</td>
               <td>{{ p.inStock ? 'In stock' : 'Out' }}</td>
               <td>
-                <a [routerLink]="['/admin/products', p.id]" data-testid="admin-product-manage">{{
-                  canWriteCatalog() ? 'Manage' : 'View'
-                }}</a>
-                ·
-                <a [routerLink]="['/admin/pricing']" [queryParams]="{ productId: p.id }">{{
-                  canWriteCatalog() ? 'Pricing' : 'Prices'
-                }}</a>
+                <div class="admin-row-actions">
+                  <a
+                    class="admin-icon-btn"
+                    [routerLink]="['/admin/products', p.id]"
+                    data-testid="admin-product-manage"
+                    [attr.aria-label]="canWriteCatalog() ? 'Edit ' + p.name : 'View ' + p.name"
+                  >
+                    <jp-icon name="pencil" [size]="18" />
+                  </a>
+                  @if (canWriteCatalog()) {
+                    <button
+                      type="button"
+                      class="admin-icon-btn admin-icon-btn--danger"
+                      data-testid="admin-product-delete"
+                      [attr.aria-label]="'Delete product ' + p.name"
+                      [disabled]="archivingId() === p.id"
+                      (click)="archiveProduct(p)"
+                    >
+                      <jp-icon name="trash-2" [size]="18" />
+                    </button>
+                  }
+                </div>
               </td>
             </tr>
           } @empty {
@@ -162,6 +177,7 @@ export class AdminProductsPage implements OnInit {
   readonly error = signal(false);
   readonly creating = signal(false);
   readonly exporting = signal(false);
+  readonly archivingId = signal<string | null>(null);
   readonly createError = signal<string | null>(null);
   readonly items = signal<readonly AdminProductListItem[]>([]);
   readonly categories = signal<readonly AdminCategoryListItem[]>([]);
@@ -312,6 +328,25 @@ export class AdminProductsPage implements OnInit {
       return '';
     }
     return this.sortDir() === 'asc' ? '↑' : '↓';
+  }
+
+  archiveProduct(product: AdminProductListItem): void {
+    if (!globalThis.confirm(`Delete (archive) product “${product.name}”? It will be hidden from the catalog.`)) {
+      return;
+    }
+
+    this.archivingId.set(product.id);
+    this.admin.archiveProduct(product.id).subscribe({
+      next: () => {
+        this.toast.success('Product deleted');
+        this.archivingId.set(null);
+        this.load();
+      },
+      error: (err) => {
+        this.toast.error(err?.error?.title ?? 'Could not delete product');
+        this.archivingId.set(null);
+      },
+    });
   }
 
   create(): void {

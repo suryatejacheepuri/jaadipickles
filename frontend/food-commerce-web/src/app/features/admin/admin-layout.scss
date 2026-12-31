@@ -319,6 +319,60 @@
   border-bottom: 1px solid var(--jp-color-border);
 }
 
+.admin-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--jp-space-4);
+  margin-bottom: var(--jp-space-4);
+}
+
+.admin-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jp-space-2);
+  white-space: nowrap;
+}
+
+.admin-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--jp-color-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-color-surface);
+  color: var(--jp-color-text);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--jp-color-bg-subtle);
+    border-color: var(--jp-color-text-muted);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.admin-icon-btn--danger {
+  border-color: color-mix(in srgb, var(--jp-color-danger) 35%, var(--jp-color-border));
+  color: var(--jp-color-danger);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--jp-color-danger) 8%, var(--jp-color-surface));
+    border-color: var(--jp-color-danger);
+  }
+}
+
 @include bp.down(md) {
   .admin-table {
     display: block;
