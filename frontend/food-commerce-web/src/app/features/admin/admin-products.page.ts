@@ -4,10 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminCategoryListItem, AdminProductListItem } from '../../core/admin/admin.models';
 import { AdminService } from '../../core/admin/admin.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
 import { ToastService } from '../../shared/ui/toast';
+import { downloadBlob } from '../../shared/download/blob-download';
 import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
 
 type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
@@ -44,6 +46,9 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
           </select>
         </jp-field>
         <button jpButton type="button" variant="ghost" (click)="clearFilters()">Clear filters</button>
+        <button jpButton type="button" variant="secondary" [loading]="exporting()" (click)="downloadExcel()">
+          Download Excel
+        </button>
       </div>
 
       <table class="admin-table" data-testid="admin-products">
@@ -66,9 +71,13 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
               <td>{{ p.defaultPrice | currency: 'INR' }}</td>
               <td>{{ p.inStock ? 'In stock' : 'Out' }}</td>
               <td>
-                <a [routerLink]="['/admin/products', p.id]" data-testid="admin-product-manage">Manage</a>
+                <a [routerLink]="['/admin/products', p.id]" data-testid="admin-product-manage">{{
+                  canWriteCatalog() ? 'Manage' : 'View'
+                }}</a>
                 ·
-                <a [routerLink]="['/admin/pricing']" [queryParams]="{ productId: p.id }">Pricing</a>
+                <a [routerLink]="['/admin/pricing']" [queryParams]="{ productId: p.id }">{{
+                  canWriteCatalog() ? 'Pricing' : 'Prices'
+                }}</a>
               </td>
             </tr>
           } @empty {
@@ -79,6 +88,7 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
         </tbody>
       </table>
 
+      @if (canWriteCatalog()) {
       <h2 class="jp-h2" style="margin-top: var(--jp-space-10)">Add draft product</h2>
       <form class="admin-form" [formGroup]="createForm" (ngSubmit)="create()" data-testid="admin-product-create">
         <jp-field label="Name"><input jpInput formControlName="name" /></jp-field>
@@ -100,6 +110,7 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
         }
         <button jpButton type="submit" [loading]="creating()">Create draft</button>
       </form>
+      }
     }
   `,
   styles: `
@@ -116,12 +127,15 @@ export class AdminProductsPage implements OnInit {
   private readonly admin = inject(AdminService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+  readonly canWriteCatalog = this.auth.canWriteCatalog;
 
   readonly statusOptions = ['Draft', 'Published', 'Unpublished', 'Archived'];
 
   readonly loading = signal(true);
   readonly error = signal(false);
   readonly creating = signal(false);
+  readonly exporting = signal(false);
   readonly createError = signal<string | null>(null);
   readonly items = signal<readonly AdminProductListItem[]>([]);
   readonly categories = signal<readonly AdminCategoryListItem[]>([]);
@@ -220,6 +234,20 @@ export class AdminProductsPage implements OnInit {
     this.filterQuery.set('');
     this.filterCategoryName.set('');
     this.filterStatus.set('');
+  }
+
+  downloadExcel(): void {
+    this.exporting.set(true);
+    this.admin.downloadProductInventoryExport().subscribe({
+      next: (blob) => {
+        downloadBlob(blob, `jaadi-products-inventory-${new Date().toISOString().slice(0, 10)}.csv`);
+        this.exporting.set(false);
+      },
+      error: () => {
+        this.toast.error('Could not download export');
+        this.exporting.set(false);
+      },
+    });
   }
 
   toggleSort(key: ProductSortKey): void {

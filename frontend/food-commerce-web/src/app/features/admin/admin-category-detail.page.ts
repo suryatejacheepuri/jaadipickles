@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminCategoryDetail } from '../../core/admin/admin.models';
 import { galleryToCategoryImages, toUpsertCategoryRequest } from '../../core/admin/admin-category-upsert';
 import { AdminService } from '../../core/admin/admin.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { ToastService } from '../../shared/ui/toast';
@@ -31,13 +32,17 @@ import { AdminGalleryImage, AdminImageGallery } from './admin-image-gallery';
       @if (saveError()) {
         <jp-alert tone="danger" [heading]="saveError()!" />
       }
-      <button jpButton type="button" [loading]="saving()" (click)="saveImages()">Save images</button>
+      @if (canWriteCatalog()) {
+        <button jpButton type="button" [loading]="saving()" (click)="saveImages()">Save images</button>
+      }
     }
   `,
   styleUrl: './admin-layout.scss',
 })
 export class AdminCategoryDetailPage implements OnInit {
   private readonly admin = inject(AdminService);
+  private readonly auth = inject(AuthService);
+  readonly canWriteCatalog = this.auth.canWriteCatalog;
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);

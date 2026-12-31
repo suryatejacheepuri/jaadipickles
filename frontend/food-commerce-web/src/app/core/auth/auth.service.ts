@@ -41,6 +41,15 @@ export class AuthService {
   readonly user = computed(() => this.state().user);
   readonly isAuthenticated = computed(() => this.state().status === 'authenticated');
   readonly firstName = computed(() => this.state().user?.fullName.split(' ')[0] ?? null);
+  readonly roles = computed(() => this.state().user?.roles ?? []);
+  readonly isAdmin = computed(() => this.roles().includes('Admin'));
+  readonly canWriteCatalog = computed(
+    () => this.isAdmin() || this.roles().includes('CatalogManager'),
+  );
+  readonly canWriteOrders = computed(
+    () => this.isAdmin() || this.roles().includes('OrderManager'),
+  );
+  readonly canManageStaff = computed(() => this.isAdmin());
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.clearTimer());

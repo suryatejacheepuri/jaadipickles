@@ -1,0 +1,26 @@
+import { cartGrandTotal, lineTaxAmount, roundMoney } from './staff-sale-totals';
+import type { StaffCartLine } from './staff-counter.service';
+
+describe('staff-sale-totals', () => {
+  it('rounds tax like backend AwayFromZero', () => {
+    expect(roundMoney(10.005)).toBe(10.01);
+    expect(roundMoney(10.004)).toBe(10);
+  });
+
+  it('sums line tax into cart grand total', () => {
+    const lines: StaffCartLine[] = [
+      {
+        variantId: 'a',
+        productName: 'Pickle',
+        variantName: '500 g',
+        packLabel: '500 g',
+        imageUrl: null,
+        unitPrice: 200,
+        taxRatePercent: 5,
+        quantity: 2,
+      },
+    ];
+    expect(lineTaxAmount(lines[0])).toBe(20);
+    expect(cartGrandTotal(lines)).toBe(420);
+  });
+});

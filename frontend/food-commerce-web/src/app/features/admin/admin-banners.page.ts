@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminBanner, UpsertAdminBannerRequest } from '../../core/admin/admin.models';
 import { AdminService } from '../../core/admin/admin.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button';
 import { CatalogImage } from '../../shared/ui/catalog-image';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
@@ -54,10 +55,10 @@ type BannerPlacement = 'HomeHero' | 'HomePromo';
               </td>
               <td>{{ b.isActive ? 'Yes' : 'No' }}</td>
               <td class="admin-banners__row-actions">
-                @if (editingId() === b.id) {
+                @if (canWriteCatalog() && editingId() === b.id) {
                   <button jpButton type="button" size="sm" [loading]="saving()" (click)="saveEdit(b)">Save</button>
                   <button jpButton type="button" size="sm" variant="ghost" (click)="cancelEdit()">Cancel</button>
-                } @else {
+                } @else if (canWriteCatalog()) {
                   <button jpButton type="button" size="sm" variant="secondary" (click)="startEdit(b)">Edit</button>
                   <button jpButton type="button" size="sm" variant="ghost" [loading]="deletingId() === b.id" (click)="remove(b)">
                     Delete
@@ -96,6 +97,7 @@ type BannerPlacement = 'HomeHero' | 'HomePromo';
         </tbody>
       </table>
 
+      @if (canWriteCatalog()) {
       <h2 class="jp-h2 admin-banners__add-title">Add banner</h2>
       <form class="admin-form" [formGroup]="form" (ngSubmit)="submit()">
         <jp-field label="Placement">
@@ -120,6 +122,7 @@ type BannerPlacement = 'HomeHero' | 'HomePromo';
         }
         <button jpButton type="submit" [loading]="saving()">Create banner</button>
       </form>
+      }
     }
   `,
   styles: `
@@ -166,6 +169,8 @@ export class AdminBannersPage implements OnInit {
   private readonly admin = inject(AdminService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+  readonly canWriteCatalog = this.auth.canWriteCatalog;
 
   readonly loading = signal(true);
   readonly error = signal(false);

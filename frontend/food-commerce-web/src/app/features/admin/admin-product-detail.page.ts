@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { AdminProductDetail } from '../../core/admin/admin.models';
 import { toUpsertProductRequest } from '../../core/admin/admin-product-upsert';
 import { AdminService } from '../../core/admin/admin.service';
@@ -41,6 +42,7 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
             <p class="jp-small jp-muted">Status: <strong data-testid="admin-product-status">{{ p.status }}</strong> · {{ p.slug }}</p>
           </div>
           <div class="admin-product-detail__actions">
+            @if (canWriteCatalog()) {
             @if (p.status !== 'Published') {
               <button jpButton type="button" variant="secondary" [loading]="busy()" (click)="setStatus('Published')" data-testid="admin-product-publish">
                 Publish
@@ -54,6 +56,7 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
             <button jpButton type="button" variant="ghost" [loading]="archiving()" (click)="archive()" data-testid="admin-product-archive">
               Archive
             </button>
+            }
             <a
               jpButton
               variant="secondary"
@@ -66,24 +69,29 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
         </header>
 
         <form class="admin-product-detail__form" [formGroup]="form" (ngSubmit)="saveDetails()">
-          <jp-field label="Name"><input jpInput formControlName="name" /></jp-field>
-          <jp-field label="Short description"><textarea jpInput rows="3" formControlName="shortDescription"></textarea></jp-field>
+          <jp-field label="Name"><input jpInput formControlName="name" [readOnly]="!canWriteCatalog()" /></jp-field>
+          <jp-field label="Short description"><textarea jpInput rows="3" formControlName="shortDescription" [readOnly]="!canWriteCatalog()"></textarea></jp-field>
           @if (formError()) {
             <jp-alert tone="danger" [heading]="formError()!" />
           }
-          <button jpButton type="submit" [loading]="saving()">Save details</button>
+          @if (canWriteCatalog()) {
+            <button jpButton type="submit" [loading]="saving()">Save details</button>
+          }
         </form>
 
         <h2 class="jp-h2">Images</h2>
         <jp-admin-image-gallery [images]="gallery()" (imagesChange)="onGalleryChange($event)" />
+        @if (canWriteCatalog()) {
         <div class="admin-section-actions">
           <button jpButton type="button" variant="secondary" [loading]="savingImages()" (click)="saveImages()">Save images</button>
         </div>
+        }
 
         <h2 class="jp-h2">Variants</h2>
         <p class="jp-small jp-muted">
           Configure pack sizes (grams) and prices. Shoppers pick a variant on the product page; the price updates with their selection.
         </p>
+        @if (canWriteCatalog()) {
         <div class="admin-variant-presets">
           <span class="jp-small jp-muted">Quick add:</span>
           @for (grams of standardGrams; track grams) {
@@ -112,6 +120,7 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
           </jp-field>
           <button jpButton type="button" variant="secondary" size="sm" (click)="addCustomVariant()">Add variant</button>
         </div>
+        }
         <table class="admin-table" data-testid="admin-product-variants">
           <thead>
             <tr>
@@ -138,6 +147,7 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
                     min="0"
                     step="1"
                     [value]="v.sellingPrice"
+                    [disabled]="!canWriteCatalog()"
                     (input)="patchVariantPrice(i, $event)"
                   />
                 </td>
@@ -149,6 +159,7 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
                     min="0"
                     step="1"
                     [value]="v.inventory?.quantityOnHand ?? 0"
+                    [disabled]="!canWriteCatalog()"
                     (input)="patchVariantOnHand(i, $event)"
                   />
                 </td>
@@ -156,16 +167,18 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
                   <input
                     type="checkbox"
                     [checked]="v.inventory?.trackInventory ?? false"
+                    [disabled]="!canWriteCatalog()"
                     (change)="patchVariantTrack(i, $event)"
                   />
                 </td>
                 <td>
-                  <input type="radio" name="default-variant" [checked]="v.isDefault" (change)="setDefaultVariant(i)" />
+                  <input type="radio" name="default-variant" [checked]="v.isDefault" [disabled]="!canWriteCatalog()" (change)="setDefaultVariant(i)" />
                 </td>
                 <td>
-                  <input type="checkbox" [checked]="v.isActive" (change)="toggleVariantActive(i, $event)" />
+                  <input type="checkbox" [checked]="v.isActive" [disabled]="!canWriteCatalog()" (change)="toggleVariantActive(i, $event)" />
                 </td>
                 <td>
+                  @if (canWriteCatalog()) {
                   <button
                     jpButton
                     type="button"
@@ -176,6 +189,7 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
                   >
                     Remove
                   </button>
+                  }
                 </td>
               </tr>
             }
@@ -184,9 +198,11 @@ import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
         @if (variantsError()) {
           <jp-alert tone="danger" [heading]="variantsError()!" />
         }
+        @if (canWriteCatalog()) {
         <div class="admin-section-actions">
           <button jpButton type="button" variant="secondary" [loading]="savingVariants()" (click)="saveVariants()">Save variants</button>
         </div>
+        }
       </section>
     }
   `,
@@ -196,6 +212,8 @@ export class AdminProductDetailPage implements OnInit {
   private readonly admin = inject(AdminService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+  readonly canWriteCatalog = this.auth.canWriteCatalog;
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);

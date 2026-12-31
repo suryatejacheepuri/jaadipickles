@@ -1,3 +1,4 @@
+using FoodCommerce.Application.Admin;
 using FoodCommerce.Application.Checkout;
 using FoodCommerce.Application.Common;
 
@@ -12,6 +13,8 @@ public interface IOrderService
     Task<Result<OrderDetailDto>> CancelForCustomerAsync(Guid userId, Guid orderId, CancelOrderRequest request, CancellationToken cancellationToken);
 
     Task<Result<AdminOrderListPageDto>> ListForAdminAsync(OrderListQuery query, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AdminOrderExportRowDto>> ExportForAdminAsync(CancellationToken cancellationToken);
 
     Task<Result<AdminOrderDetailDto>> GetForAdminAsync(Guid orderId, CancellationToken cancellationToken);
 

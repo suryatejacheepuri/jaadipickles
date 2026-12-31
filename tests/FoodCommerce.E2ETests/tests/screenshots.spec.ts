@@ -19,7 +19,7 @@ test.describe('auth screens @screenshots', () => {
     await page.screenshot({ path: shot(info.project.name, 'login'), fullPage: true });
 
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByText('Email is required.')).toBeVisible();
+    await expect(page.getByText('Email or mobile is required.')).toBeVisible();
     await page.screenshot({ path: shot(info.project.name, 'login-validation'), fullPage: true });
   });
 

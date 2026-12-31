@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminCategoryListItem } from '../../core/admin/admin.models';
 import { AdminService } from '../../core/admin/admin.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
@@ -29,8 +30,10 @@ import { ToastService } from '../../shared/ui/toast';
               <td>{{ c.displayOrder }}</td>
               <td>{{ c.isVisible ? 'Yes' : 'No' }}</td>
               <td>
-                <a jpButton variant="ghost" size="sm" [routerLink]="['/admin/categories', c.id]">Edit</a>
-                @if (c.isActive) {
+                <a jpButton variant="ghost" size="sm" [routerLink]="['/admin/categories', c.id]">{{
+                  canWriteCatalog() ? 'Edit' : 'View'
+                }}</a>
+                @if (canWriteCatalog() && c.isActive) {
                   <button jpButton type="button" variant="ghost" size="sm" (click)="deactivate(c)">Deactivate</button>
                 }
               </td>
@@ -38,6 +41,7 @@ import { ToastService } from '../../shared/ui/toast';
           }
         </tbody>
       </table>
+      @if (canWriteCatalog()) {
       <h2 class="jp-h2" style="margin-top: var(--jp-space-10)">Add category</h2>
       <form class="admin-form" [formGroup]="form" (ngSubmit)="submit()">
         <jp-field label="Name"><input jpInput formControlName="name" /></jp-field>
@@ -47,6 +51,7 @@ import { ToastService } from '../../shared/ui/toast';
         }
         <button jpButton type="submit" [loading]="saving()">Create category</button>
       </form>
+      }
     }
   `,
   styleUrl: './admin-layout.scss',
@@ -55,6 +60,8 @@ export class AdminCategoriesPage implements OnInit {
   private readonly admin = inject(AdminService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+  readonly canWriteCatalog = this.auth.canWriteCatalog;
 
   readonly loading = signal(true);
   readonly error = signal(false);

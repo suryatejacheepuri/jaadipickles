@@ -5,8 +5,10 @@ import { RouterLink } from '@angular/router';
 import { AdminOrderListItem } from '../../core/orders/orders.models';
 import { OrdersService } from '../../core/orders/orders.service';
 import { Button } from '../../shared/ui/button';
+import { ToastService } from '../../shared/ui/toast';
 import { ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { formatOrderStatus } from '../orders/order-status';
+import { downloadBlob } from '../../shared/download/blob-download';
 
 @Component({
   selector: 'jp-admin-orders',
@@ -40,6 +42,9 @@ import { formatOrderStatus } from '../orders/order-status';
         }
       </select>
       <button jpButton type="submit" data-testid="admin-orders-apply">Apply</button>
+      <button jpButton type="button" variant="secondary" [loading]="exporting()" (click)="downloadExcel()">
+        Download Excel
+      </button>
     </form>
 
     @if (loading()) {
@@ -114,8 +119,10 @@ import { formatOrderStatus } from '../orders/order-status';
 })
 export class AdminOrdersPage implements OnInit {
   private readonly orders = inject(OrdersService);
+  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
+  readonly exporting = signal(false);
   readonly error = signal(false);
   readonly items = signal<readonly AdminOrderListItem[]>([]);
   readonly search = signal('');
@@ -155,6 +162,18 @@ export class AdminOrdersPage implements OnInit {
       this.error.set(true);
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  async downloadExcel(): Promise<void> {
+    this.exporting.set(true);
+    try {
+      const blob = await this.orders.downloadAdminOrdersExport();
+      downloadBlob(blob, `jaadi-orders-${new Date().toISOString().slice(0, 10)}.csv`);
+    } catch {
+      this.toast.error('Could not download export');
+    } finally {
+      this.exporting.set(false);
     }
   }
 }

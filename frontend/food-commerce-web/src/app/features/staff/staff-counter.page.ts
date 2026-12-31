@@ -1,19 +1,34 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  inject,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { sortVariantsByPackSize } from '../../core/catalog/sort-variants';
 import {
   StaffCartLine,
   StaffCatalogProduct,
   StaffCatalogVariant,
   StaffCounterService,
 } from '../../core/staff/staff-counter.service';
+import { formatPackLabel } from '../../core/staff/staff-pack-label';
+import { cartGrandTotal, cartSubtotal, cartTaxTotal, lineGrandTotal } from '../../core/staff/staff-sale-totals';
 import { toApiProblem } from '../../core/api/api';
-import { sortVariantsByPackSize } from '../../core/catalog/sort-variants';
 import { Button } from '../../shared/ui/button';
+import { CatalogImage } from '../../shared/ui/catalog-image';
 import { Alert, ErrorState } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
+import { Icon } from '../../shared/ui/icon';
 import { ToastService } from '../../shared/ui/toast';
 import { controlError, indianMobile } from '../../shared/validation/validators';
 
@@ -22,248 +37,272 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
 @Component({
   selector: 'jp-staff-counter-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, CurrencyPipe, Button, Field, Input, Alert, ErrorState],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    CurrencyPipe,
+    Button,
+    Field,
+    Input,
+    Alert,
+    ErrorState,
+    CatalogImage,
+    Icon,
+  ],
   template: `
-    <div class="counter" data-testid="staff-counter">
-      <header class="counter__head">
+    <div class="pos" data-testid="staff-counter" [class.pos--order-open]="orderOpen()">
+      <header class="pos__head">
         <div>
           <p class="jp-eyebrow">Offline stall</p>
-          <h1>Counter</h1>
+          <h1 class="pos__title">Counter.</h1>
           <p class="jp-small jp-muted">Signed in as {{ staffName() }}</p>
         </div>
-        <button jpButton type="button" variant="ghost" (click)="signOut()">Sign out</button>
+        <div class="pos__head-actions">
+          <a class="pos__ops" routerLink="/admin">Dashboard</a>
+          <span class="pos__badge" [class.pos__badge--ready]="!catalogError()">
+            <span class="pos__badge-desk">{{ catalogError() ? 'Offline' : 'Offline ready' }}</span>
+            <span class="pos__badge-mob">Offline</span>
+          </span>
+          <button type="button" class="pos__icon-btn" aria-label="Sign out" (click)="signOut()">
+            <jp-icon name="log-out" [size]="18" />
+          </button>
+        </div>
       </header>
 
       @if (catalogError()) {
         <jp-error-state heading="Could not load products" (retry)="loadCatalog()" />
       } @else {
-        <div class="counter__grid">
-          <section>
-            <input
-              class="counter__search"
-              type="search"
-              placeholder="Search products or SKU"
-              [value]="search()"
-              (input)="onSearch($event)"
-            />
-            <ul class="counter__products">
+        <div class="pos__body">
+          <section class="pos__catalog" aria-label="Products">
+            <label class="pos__search">
+              <jp-icon name="search" [size]="18" />
+              <input
+                #searchInput
+                type="search"
+                [value]="search()"
+                (input)="onSearch($event)"
+                [placeholder]="searchPlaceholder()"
+                autocomplete="off"
+              />
+              <kbd class="pos__kbd">⌘K</kbd>
+            </label>
+
+            <div class="pos__chips" role="tablist" aria-label="Categories">
+              <button
+                type="button"
+                class="pos__chip"
+                [class.pos__chip--on]="categoryFilter() === ''"
+                (click)="categoryFilter.set('')"
+              >
+                All
+              </button>
+              @for (cat of categories(); track cat) {
+                <button
+                  type="button"
+                  class="pos__chip"
+                  [class.pos__chip--on]="categoryFilter() === cat"
+                  (click)="categoryFilter.set(cat)"
+                >
+                  {{ cat }}
+                </button>
+              }
+            </div>
+
+            <ul class="pos__grid">
               @for (p of filteredProducts(); track p.productId) {
-                <li>
-                  <p class="counter__product-name">{{ p.name }}</p>
-                  <div class="counter__variants">
-                    @for (v of packVariants(p.variants); track v.variantId) {
-                      <button
-                        type="button"
-                        class="counter__variant"
-                        [disabled]="!v.inStock"
-                        (click)="addVariant(p, v)"
-                      >
-                        {{ v.name }} · {{ v.unitPrice | currency: 'INR' }}
-                        @if (v.trackInventory) {
-                          <span class="jp-small">({{ v.quantityOnHand }} left)</span>
-                        }
-                      </button>
+                <li class="pos-card">
+                  <header class="pos-card__head">
+                    <jp-catalog-image
+                      class="pos-card__img"
+                      [src]="p.imageUrl ?? ''"
+                      [alt]="p.name"
+                      [width]="72"
+                      [height]="72"
+                    />
+                    <div>
+                      <h2 class="pos-card__name">{{ p.name }}</h2>
+                      <p class="pos-card__meta">
+                        {{ p.variants.length }}
+                        {{ p.variants.length === 1 ? 'variant' : 'variants' }}
+                        <span class="pos-card__cat"> · {{ p.categoryName }}</span>
+                      </p>
+                    </div>
+                  </header>
+                  <ul class="pos-card__variants">
+                    @for (v of packVariants(p); track v.variantId) {
+                      <li class="pos-row" [class.pos-row--out]="!v.inStock">
+                        <div class="pos-row__copy">
+                          <p class="pos-row__pack">
+                            <span>{{ packLabel(v) }}</span>
+                            <span class="pos-row__price-inline">{{ v.unitPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                          </p>
+                          @if (v.trackInventory) {
+                            <p class="pos-row__stock">
+                              <span class="pos-row__stock-desk">{{ v.quantityOnHand }} left</span>
+                              <span class="pos-row__stock-mob">{{ v.quantityOnHand }} in stock</span>
+                            </p>
+                          }
+                        </div>
+                        <div class="pos-row__pay">
+                          <span class="pos-row__price">{{ v.unitPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                          <button
+                            type="button"
+                            class="pos-add"
+                            [disabled]="!v.inStock"
+                            [attr.aria-label]="'Add ' + p.name + ' ' + packLabel(v)"
+                            (click)="addVariant(p, v)"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </li>
                     }
-                  </div>
+                  </ul>
                 </li>
+              } @empty {
+                <li class="pos__empty jp-muted">No products match your search.</li>
               }
             </ul>
           </section>
 
-          <section class="counter__sale">
-            <h2 class="jp-h3">Current sale</h2>
-            @if (!cart().length) {
-              <p class="jp-muted">Tap a size to add items.</p>
-            } @else {
-              <ul class="counter__cart">
-                @for (line of cart(); track line.variantId) {
-                  <li>
-                    <div>
-                      <strong>{{ line.productName }}</strong>
-                      <span class="jp-small jp-muted">{{ line.variantName }}</span>
-                    </div>
-                    <div class="counter__qty">
-                      <button type="button" aria-label="Decrease" (click)="changeQty(line.variantId, -1)">−</button>
-                      <span>{{ line.quantity }}</span>
-                      <button type="button" aria-label="Increase" (click)="changeQty(line.variantId, 1)">+</button>
-                    </div>
-                    <span>{{ line.unitPrice * line.quantity | currency: 'INR' }}</span>
-                  </li>
+          <aside class="pos__order" [class.pos__order--open]="orderOpen()" aria-label="Current order">
+            <div class="pos__order-panel">
+              <header class="pos__order-head">
+                <div>
+                  <p class="jp-eyebrow">Current sale</p>
+                  <h2 class="jp-h3">Order</h2>
+                </div>
+                <button type="button" class="pos__icon-btn" aria-label="Close order" (click)="orderOpen.set(false)">
+                  <jp-icon name="x" [size]="18" />
+                </button>
+              </header>
+
+              @if (!cart().length) {
+                <p class="jp-muted">Tap + to add items.</p>
+              } @else {
+                <ul class="pos__cart">
+                  @for (line of cart(); track line.variantId) {
+                    <li>
+                      <jp-catalog-image
+                        class="pos__cart-img"
+                        [src]="line.imageUrl ?? ''"
+                        [alt]="line.productName"
+                        [width]="48"
+                        [height]="48"
+                      />
+                      <div>
+                        <strong>{{ line.productName }}</strong>
+                        <span class="jp-small jp-muted">{{ line.packLabel }}</span>
+                      </div>
+                      <div class="pos__qty">
+                        <button type="button" aria-label="Decrease" (click)="changeQty(line.variantId, -1)">−</button>
+                        <span>{{ line.quantity }}</span>
+                        <button type="button" aria-label="Increase" (click)="changeQty(line.variantId, 1)">+</button>
+                      </div>
+                      <span class="pos__line-total">{{ lineGrand(line) | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                    </li>
+                  }
+                </ul>
+                <dl class="pos__totals">
+                  <div><dt>Subtotal</dt><dd>{{ cartSubtotal() | currency: 'INR' }}</dd></div>
+                  <div><dt>Tax</dt><dd>{{ cartTax() | currency: 'INR' }}</dd></div>
+                  <div class="pos__totals-grand"><dt>Total due</dt><dd>{{ cartTotal() | currency: 'INR' }}</dd></div>
+                </dl>
+              }
+
+              <form class="pos__checkout" [formGroup]="checkout" (ngSubmit)="completeSale()" novalidate>
+                @if (saleProblem()) {
+                  <jp-alert tone="danger">{{ saleProblem() }}</jp-alert>
                 }
-              </ul>
-              <p class="counter__total">Total <strong>{{ cartTotal() | currency: 'INR' }}</strong></p>
-            }
-
-            <form class="counter__checkout" [formGroup]="checkout" (ngSubmit)="completeSale()" novalidate>
-              @if (saleProblem()) {
-                <jp-alert tone="danger">{{ saleProblem() }}</jp-alert>
-              }
-              <jp-field label="Customer mobile" [error]="checkoutError('customerMobile', 'Mobile')">
-                <input
-                  jpInput
-                  formControlName="customerMobile"
-                  inputmode="tel"
-                  autocomplete="tel"
-                  (blur)="lookupCustomerByMobile()"
-                  (input)="customerLookup.set(null)"
-                />
-              </jp-field>
-              @if (customerLookup(); as found) {
-                <jp-alert tone="info">
-                  Found <strong>{{ found.fullName }}</strong> for this number. Confirm the name below or edit it.
-                </jp-alert>
-              }
-              <jp-field label="Customer name" [error]="checkoutError('customerName', 'Name')">
-                <input jpInput formControlName="customerName" autocomplete="name" />
-              </jp-field>
-
-              <fieldset class="counter__pay-mode">
-                <legend>Payment</legend>
-                <label><input type="radio" formControlName="paymentMode" value="Cash" /> Cash</label>
-                <label><input type="radio" formControlName="paymentMode" value="Upi" /> UPI</label>
-                <label><input type="radio" formControlName="paymentMode" value="Mixed" /> Cash + UPI</label>
-              </fieldset>
-
-              @if (checkout.controls.paymentMode.value === 'Mixed') {
-                <jp-field label="Cash amount" [error]="checkoutError('cashAmount', 'Cash')">
-                  <input jpInput type="number" formControlName="cashAmount" min="0" step="0.01" />
+                <jp-field label="Customer mobile" [error]="checkoutError('customerMobile', 'Mobile')">
+                  <input
+                    jpInput
+                    formControlName="customerMobile"
+                    inputmode="tel"
+                    autocomplete="tel"
+                    (blur)="lookupCustomerByMobile()"
+                    (input)="customerLookup.set(null)"
+                  />
                 </jp-field>
-                <jp-field label="UPI amount" [error]="checkoutError('upiAmount', 'UPI')">
-                  <input jpInput type="number" formControlName="upiAmount" min="0" step="0.01" />
+                @if (customerLookup(); as found) {
+                  <jp-alert tone="info">
+                    Found <strong>{{ found.fullName }}</strong> for this number. Confirm the name below or edit it.
+                  </jp-alert>
+                }
+                <jp-field label="Customer name" [error]="checkoutError('customerName', 'Name')">
+                  <input jpInput formControlName="customerName" autocomplete="name" />
                 </jp-field>
-              }
 
-              <jp-field label="Note (optional)">
-                <input jpInput formControlName="note" />
-              </jp-field>
+                <div class="pos__pay" role="group" aria-label="Payment method">
+                  <button
+                    type="button"
+                    class="pos__pay-btn"
+                    [class.pos__pay-btn--on]="checkout.controls.paymentMode.value === 'Cash'"
+                    (click)="setPaymentMode('Cash')"
+                  >
+                    Cash
+                  </button>
+                  <button
+                    type="button"
+                    class="pos__pay-btn"
+                    [class.pos__pay-btn--on]="checkout.controls.paymentMode.value === 'Upi'"
+                    (click)="setPaymentMode('Upi')"
+                  >
+                    UPI
+                  </button>
+                  <button
+                    type="button"
+                    class="pos__pay-btn"
+                    [class.pos__pay-btn--on]="checkout.controls.paymentMode.value === 'Mixed'"
+                    (click)="setPaymentMode('Mixed')"
+                  >
+                    Cash + UPI
+                  </button>
+                </div>
+                <input type="hidden" formControlName="paymentMode" />
 
-              <button jpButton type="submit" size="lg" block [loading]="saving()" [disabled]="!cart().length">
-                Confirm payment &amp; complete sale
-              </button>
-            </form>
-          </section>
+                @if (checkout.controls.paymentMode.value === 'Mixed') {
+                  <jp-field label="Cash amount" [error]="checkoutError('cashAmount', 'Cash')">
+                    <input jpInput type="number" formControlName="cashAmount" min="0" step="0.01" />
+                  </jp-field>
+                  <jp-field label="UPI amount" [error]="checkoutError('upiAmount', 'UPI')">
+                    <input jpInput type="number" formControlName="upiAmount" min="0" step="0.01" />
+                  </jp-field>
+                }
+
+                <jp-field label="Note (optional)">
+                  <input jpInput formControlName="note" />
+                </jp-field>
+
+                <button jpButton type="submit" size="lg" block [loading]="saving()" [disabled]="!cart().length">
+                  Confirm payment &amp; complete sale
+                </button>
+              </form>
+            </div>
+          </aside>
         </div>
+
+        @if (cart().length && !orderOpen()) {
+          <div class="pos__bar-wrap">
+            <button type="button" class="pos__bar" (click)="orderOpen.set(true)">
+              <span class="pos__bar-copy">
+                <span class="pos__bar-kicker pos__bar-kicker--desk">Current order</span>
+                <span class="pos__bar-kicker pos__bar-kicker--mob">{{ cartCount() }} items in cart</span>
+                <span class="pos__bar-value pos__bar-value--desk"
+                  >{{ cartCount() }} {{ cartCount() === 1 ? 'item' : 'items' }} ·
+                  {{ cartTotal() | currency: 'INR' : 'symbol' : '1.0-0' }}</span
+                >
+                <span class="pos__bar-value pos__bar-value--mob">{{ cartTotal() | currency: 'INR' }}</span>
+              </span>
+              <span class="pos__bar-cta pos__bar-cta--desk">View order →</span>
+              <span class="pos__bar-cta pos__bar-cta--mob">View cart →</span>
+            </button>
+          </div>
+        }
       }
     </div>
   `,
-  styles: `
-    .counter {
-      padding: var(--space-6);
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    .counter__head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: var(--space-4);
-      margin-bottom: var(--space-6);
-    }
-
-    .counter__grid {
-      display: grid;
-      gap: var(--space-8);
-      grid-template-columns: 1fr;
-    }
-
-    @media (min-width: 960px) {
-      .counter__grid {
-        grid-template-columns: 1fr 22rem;
-      }
-    }
-
-    .counter__search {
-      width: 100%;
-      margin-bottom: var(--space-4);
-      padding: var(--space-3);
-    }
-
-    .counter__products {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-4);
-      max-height: 70vh;
-      overflow: auto;
-    }
-
-    .counter__variants {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-      margin-top: var(--space-2);
-    }
-
-    .counter__variant {
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-pill);
-      padding: var(--space-2) var(--space-3);
-      background: var(--surface-1);
-      cursor: pointer;
-    }
-
-    .counter__variant:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .counter__sale {
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: var(--space-5);
-      align-self: start;
-    }
-
-    .counter__cart {
-      list-style: none;
-      padding: 0;
-      margin: var(--space-4) 0;
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-3);
-    }
-
-    .counter__cart li {
-      display: grid;
-      grid-template-columns: 1fr auto auto;
-      gap: var(--space-2);
-      align-items: center;
-    }
-
-    .counter__qty {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-    }
-
-    .counter__qty button {
-      width: 2rem;
-      height: 2rem;
-    }
-
-    .counter__total {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: var(--space-4);
-    }
-
-    .counter__checkout {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-3);
-    }
-
-    .counter__pay-mode {
-      border: none;
-      padding: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-3);
-    }
-  `,
+  styleUrl: './staff-counter.page.scss',
 })
 export class StaffCounterPage implements OnInit {
   private readonly staffApi = inject(StaffCounterService);
@@ -271,38 +310,67 @@ export class StaffCounterPage implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   protected readonly staffName = computed(() => this.auth.user()?.fullName ?? 'Staff');
+  protected readonly searchPlaceholder = computed(() =>
+    this.isDesktop() ? 'Search product or SKU…' : 'Search products or SKU',
+  );
+  private readonly isDesktop = signal(false);
   protected readonly products = signal<readonly StaffCatalogProduct[]>([]);
   protected readonly search = signal('');
+  protected readonly categoryFilter = signal('');
   protected readonly cart = signal<StaffCartLine[]>([]);
   protected readonly catalogError = signal(false);
   protected readonly saving = signal(false);
   protected readonly saleProblem = signal<string | null>(null);
   protected readonly checkoutSubmitted = signal(false);
   protected readonly customerLookup = signal<{ fullName: string } | null>(null);
+  protected readonly orderOpen = signal(false);
   private lookupGeneration = 0;
 
-  protected packVariants(variants: StaffCatalogProduct['variants']): StaffCatalogProduct['variants'] {
-    return sortVariantsByPackSize(variants);
+  protected packLabel(variant: StaffCatalogVariant): string {
+    return formatPackLabel(variant.netWeightGrams, variant.name);
   }
+
+  protected packVariants(product: StaffCatalogProduct): StaffCatalogProduct['variants'] {
+    return sortVariantsByPackSize(product.variants);
+  }
+
+  protected readonly categories = computed(() => {
+    const names = new Set<string>();
+    for (const p of this.products()) {
+      if (p.categoryName) {
+        names.add(p.categoryName);
+      }
+    }
+    return [...names].sort((a, b) => a.localeCompare(b));
+  });
 
   protected readonly filteredProducts = computed(() => {
     const q = this.search().trim().toLowerCase();
-    if (!q) {
-      return this.products();
-    }
-
-    return this.products().filter(
-      (p) =>
+    const cat = this.categoryFilter();
+    return this.products().filter((p) => {
+      if (cat && p.categoryName !== cat) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      return (
         p.name.toLowerCase().includes(q) ||
-        p.variants.some((v) => v.sku.toLowerCase().includes(q) || v.name.toLowerCase().includes(q)),
-    );
+        p.categoryName.toLowerCase().includes(q) ||
+        p.variants.some((v) => v.sku.toLowerCase().includes(q) || v.name.toLowerCase().includes(q))
+      );
+    });
   });
 
-  protected readonly cartTotal = computed(() =>
-    this.cart().reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
-  );
+  protected readonly cartSubtotal = computed(() => cartSubtotal(this.cart()));
+  protected readonly cartTax = computed(() => cartTaxTotal(this.cart()));
+  protected readonly cartTotal = computed(() => cartGrandTotal(this.cart()));
+  protected readonly cartCount = computed(() => this.cart().reduce((n, l) => n + l.quantity, 0));
+  protected readonly lineGrand = lineGrandTotal;
 
   protected readonly checkout = this.fb.group({
     customerName: ['', [Validators.required, Validators.maxLength(100)]],
@@ -314,12 +382,33 @@ export class StaffCounterPage implements OnInit {
   });
 
   ngOnInit(): void {
+    if (typeof window !== 'undefined') {
+      const mq = window.matchMedia('(min-width: 768px)');
+      const sync = () => this.isDesktop.set(mq.matches);
+      sync();
+      mq.addEventListener('change', sync);
+      this.destroyRef.onDestroy(() => mq.removeEventListener('change', sync));
+    }
     void this.loadCatalog();
   }
 
+  @HostListener('document:keydown', ['$event'])
+  protected onGlobalKey(event: KeyboardEvent): void {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.searchInput()?.nativeElement.focus();
+    }
+    if (event.key === 'Escape') {
+      this.orderOpen.set(false);
+    }
+  }
+
   protected onSearch(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.search.set(value);
+    this.search.set((event.target as HTMLInputElement).value);
+  }
+
+  protected setPaymentMode(mode: PaymentChoice): void {
+    this.checkout.controls.paymentMode.setValue(mode);
   }
 
   protected async lookupCustomerByMobile(): Promise<void> {
@@ -375,7 +464,10 @@ export class StaffCounterPage implements OnInit {
           variantId: variant.variantId,
           productName: product.name,
           variantName: variant.name,
+          packLabel: this.packLabel(variant),
+          imageUrl: product.imageUrl,
           unitPrice: variant.unitPrice,
+          taxRatePercent: variant.taxRatePercent ?? 0,
           quantity: 1,
         },
       ];
@@ -431,6 +523,7 @@ export class StaffCounterPage implements OnInit {
       });
       this.toast.show(`Sale ${result.orderNumber} recorded.`);
       this.cart.set([]);
+      this.orderOpen.set(false);
       this.checkout.reset({
         customerName: '',
         customerMobile: '',

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminOrderDetail } from '../../core/orders/orders.models';
 import { OrdersService } from '../../core/orders/orders.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
@@ -24,6 +25,7 @@ import { formatOrderStatus } from '../orders/order-status';
         <h1 class="jp-h1">{{ d.order.summary.orderNumber }}</h1>
         <p class="jp-lead">{{ d.customerName }} · {{ d.customerEmail }} · {{ d.customerMobile }}</p>
 
+        @if (canWriteOrders()) {
         <section class="admin-order__panel">
           <h2 class="jp-h3">Fulfilment</h2>
           <form class="admin-order__form" (submit)="$event.preventDefault(); saveFulfilment()">
@@ -82,6 +84,7 @@ import { formatOrderStatus } from '../orders/order-status';
           </jp-field>
           <button jpButton variant="ghost" type="button" [loading]="cancelling()" (click)="cancel()">Cancel order</button>
         </section>
+        }
 
         <section class="admin-order__panel">
           <h2 class="jp-h3">Lines</h2>
@@ -120,6 +123,8 @@ import { formatOrderStatus } from '../orders/order-status';
 export class AdminOrderDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly orders = inject(OrdersService);
+  private readonly auth = inject(AuthService);
+  readonly canWriteOrders = this.auth.canWriteOrders;
 
   readonly orderId = signal('');
   readonly detail = signal<AdminOrderDetail | null>(null);

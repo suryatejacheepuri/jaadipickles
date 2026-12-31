@@ -13,6 +13,7 @@ public sealed record StaffCatalogVariantDto(
     string Sku,
     int? NetWeightGrams,
     decimal UnitPrice,
+    decimal TaxRatePercent,
     bool TrackInventory,
     int QuantityOnHand,
     bool InStock);
@@ -21,6 +22,8 @@ public sealed record StaffCatalogProductDto(
     Guid ProductId,
     string Name,
     string Slug,
+    string CategoryName,
+    string? ImageUrl,
     IReadOnlyList<StaffCatalogVariantDto> Variants);
 
 public sealed record StaffSaleLineRequest(Guid VariantId, int Quantity);
