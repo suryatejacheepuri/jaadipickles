@@ -533,6 +533,8 @@ export class StaffCounterPage implements OnInit {
   }
 
   protected signOut(): void {
-    this.auth.logout().subscribe(() => void this.router.navigate(['/staff/login']));
+    this.auth.logout().subscribe(() =>
+      void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: '/staff/counter' } }),
+    );
   }
 }

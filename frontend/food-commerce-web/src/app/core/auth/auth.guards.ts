@@ -17,7 +17,16 @@ export const guestGuard: CanActivateFn = async () => {
   const router = inject(Router);
   await auth.ensureInitialized();
 
-  return auth.isAuthenticated() ? router.createUrlTree(['/']) : true;
+  if (!auth.isAuthenticated()) {
+    return true;
+  }
+
+  const roles = auth.user()?.roles ?? [];
+  if (roles.includes('Staff')) {
+    return router.createUrlTree(['/staff/counter']);
+  }
+
+  return router.createUrlTree(['/']);
 };
 
 export const roleGuard =
@@ -34,21 +43,10 @@ export const roleGuard =
     return roles.some((r) => auth.user()?.roles.includes(r)) ? true : router.createUrlTree(['/']);
   };
 
-export const staffGuestGuard: CanActivateFn = async () => {
-  const auth = inject(AuthService);
+/** Legacy `/staff/login` → shared sign-in with counter return URL. */
+export const staffLoginRedirectGuard: CanActivateFn = () => {
   const router = inject(Router);
-  await auth.ensureInitialized();
-
-  if (!auth.isAuthenticated()) {
-    return true;
-  }
-
-  const roles = auth.user()?.roles ?? [];
-  if (roles.includes('Staff') || roles.includes('Admin')) {
-    return router.createUrlTree(['/staff/counter']);
-  }
-
-  return router.createUrlTree(['/']);
+  return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: '/staff/counter' } });
 };
 
 function canUseStaffCounter(roles: readonly string[]): boolean {

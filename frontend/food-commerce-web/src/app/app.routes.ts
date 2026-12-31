@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, roleGuard, staffGuard, staffGuestGuard } from './core/auth/auth.guards';
+import { authGuard, guestGuard, roleGuard, staffGuard, staffLoginRedirectGuard } from './core/auth/auth.guards';
 import { SiteShell } from './layout/site-shell';
 
 export const routes: Routes = [
@@ -68,8 +68,8 @@ export const routes: Routes = [
     children: [
       {
         path: 'login',
-        canActivate: [staffGuestGuard],
-        loadComponent: () => import('./features/staff/staff-login.page').then((m) => m.StaffLoginPage),
+        canActivate: [staffLoginRedirectGuard],
+        children: [],
       },
       {
         path: 'counter',
