@@ -58,6 +58,30 @@ public sealed class User : AuditableEntity, IConcurrencyAware
 
     public IReadOnlyCollection<RefreshToken> RefreshTokens => _refreshTokens;
 
+    /// <summary>Synthetic email for counter staff accounts (not used for sign-in).</summary>
+    public static string StaffInternalEmail(string mobileE164) =>
+        $"staff.{mobileE164.TrimStart('+')}@internal.jaadipickles.local";
+
+    /// <summary>Synthetic email for walk-in customers captured at the stall.</summary>
+    public static string WalkInCustomerEmail(string mobileE164) =>
+        $"walkin.{mobileE164.TrimStart('+')}@walkin.jaadipickles.local";
+
+    public static User RegisterStaff(string fullName, string mobileNumber, string passwordHash, DateTimeOffset now) =>
+        Register(fullName, StaffInternalEmail(mobileNumber), mobileNumber, passwordHash, now);
+
+    public static User RegisterWalkInCustomer(string fullName, string mobileNumber, string passwordHash, DateTimeOffset now) =>
+        Register(fullName, WalkInCustomerEmail(mobileNumber), mobileNumber, passwordHash, now);
+
+    public void UpdateWalkInProfile(string fullName, DateTimeOffset now)
+    {
+        if (!string.IsNullOrWhiteSpace(fullName))
+        {
+            FullName = fullName.Trim();
+        }
+
+        UpdatedAtUtc = now;
+    }
+
     public static User Register(string fullName, string email, string mobileNumber, string passwordHash, DateTimeOffset now)
     {
         if (string.IsNullOrWhiteSpace(fullName))

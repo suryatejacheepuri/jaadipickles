@@ -24,6 +24,10 @@ export interface AdminOrderListItem extends OrderListItem {
   readonly customerName: string;
   readonly customerEmail: string;
   readonly customerMobile: string;
+  readonly channel: string;
+  readonly offlineCashAmount: number | null;
+  readonly offlineUpiAmount: number | null;
+  readonly servedByName: string | null;
 }
 
 export interface AdminOrderListPage {

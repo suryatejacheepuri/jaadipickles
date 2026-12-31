@@ -30,6 +30,12 @@ public enum PaymentStatus
     Refunded = 6,
 }
 
+public enum SalesChannel
+{
+    Online = 1,
+    OfflineCounter = 2,
+}
+
 /// <summary>Immutable delivery address snapshot taken at checkout.</summary>
 public sealed class ShippingAddressSnapshot
 {
@@ -63,6 +69,19 @@ public sealed class Order : AuditableEntity, IConcurrencyAware
     public OrderStatus Status { get; set; } = OrderStatus.PendingPayment;
 
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
+
+    public SalesChannel Channel { get; set; } = SalesChannel.Online;
+
+    /// <summary>Staff member who recorded an offline counter sale.</summary>
+    public Guid? ServedByUserId { get; set; }
+
+    public User? ServedByUser { get; set; }
+
+    /// <summary>Cash portion for offline counter sales (audit).</summary>
+    public decimal? OfflineCashAmount { get; set; }
+
+    /// <summary>UPI / online portion for offline counter sales (audit).</summary>
+    public decimal? OfflineUpiAmount { get; set; }
 
     public string Currency { get; set; } = "INR";
 

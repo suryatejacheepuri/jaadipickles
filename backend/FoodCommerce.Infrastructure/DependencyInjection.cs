@@ -8,7 +8,9 @@ using FoodCommerce.Application.Payments;
 using FoodCommerce.Application.ShoppingCart;
 using FoodCommerce.Application.Commerce;
 using FoodCommerce.Application.Media;
+using FoodCommerce.Application.Staff;
 using FoodCommerce.Infrastructure.Admin;
+using FoodCommerce.Infrastructure.Staff;
 using FoodCommerce.Infrastructure.Media;
 using FoodCommerce.Infrastructure.Checkout;
 using FoodCommerce.Infrastructure.Catalog;
@@ -139,6 +141,8 @@ public static class DependencyInjection
         services.AddScoped<global::FoodCommerce.Infrastructure.Payments.PaymentCaptureProcessor>();
         services.AddScoped<IPaymentService, global::FoodCommerce.Infrastructure.Payments.PaymentService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IAdminStaffService, AdminStaffService>();
+        services.AddScoped<IStaffCounterService, StaffCounterService>();
 
         return services;
     }
