@@ -1,5 +1,5 @@
-import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { CurrencyPipe, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminCategoryListItem, AdminProductListItem } from '../../core/admin/admin.models';
@@ -10,22 +10,44 @@ import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
 import { ToastService } from '../../shared/ui/toast';
 import { downloadBlob } from '../../shared/download/blob-download';
-import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
+import { Icon } from '../../shared/ui/icon';
+import { standardJarVariants } from './admin-jar-variants';
 
 type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
 
 @Component({
   selector: 'jp-admin-products',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ReactiveFormsModule, CurrencyPipe, Field, Input, Button, Skeleton, ErrorState, Alert],
+  imports: [RouterLink, ReactiveFormsModule, CurrencyPipe, Field, Input, Button, Skeleton, ErrorState, Alert, Icon],
   template: `
-    <h1 class="jp-h1">Products</h1>
+    <div class="admin-page-head">
+      <h1 class="jp-h1 admin-page-head__title">Products</h1>
+      <button
+        type="button"
+        class="admin-filter-toggle"
+        (click)="toggleFilters()"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="admin-products-filters"
+        data-testid="admin-products-filters-toggle"
+      >
+        <jp-icon name="sliders" [size]="20" />
+        <span class="admin-filter-toggle__label">Filters</span>
+        @if (activeFilterCount() > 0) {
+          <span class="admin-filter-toggle__badge" aria-label="Active filters">{{ activeFilterCount() }}</span>
+        }
+      </button>
+    </div>
     @if (loading()) {
       <jp-skeleton height="320px" width="100%" />
     } @else if (error()) {
       <jp-error-state heading="Could not load products" (retry)="load()" />
     } @else {
-      <div class="admin-toolbar" data-testid="admin-products-toolbar">
+      <div
+        id="admin-products-filters"
+        class="admin-toolbar"
+        [class.admin-toolbar--open]="filtersOpen()"
+        data-testid="admin-products-toolbar"
+      >
         <jp-field label="Search">
           <input jpInput type="search" [value]="filterQuery()" (input)="onSearchInput($event)" placeholder="Name or category" />
         </jp-field>
@@ -128,7 +150,11 @@ export class AdminProductsPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly canWriteCatalog = this.auth.canWriteCatalog;
+
+  /** Collapsed on narrow screens until the filter control is used; open by default on desktop admin. */
+  readonly filtersOpen = signal(false);
 
   readonly statusOptions = ['Draft', 'Published', 'Unpublished', 'Archived'];
 
@@ -145,6 +171,20 @@ export class AdminProductsPage implements OnInit {
   readonly filterStatus = signal('');
   readonly sortKey = signal<ProductSortKey>('name');
   readonly sortDir = signal<'asc' | 'desc'>('asc');
+
+  readonly activeFilterCount = computed(() => {
+    let n = 0;
+    if (this.filterQuery().trim()) {
+      n++;
+    }
+    if (this.filterCategoryName()) {
+      n++;
+    }
+    if (this.filterStatus()) {
+      n++;
+    }
+    return n;
+  });
 
   readonly filteredItems = computed(() => {
     const q = this.filterQuery().trim().toLowerCase();
@@ -192,6 +232,10 @@ export class AdminProductsPage implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.isBrowser && window.matchMedia('(min-width: 1024px)').matches) {
+      this.filtersOpen.set(true);
+    }
+
     this.admin.listCategories().subscribe({
       next: (list) => {
         this.categories.set(list);
@@ -234,6 +278,10 @@ export class AdminProductsPage implements OnInit {
     this.filterQuery.set('');
     this.filterCategoryName.set('');
     this.filterStatus.set('');
+  }
+
+  toggleFilters(): void {
+    this.filtersOpen.update((open) => !open);
   }
 
   downloadExcel(): void {
