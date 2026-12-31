@@ -11,6 +11,7 @@ import {
 } from '../../core/staff/staff-counter.service';
 import { toApiProblem } from '../../core/api/api';
 import { sortVariantsByPackSize } from '../../core/catalog/sort-variants';
+import { cartGrandTotal, cartSubtotal, cartTaxTotal, lineGrandTotal } from '../../core/staff/staff-sale-totals';
 import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
@@ -46,28 +47,64 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
               [value]="search()"
               (input)="onSearch($event)"
             />
-            <ul class="counter__products">
-              @for (p of filteredProducts(); track p.productId) {
-                <li>
-                  <p class="counter__product-name">{{ p.name }}</p>
-                  <div class="counter__variants">
-                    @for (v of packVariants(p.variants); track v.variantId) {
-                      <button
-                        type="button"
-                        class="counter__variant"
-                        [disabled]="!v.inStock"
-                        (click)="addVariant(p, v)"
-                      >
-                        {{ v.name }} · {{ v.unitPrice | currency: 'INR' }}
-                        @if (v.trackInventory) {
-                          <span class="jp-small">({{ v.quantityOnHand }} left)</span>
+            <div class="counter__catalog-wrap">
+              <table class="counter__catalog">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Pack</th>
+                    <th class="num">Grams</th>
+                    <th class="num">Price</th>
+                    <th class="num">In stock</th>
+                    <th class="num">Qty</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of catalogRows(); track row.variant.variantId) {
+                    <tr [class.counter__row--out]="!row.variant.inStock">
+                      <td>{{ row.product.name }}</td>
+                      <td>{{ row.variant.name }}</td>
+                      <td class="num">{{ row.variant.netWeightGrams ?? '—' }}</td>
+                      <td class="num">{{ row.variant.unitPrice | currency: 'INR' }}</td>
+                      <td class="num">
+                        @if (row.variant.trackInventory) {
+                          {{ row.variant.quantityOnHand }}
+                        } @else {
+                          —
                         }
-                      </button>
-                    }
-                  </div>
-                </li>
-              }
-            </ul>
+                      </td>
+                      <td class="num">
+                        <input
+                          class="counter__row-qty"
+                          type="number"
+                          min="1"
+                          [value]="qtyFor(row.variant.variantId)"
+                          [disabled]="!row.variant.inStock"
+                          (change)="setRowQty(row.variant.variantId, $event)"
+                        />
+                      </td>
+                      <td>
+                        <button
+                          jpButton
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          [disabled]="!row.variant.inStock"
+                          (click)="addVariant(row.product, row.variant)"
+                        >
+                          Add
+                        </button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="7" class="jp-muted">No products match your search.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section class="counter__sale">
@@ -87,11 +124,15 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
                       <span>{{ line.quantity }}</span>
                       <button type="button" aria-label="Increase" (click)="changeQty(line.variantId, 1)">+</button>
                     </div>
-                    <span>{{ line.unitPrice * line.quantity | currency: 'INR' }}</span>
+                    <span>{{ lineGrand(line) | currency: 'INR' }}</span>
                   </li>
                 }
               </ul>
-              <p class="counter__total">Total <strong>{{ cartTotal() | currency: 'INR' }}</strong></p>
+              <dl class="counter__totals">
+                <div><dt>Subtotal</dt><dd>{{ cartSubtotal() | currency: 'INR' }}</dd></div>
+                <div><dt>Tax</dt><dd>{{ cartTax() | currency: 'INR' }}</dd></div>
+                <div class="counter__totals-grand"><dt>Total due</dt><dd>{{ cartTotal() | currency: 'INR' }}</dd></div>
+              </dl>
             }
 
             <form class="counter__checkout" [formGroup]="checkout" (ngSubmit)="completeSale()" novalidate>
@@ -117,12 +158,33 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
                 <input jpInput formControlName="customerName" autocomplete="name" />
               </jp-field>
 
-              <fieldset class="counter__pay-mode">
-                <legend>Payment</legend>
-                <label><input type="radio" formControlName="paymentMode" value="Cash" /> Cash</label>
-                <label><input type="radio" formControlName="paymentMode" value="Upi" /> UPI</label>
-                <label><input type="radio" formControlName="paymentMode" value="Mixed" /> Cash + UPI</label>
-              </fieldset>
+              <div class="counter__pay-mode" role="group" aria-label="Payment method">
+                <button
+                  type="button"
+                  class="counter__pay-btn"
+                  [class.counter__pay-btn--active]="checkout.controls.paymentMode.value === 'Cash'"
+                  (click)="setPaymentMode('Cash')"
+                >
+                  Cash
+                </button>
+                <button
+                  type="button"
+                  class="counter__pay-btn"
+                  [class.counter__pay-btn--active]="checkout.controls.paymentMode.value === 'Upi'"
+                  (click)="setPaymentMode('Upi')"
+                >
+                  UPI
+                </button>
+                <button
+                  type="button"
+                  class="counter__pay-btn"
+                  [class.counter__pay-btn--active]="checkout.controls.paymentMode.value === 'Mixed'"
+                  (click)="setPaymentMode('Mixed')"
+                >
+                  Cash + UPI
+                </button>
+              </div>
+              <input type="hidden" formControlName="paymentMode" />
 
               @if (checkout.controls.paymentMode.value === 'Mixed') {
                 <jp-field label="Cash amount" [error]="checkoutError('cashAmount', 'Cash')">
@@ -179,35 +241,49 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
       padding: var(--space-3);
     }
 
-    .counter__products {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-4);
+    .counter__catalog-wrap {
       max-height: 70vh;
       overflow: auto;
-    }
-
-    .counter__variants {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-      margin-top: var(--space-2);
-    }
-
-    .counter__variant {
       border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-pill);
-      padding: var(--space-2) var(--space-3);
-      background: var(--surface-1);
-      cursor: pointer;
+      border-radius: var(--radius-lg);
     }
 
-    .counter__variant:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
+    .counter__catalog {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+
+    .counter__catalog th,
+    .counter__catalog td {
+      padding: var(--space-2) var(--space-3);
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .counter__catalog th.num,
+    .counter__catalog td.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .counter__catalog thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-1);
+      z-index: 1;
+      font-weight: 600;
+    }
+
+    .counter__row--out {
+      opacity: 0.5;
+    }
+
+    .counter__row-qty {
+      width: 3.5rem;
+      padding: var(--space-1) var(--space-2);
+      text-align: right;
     }
 
     .counter__sale {
@@ -244,10 +320,33 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
       height: 2rem;
     }
 
-    .counter__total {
+    .counter__totals {
+      margin: 0 0 var(--space-4);
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .counter__totals div {
       display: flex;
       justify-content: space-between;
-      margin-bottom: var(--space-4);
+      gap: var(--space-4);
+    }
+
+    .counter__totals dt {
+      margin: 0;
+      color: var(--text-muted);
+      font-weight: normal;
+    }
+
+    .counter__totals dd {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .counter__totals-grand dd {
+      font-size: 1.125rem;
     }
 
     .counter__checkout {
@@ -257,11 +356,23 @@ type PaymentChoice = 'Cash' | 'Upi' | 'Mixed';
     }
 
     .counter__pay-mode {
-      border: none;
-      padding: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-3);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-2);
+    }
+
+    .counter__pay-btn {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-3);
+      background: var(--surface-1);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .counter__pay-btn--active {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface-1));
     }
   `,
 })
@@ -283,9 +394,7 @@ export class StaffCounterPage implements OnInit {
   protected readonly customerLookup = signal<{ fullName: string } | null>(null);
   private lookupGeneration = 0;
 
-  protected packVariants(variants: StaffCatalogProduct['variants']): StaffCatalogProduct['variants'] {
-    return sortVariantsByPackSize(variants);
-  }
+  private readonly rowQty = signal<Record<string, number>>({});
 
   protected readonly filteredProducts = computed(() => {
     const q = this.search().trim().toLowerCase();
@@ -300,9 +409,22 @@ export class StaffCounterPage implements OnInit {
     );
   });
 
-  protected readonly cartTotal = computed(() =>
-    this.cart().reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
-  );
+  protected readonly catalogRows = computed(() => {
+    const rows: { product: StaffCatalogProduct; variant: StaffCatalogVariant }[] = [];
+    for (const product of this.filteredProducts()) {
+      for (const variant of sortVariantsByPackSize(product.variants)) {
+        rows.push({ product, variant });
+      }
+    }
+
+    return rows;
+  });
+
+  protected readonly cartSubtotal = computed(() => cartSubtotal(this.cart()));
+  protected readonly cartTax = computed(() => cartTaxTotal(this.cart()));
+  protected readonly cartTotal = computed(() => cartGrandTotal(this.cart()));
+
+  protected readonly lineGrand = lineGrandTotal;
 
   protected readonly checkout = this.fb.group({
     customerName: ['', [Validators.required, Validators.maxLength(100)]],
@@ -356,16 +478,31 @@ export class StaffCounterPage implements OnInit {
     }
   }
 
+  protected qtyFor(variantId: string): number {
+    return this.rowQty()[variantId] ?? 1;
+  }
+
+  protected setRowQty(variantId: string, event: Event): void {
+    const raw = Number((event.target as HTMLInputElement).value);
+    const qty = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 1;
+    this.rowQty.update((map) => ({ ...map, [variantId]: qty }));
+  }
+
+  protected setPaymentMode(mode: PaymentChoice): void {
+    this.checkout.controls.paymentMode.setValue(mode);
+  }
+
   protected addVariant(product: StaffCatalogProduct, variant: StaffCatalogVariant): void {
     if (!variant.inStock) {
       return;
     }
 
+    const addQty = this.qtyFor(variant.variantId);
     this.cart.update((lines) => {
       const existing = lines.find((l) => l.variantId === variant.variantId);
       if (existing) {
         return lines.map((l) =>
-          l.variantId === variant.variantId ? { ...l, quantity: l.quantity + 1 } : l,
+          l.variantId === variant.variantId ? { ...l, quantity: l.quantity + addQty } : l,
         );
       }
 
@@ -376,7 +513,8 @@ export class StaffCounterPage implements OnInit {
           productName: product.name,
           variantName: variant.name,
           unitPrice: variant.unitPrice,
-          quantity: 1,
+          taxRatePercent: variant.taxRatePercent ?? 0,
+          quantity: addQty,
         },
       ];
     });

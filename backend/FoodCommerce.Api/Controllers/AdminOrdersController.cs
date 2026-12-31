@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Security.Claims;
 using Asp.Versioning;
 using FoodCommerce.Api.Auth;
 using FoodCommerce.Api.Infrastructure;
 using FoodCommerce.Application.Checkout;
+using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +24,45 @@ public sealed class AdminOrdersController(IOrderService orders) : ControllerBase
     {
         var result = await orders.ListForAdminAsync(query, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
+    [HttpGet("export")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Export(CancellationToken cancellationToken)
+    {
+        var rows = await orders.ExportForAdminAsync(cancellationToken);
+        var bytes = CsvExport.ToUtf8BomFile(
+            [
+                "Order #",
+                "Placed (UTC)",
+                "Channel",
+                "Customer",
+                "Mobile",
+                "Status",
+                "Payment",
+                "Grand total",
+                "Cash",
+                "UPI",
+                "Served by",
+                "Items",
+            ],
+            rows.Select(r => new List<string?>
+            {
+                r.OrderNumber,
+                r.PlacedAtUtc.ToString("O"),
+                r.Channel,
+                r.CustomerName,
+                r.CustomerMobile,
+                r.Status,
+                r.PaymentStatus,
+                CsvExport.FormatDecimal(r.GrandTotal),
+                CsvExport.FormatDecimal(r.OfflineCashAmount),
+                CsvExport.FormatDecimal(r.OfflineUpiAmount),
+                r.ServedByName ?? "",
+                r.ItemCount.ToString(CultureInfo.InvariantCulture),
+            }));
+        var name = $"jaadi-orders-{DateTime.UtcNow:yyyyMMdd}.csv";
+        return File(bytes, "text/csv", name);
     }
 
     [HttpGet("{orderId:guid}")]

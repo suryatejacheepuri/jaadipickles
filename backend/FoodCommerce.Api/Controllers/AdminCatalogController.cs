@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Security.Claims;
 using Asp.Versioning;
 using FoodCommerce.Api.Auth;
 using FoodCommerce.Api.Infrastructure;
 using FoodCommerce.Application.Admin;
+using FoodCommerce.Application.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -60,6 +62,42 @@ public sealed class AdminCatalogController(IAdminCatalogService catalog) : Contr
     [HttpGet("products")]
     public async Task<IActionResult> ListProducts(CancellationToken cancellationToken) =>
         Ok(await catalog.ListProductsAsync(cancellationToken));
+
+    [HttpGet("products/inventory-export")]
+    public async Task<IActionResult> ExportProductInventory(CancellationToken cancellationToken)
+    {
+        var rows = await catalog.ExportProductInventoryAsync(cancellationToken);
+        var bytes = CsvExport.ToUtf8BomFile(
+            [
+                "Product",
+                "Category",
+                "Pack",
+                "Grams",
+                "SKU",
+                "Selling price",
+                "Discount price",
+                "Effective price",
+                "Track stock",
+                "On hand",
+                "Reserved",
+            ],
+            rows.Select(r => new List<string?>
+            {
+                r.ProductName,
+                r.CategoryName,
+                r.VariantName,
+                r.NetWeightGrams?.ToString(CultureInfo.InvariantCulture) ?? "",
+                r.Sku,
+                CsvExport.FormatDecimal(r.SellingPrice),
+                r.DiscountPrice is null ? "" : CsvExport.FormatDecimal(r.DiscountPrice.Value),
+                CsvExport.FormatDecimal(r.EffectivePrice),
+                r.TrackInventory ? "Yes" : "No",
+                r.QuantityOnHand.ToString(CultureInfo.InvariantCulture),
+                r.QuantityReserved.ToString(CultureInfo.InvariantCulture),
+            }));
+        var name = $"jaadi-products-inventory-{DateTime.UtcNow:yyyyMMdd}.csv";
+        return File(bytes, "text/csv", name);
+    }
 
     [HttpGet("products/{id:guid}")]
     public async Task<IActionResult> GetProduct(Guid id, CancellationToken cancellationToken)

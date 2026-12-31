@@ -11,6 +11,7 @@ export interface StaffCatalogVariant {
   readonly sku: string;
   readonly netWeightGrams: number | null;
   readonly unitPrice: number;
+  readonly taxRatePercent: number;
   readonly trackInventory: boolean;
   readonly quantityOnHand: number;
   readonly inStock: boolean;
@@ -28,6 +29,7 @@ export interface StaffCartLine {
   readonly productName: string;
   readonly variantName: string;
   readonly unitPrice: number;
+  readonly taxRatePercent: number;
   quantity: number;
 }
 

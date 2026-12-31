@@ -13,6 +13,7 @@ public sealed record StaffCatalogVariantDto(
     string Sku,
     int? NetWeightGrams,
     decimal UnitPrice,
+    decimal TaxRatePercent,
     bool TrackInventory,
     int QuantityOnHand,
     bool InStock);

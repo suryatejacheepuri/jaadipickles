@@ -98,6 +98,33 @@ public sealed record UpsertAdminCategoryRequest(
     string? SeoKeywords,
     IReadOnlyList<UpsertAdminCategoryImageRequest>? Images);
 
+public sealed record AdminProductInventoryExportRowDto(
+    string ProductName,
+    string CategoryName,
+    string VariantName,
+    int? NetWeightGrams,
+    string Sku,
+    decimal SellingPrice,
+    decimal? DiscountPrice,
+    decimal EffectivePrice,
+    bool TrackInventory,
+    int QuantityOnHand,
+    int QuantityReserved);
+
+public sealed record AdminOrderExportRowDto(
+    string OrderNumber,
+    DateTimeOffset PlacedAtUtc,
+    string Channel,
+    string CustomerName,
+    string CustomerMobile,
+    string Status,
+    string PaymentStatus,
+    decimal GrandTotal,
+    decimal OfflineCashAmount,
+    decimal OfflineUpiAmount,
+    string? ServedByName,
+    int ItemCount);
+
 public sealed record AdminProductListItemDto(
     Guid Id,
     string Name,

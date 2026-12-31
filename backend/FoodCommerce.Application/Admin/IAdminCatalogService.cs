@@ -18,6 +18,8 @@ public interface IAdminCatalogService
 
     Task<IReadOnlyList<AdminProductListItemDto>> ListProductsAsync(CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<AdminProductInventoryExportRowDto>> ExportProductInventoryAsync(CancellationToken cancellationToken);
+
     Task<Result<AdminProductDetailDto>> GetProductAsync(Guid id, CancellationToken cancellationToken);
 
     Task<Result<AdminProductDetailDto>> CreateProductAsync(UpsertAdminProductRequest request, Guid actorUserId, ClientContext client, CancellationToken cancellationToken);

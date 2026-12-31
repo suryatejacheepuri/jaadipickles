@@ -33,6 +33,10 @@ export class OrdersService {
     return firstValueFrom(this.http.get<AdminOrderListPage>(`${this.api}/admin/orders`, { params: this.params(query) }));
   }
 
+  downloadAdminOrdersExport(): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.api}/admin/orders/export`, { responseType: 'blob' }));
+  }
+
   getAdminOrder(orderId: string): Promise<AdminOrderDetail> {
     return firstValueFrom(this.http.get<AdminOrderDetail>(`${this.api}/admin/orders/${orderId}`));
   }

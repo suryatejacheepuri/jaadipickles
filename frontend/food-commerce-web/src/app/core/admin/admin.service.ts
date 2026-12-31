@@ -62,6 +62,10 @@ export class AdminService {
     return this.http.get<readonly AdminProductListItem[]>(this.url('products'));
   }
 
+  downloadProductInventoryExport(): Observable<Blob> {
+    return this.http.get(this.url('products/inventory-export'), { responseType: 'blob' });
+  }
+
   getProduct(id: string): Observable<AdminProductDetail> {
     return this.http.get<AdminProductDetail>(this.url(`products/${id}`));
   }

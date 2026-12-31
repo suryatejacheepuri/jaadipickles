@@ -11,6 +11,26 @@ namespace FoodCommerce.Infrastructure.Admin;
 
 internal sealed partial class AdminCatalogService
 {
+    public async Task<IReadOnlyList<AdminProductInventoryExportRowDto>> ExportProductInventoryAsync(CancellationToken cancellationToken) =>
+        await db.ProductVariants.AsNoTracking()
+            .Where(v => v.IsActive && v.Product.Status != ProductStatus.Archived)
+            .OrderBy(v => v.Product.Name)
+            .ThenBy(v => v.NetWeightGrams ?? int.MaxValue)
+            .ThenBy(v => v.DisplayOrder)
+            .Select(v => new AdminProductInventoryExportRowDto(
+                v.Product.Name,
+                v.Product.Category.Name,
+                v.Name,
+                v.NetWeightGrams,
+                v.Sku,
+                v.SellingPrice,
+                v.DiscountPrice,
+                v.DiscountPrice != null && v.DiscountPrice < v.SellingPrice ? v.DiscountPrice.Value : v.SellingPrice,
+                v.Inventory != null && v.Inventory.TrackInventory,
+                v.Inventory != null ? v.Inventory.QuantityOnHand : 0,
+                v.Inventory != null ? v.Inventory.QuantityReserved : 0))
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<AdminProductListItemDto>> ListProductsAsync(CancellationToken cancellationToken) =>
         await db.Products.AsNoTracking()
             .Where(p => p.Status != ProductStatus.Archived)

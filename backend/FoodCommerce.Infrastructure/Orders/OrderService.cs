@@ -1,4 +1,5 @@
 using FluentValidation;
+using FoodCommerce.Application.Admin;
 using FoodCommerce.Application.Checkout;
 using FoodCommerce.Application.Common;
 using FoodCommerce.Application.Orders;
@@ -119,6 +120,25 @@ internal sealed class OrderService(
 
         return new AdminOrderListPageDto(items, query.Page, query.PageSize, total);
     }
+
+    public async Task<IReadOnlyList<AdminOrderExportRowDto>> ExportForAdminAsync(CancellationToken cancellationToken) =>
+        await db.Orders.AsNoTracking()
+            .OrderByDescending(o => o.PlacedAtUtc)
+            .Take(10_000)
+            .Select(o => new AdminOrderExportRowDto(
+                o.OrderNumber,
+                o.PlacedAtUtc,
+                o.Channel.ToString(),
+                o.CustomerName,
+                o.CustomerMobile,
+                o.Status.ToString(),
+                o.PaymentStatus.ToString(),
+                o.GrandTotal,
+                o.OfflineCashAmount ?? 0,
+                o.OfflineUpiAmount ?? 0,
+                o.ServedByUser != null ? o.ServedByUser.FullName : null,
+                o.Items.Count))
+            .ToListAsync(cancellationToken);
 
     public async Task<Result<AdminOrderDetailDto>> GetForAdminAsync(Guid orderId, CancellationToken cancellationToken)
     {

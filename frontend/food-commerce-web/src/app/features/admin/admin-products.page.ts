@@ -8,6 +8,7 @@ import { Button } from '../../shared/ui/button';
 import { Alert, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field, Input } from '../../shared/ui/field';
 import { ToastService } from '../../shared/ui/toast';
+import { downloadBlob } from '../../shared/download/blob-download';
 import { hasStandardJarSizes, standardJarVariants } from './admin-jar-variants';
 
 type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
@@ -44,6 +45,9 @@ type ProductSortKey = 'name' | 'category' | 'status' | 'price' | 'stock';
           </select>
         </jp-field>
         <button jpButton type="button" variant="ghost" (click)="clearFilters()">Clear filters</button>
+        <button jpButton type="button" variant="secondary" [loading]="exporting()" (click)="downloadExcel()">
+          Download Excel
+        </button>
       </div>
 
       <table class="admin-table" data-testid="admin-products">
@@ -122,6 +126,7 @@ export class AdminProductsPage implements OnInit {
   readonly loading = signal(true);
   readonly error = signal(false);
   readonly creating = signal(false);
+  readonly exporting = signal(false);
   readonly createError = signal<string | null>(null);
   readonly items = signal<readonly AdminProductListItem[]>([]);
   readonly categories = signal<readonly AdminCategoryListItem[]>([]);
@@ -220,6 +225,20 @@ export class AdminProductsPage implements OnInit {
     this.filterQuery.set('');
     this.filterCategoryName.set('');
     this.filterStatus.set('');
+  }
+
+  downloadExcel(): void {
+    this.exporting.set(true);
+    this.admin.downloadProductInventoryExport().subscribe({
+      next: (blob) => {
+        downloadBlob(blob, `jaadi-products-inventory-${new Date().toISOString().slice(0, 10)}.csv`);
+        this.exporting.set(false);
+      },
+      error: () => {
+        this.toast.error('Could not download export');
+        this.exporting.set(false);
+      },
+    });
   }
 
   toggleSort(key: ProductSortKey): void {

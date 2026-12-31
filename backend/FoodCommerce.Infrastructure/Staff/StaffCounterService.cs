@@ -57,6 +57,7 @@ internal sealed class StaffCounterService(
     {
         var q = db.Products.AsNoTracking()
             .Where(p => p.Status == ProductStatus.Published)
+            .Include(p => p.TaxClass)
             .Include(p => p.Variants.Where(v => v.IsActive))
             .ThenInclude(v => v.Inventory)
             .AsQueryable();
@@ -88,7 +89,14 @@ internal sealed class StaffCounterService(
         }
 
         var mobile = MobileNumbers.NormalizeIndian(request.CustomerMobile)!;
-        var idempotencyKey = $"staff:{staffUserId}:{request.IdempotencyKey.Trim()}";
+        var clientKey = request.IdempotencyKey.Trim().Replace("-", string.Empty, StringComparison.Ordinal);
+        if (clientKey.Length > 32)
+        {
+            clientKey = clientKey[..32];
+        }
+
+        // Orders.IdempotencyKey is nvarchar(64); staff id (32) + client key (32) must fit.
+        var idempotencyKey = $"{staffUserId:N}{clientKey}";
         var existing = await db.Orders.AsNoTracking()
             .FirstOrDefaultAsync(o => o.IdempotencyKey == idempotencyKey, cancellationToken);
         if (existing is not null)
@@ -129,7 +137,7 @@ internal sealed class StaffCounterService(
 
         var totals = ComputeTotals(request.Lines, variants);
         var (cash, upi) = ResolvePaymentAmounts(request, totals.GrandTotal);
-        if (cash + upi != totals.GrandTotal)
+        if (!AmountsMatch(cash + upi, totals.GrandTotal))
         {
             return new Error(StaffErrorCodes.InvalidSale, "Cash and UPI amounts must equal the order total.", ErrorType.Validation);
         }
@@ -270,8 +278,12 @@ internal sealed class StaffCounterService(
         var customerRole = await db.Roles.SingleAsync(r => r.Id == Roles.CustomerId, cancellationToken);
         user.AssignRole(customerRole, now);
         db.Users.Add(user);
+        await db.SaveChangesAsync(cancellationToken);
         return user;
     }
+
+    private static bool AmountsMatch(decimal left, decimal right) =>
+        Math.Abs(left - right) <= 0.01m;
 
     private static (decimal Subtotal, decimal TaxTotal, decimal GrandTotal) ComputeTotals(
         IReadOnlyList<StaffSaleLineRequest> lines,
@@ -330,12 +342,14 @@ internal sealed class StaffCounterService(
                 var onHand = v.Inventory?.QuantityOnHand ?? 0;
                 var track = v.Inventory?.TrackInventory ?? false;
                 var inStock = !track || onHand > 0;
+                var taxRate = product.TaxClass?.RatePercent ?? 0;
                 return new StaffCatalogVariantDto(
                     v.Id,
                     v.Name,
                     v.Sku,
                     v.NetWeightGrams,
                     v.EffectivePrice,
+                    taxRate,
                     track,
                     onHand,
                     inStock);
