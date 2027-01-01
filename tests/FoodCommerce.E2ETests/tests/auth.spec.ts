@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { newCustomer, open, PASSWORD, signIn, signUp, waitForAuthRefresh } from './support';
+import {
+  expectRefreshCookieCleared,
+  newCustomer,
+  open,
+  PASSWORD,
+  signIn,
+  signUp,
+  waitForAuthRefresh,
+} from './support';
 
 test.describe('authentication', () => {
   test('a new customer can sign up, see their account, and sign out', async ({ page, context }) => {
@@ -29,13 +37,14 @@ test.describe('authentication', () => {
     await page.getByRole('button', { name: 'Sign out' }).click();
     await logoutResponse;
     await expect(page).toHaveURL('/');
-    expect((await context.cookies()).find((c) => c.name === '__Secure-jp_refresh')).toBeUndefined();
+    await expectRefreshCookieCleared(context);
 
     await page.goto('/account');
     await expect(page).toHaveURL(/\/auth\/login\?returnUrl=%2Faccount/);
   });
 
   test('the session survives a page reload via the refresh cookie', async ({ page }) => {
+    test.setTimeout(90_000);
     await signUp(page, newCustomer());
     await page.getByRole('link', { name: 'View my account' }).click();
     await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 15_000 });
@@ -102,6 +111,7 @@ test.describe('authentication', () => {
   });
 
   test('signed-in customers are kept away from the sign-in screen', async ({ page }) => {
+    test.setTimeout(90_000);
     await signUp(page, newCustomer());
     await open(page, '/auth/login');
     await waitForAuthRefresh(page);

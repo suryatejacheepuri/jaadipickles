@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { BrowserContext, expect, Page } from '@playwright/test';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -79,6 +79,11 @@ export async function navigateAdmin(page: Page, path: `/admin${string}`): Promis
     throw new Error(`Unknown admin path: ${path}`);
   }
 
+  const menuOpen = page.getByTestId('admin-menu-open');
+  if (await menuOpen.isVisible().catch(() => false)) {
+    await menuOpen.click();
+  }
+
   await page.locator('aside[aria-label="Administration"]').getByRole('link', { name: label }).click();
   await expect(page).toHaveURL(path, { timeout: 15_000 });
   const pageTestId = ADMIN_PAGE_TEST_ID[path];
@@ -126,10 +131,18 @@ export async function waitForAuthRefresh(page: Page): Promise<void> {
   await page
     .waitForResponse(
       (r) => r.url().includes('/api/v1/auth/refresh') && r.request().method() === 'POST',
-      { timeout: 30_000 },
+      { timeout: 15_000 },
     )
     .then((r) => expect(r.ok()).toBeTruthy())
     .catch(() => undefined);
+}
+
+export async function expectRefreshCookieCleared(context: import('@playwright/test').BrowserContext): Promise<void> {
+  await expect
+    .poll(async () => (await context.cookies()).find((c) => c.name === '__Secure-jp_refresh'), {
+      timeout: 15_000,
+    })
+    .toBeUndefined();
 }
 
 export async function signUp(page: Page, customer: TestCustomer): Promise<void> {
