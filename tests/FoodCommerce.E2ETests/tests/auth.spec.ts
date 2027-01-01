@@ -11,7 +11,8 @@ test.describe('authentication', () => {
     expect(refresh, 'refresh cookie is set').toBeDefined();
     expect(refresh?.httpOnly).toBe(true);
     expect(refresh?.secure).toBe(true);
-    expect(refresh?.sameSite).toBe('Strict');
+    // E2E serves the SPA on :4200 and the API on :5080, so Development enables CORS and SameSite=None.
+    expect(refresh?.sameSite).toBe('None');
     expect(refresh?.path).toBe('/api/v1/auth');
 
     await page.getByRole('link', { name: 'View my account' }).click();
