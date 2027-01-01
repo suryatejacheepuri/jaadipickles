@@ -232,10 +232,12 @@ internal sealed partial class AdminCatalogService(
             return new Error(AdminErrorCodes.CategoryNotFound, "Category not found.", ErrorType.NotFound);
         }
 
-        var hasProducts = await db.Products.AnyAsync(p => p.CategoryId == id || p.SubcategoryId == id, cancellationToken);
-        if (hasProducts)
+        var hasActiveProducts = await db.Products.AnyAsync(
+            p => (p.CategoryId == id || p.SubcategoryId == id) && p.Status != ProductStatus.Archived,
+            cancellationToken);
+        if (hasActiveProducts)
         {
-            return new Error(AdminErrorCodes.CategoryHasProducts, "Cannot deactivate a category that still has products. Move or archive products first.", ErrorType.Conflict);
+            return new Error(AdminErrorCodes.CategoryHasProducts, "Cannot deactivate a category that still has active products. Archive or move them first.", ErrorType.Conflict);
         }
 
         var now = timeProvider.GetUtcNow();

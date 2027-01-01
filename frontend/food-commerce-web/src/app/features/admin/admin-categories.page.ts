@@ -142,7 +142,7 @@ export class AdminCategoriesPage implements OnInit {
   deactivate(c: AdminCategoryListItem): void {
     if (
       !globalThis.confirm(
-        `Delete category “${c.name}”? Archive or remove all products in this category first.`,
+        `Delete category “${c.name}”? Archive active products in this category first.`,
       )
     ) {
       return;
@@ -156,7 +156,7 @@ export class AdminCategoriesPage implements OnInit {
         this.load();
       },
       error: () => {
-        this.toast.error('Could not delete — archive products in this category first');
+        this.toast.error('Could not delete — archive active products in this category first');
         this.deactivatingId.set(null);
       },
     });

@@ -12,41 +12,63 @@ import {
 import { RouterLink } from '@angular/router';
 import { Banner } from '../../core/catalog/catalog.models';
 import { isInternalStorefrontLink, parseStorefrontLink } from '../../core/routing/storefront-link';
-import { Button } from './button';
 import { CatalogImage } from './catalog-image';
 import { Icon } from './icon';
 
 @Component({
   selector: 'jp-hero-carousel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Button, CatalogImage, Icon],
+  imports: [RouterLink, CatalogImage, Icon],
   template: `
     <section class="hero" [attr.aria-label]="ariaLabel()" [attr.aria-roledescription]="slides().length > 1 ? 'carousel' : null">
       @for (slide of slides(); track slide.id; let i = $index) {
         @if (i === index()) {
           <div class="hero__slide" [attr.aria-hidden]="false">
-            <jp-catalog-image
-              class="hero__image"
-              [src]="slide.desktopImageUrl || slide.mobileImageUrl || ''"
-              [alt]="slide.altText"
-              [width]="1440"
-              [height]="560"
-              priority
-            />
-            <div class="hero__veil" aria-hidden="true"></div>
             @if (slide.linkUrl; as link) {
-              <div class="hero__copy jp-container">
-                @if (isInternalStorefrontLink(link)) {
-                  @let nav = storefrontLink(link);
-                  <a jpButton size="lg" [routerLink]="nav.path" [queryParams]="nav.query">
-                    {{ slide.callToActionText || 'Shop now' }}
-                    <jp-icon name="arrow-right" [size]="18" />
-                  </a>
-                } @else {
-                  <a jpButton size="lg" [href]="link">{{ slide.callToActionText || 'Shop now' }}</a>
-                }
-              </div>
+              @if (isInternalStorefrontLink(link)) {
+                @let nav = storefrontLink(link);
+                <a
+                  class="hero__link"
+                  [routerLink]="nav.path"
+                  [queryParams]="nav.query"
+                  [attr.aria-label]="slide.altText || slide.callToActionText || 'View collection'"
+                >
+                  <jp-catalog-image
+                    class="hero__image"
+                    [src]="slide.desktopImageUrl || slide.mobileImageUrl || ''"
+                    [alt]="slide.altText"
+                    [width]="1440"
+                    [height]="280"
+                    priority
+                  />
+                </a>
+              } @else {
+                <a
+                  class="hero__link"
+                  [href]="link"
+                  [attr.aria-label]="slide.altText || slide.callToActionText || 'View collection'"
+                >
+                  <jp-catalog-image
+                    class="hero__image"
+                    [src]="slide.desktopImageUrl || slide.mobileImageUrl || ''"
+                    [alt]="slide.altText"
+                    [width]="1440"
+                    [height]="280"
+                    priority
+                  />
+                </a>
+              }
+            } @else {
+              <jp-catalog-image
+                class="hero__image"
+                [src]="slide.desktopImageUrl || slide.mobileImageUrl || ''"
+                [alt]="slide.altText"
+                [width]="1440"
+                [height]="280"
+                priority
+              />
             }
+            <div class="hero__veil" aria-hidden="true"></div>
           </div>
         }
       }
