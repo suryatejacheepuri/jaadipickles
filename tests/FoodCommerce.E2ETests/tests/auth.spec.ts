@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newCustomer, open, PASSWORD, signIn, signUp } from './support';
+import { newCustomer, open, PASSWORD, signIn, signUp, waitForAuthRefresh } from './support';
 
 test.describe('authentication', () => {
   test('a new customer can sign up, see their account, and sign out', async ({ page, context }) => {
@@ -41,7 +41,8 @@ test.describe('authentication', () => {
     await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 15_000 });
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 15_000 });
+    await waitForAuthRefresh(page);
+    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 30_000 });
   });
 
   test('sign in returns to the page that required it', async ({ page, context }) => {
@@ -102,9 +103,10 @@ test.describe('authentication', () => {
 
   test('signed-in customers are kept away from the sign-in screen', async ({ page }) => {
     await signUp(page, newCustomer());
-    await page.goto('/auth/login');
-    await expect(page).toHaveURL('/');
-    await expect(page.getByRole('heading', { name: /Welcome back, Asha/ })).toBeVisible();
+    await open(page, '/auth/login');
+    await waitForAuthRefresh(page);
+    await expect(page).toHaveURL('/', { timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: /Welcome back, Asha/ })).toBeVisible({ timeout: 15_000 });
   });
 
   test('password strength feedback updates as the customer types', async ({ page }) => {

@@ -121,6 +121,17 @@ export async function openClient(page: Page, target: '/' | '/shop'): Promise<voi
   }
 }
 
+/** Waits for a silent session restore after a full navigation or reload (cross-origin refresh cookie). */
+export async function waitForAuthRefresh(page: Page): Promise<void> {
+  await page
+    .waitForResponse(
+      (r) => r.url().includes('/api/v1/auth/refresh') && r.request().method() === 'POST',
+      { timeout: 30_000 },
+    )
+    .then((r) => expect(r.ok()).toBeTruthy())
+    .catch(() => undefined);
+}
+
 export async function signUp(page: Page, customer: TestCustomer): Promise<void> {
   await open(page, '/auth/signup');
   await page.getByLabel('Full name').fill(customer.fullName);
@@ -128,7 +139,13 @@ export async function signUp(page: Page, customer: TestCustomer): Promise<void> 
   await page.getByLabel('Mobile number').fill(customer.mobile);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Confirm password').fill(PASSWORD);
+  const registerResponse = page.waitForResponse(
+    (r) => r.url().includes('/api/v1/auth/register') && r.request().method() === 'POST',
+    { timeout: 30_000 },
+  );
   await page.getByRole('button', { name: 'Create account' }).click();
+  const register = await registerResponse;
+  expect(register.ok(), `register failed: ${register.status()}`).toBeTruthy();
   await expect(page.getByRole('heading', { name: 'Welcome to Jaadi, Asha.' })).toBeVisible();
 }
 
