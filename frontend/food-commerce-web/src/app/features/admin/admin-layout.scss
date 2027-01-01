@@ -265,11 +265,6 @@
 .admin-main {
   padding: var(--jp-space-4) var(--jp-space-4) var(--jp-space-16);
 
-  @include bp.down(lg) {
-    // Clear the sticky mobile topbar without excess whitespace below it.
-    padding-top: calc(var(--admin-topbar-height) + var(--jp-space-3));
-  }
-
   @include bp.up(md) {
     padding-inline: var(--jp-space-10);
   }

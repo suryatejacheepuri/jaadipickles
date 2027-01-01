@@ -33,7 +33,6 @@ internal sealed partial class AdminCatalogService
 
     public async Task<IReadOnlyList<AdminProductListItemDto>> ListProductsAsync(CancellationToken cancellationToken) =>
         await db.Products.AsNoTracking()
-            .Where(p => p.Status != ProductStatus.Archived)
             .OrderByDescending(p => p.UpdatedAtUtc)
             .Select(p => new AdminProductListItemDto(
                 p.Id,
