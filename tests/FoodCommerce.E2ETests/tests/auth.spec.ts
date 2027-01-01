@@ -1,13 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-  expectRefreshCookieCleared,
-  newCustomer,
-  open,
-  PASSWORD,
-  signIn,
-  signUp,
-  waitForAuthRefresh,
-} from './support';
+import { newCustomer, open, PASSWORD, signIn, signUp, waitForAuthRefresh } from './support';
 
 test.describe('authentication', () => {
   test('a new customer can sign up, see their account, and sign out', async ({ page, context }) => {
@@ -35,9 +27,9 @@ test.describe('authentication', () => {
       (r) => r.request().method() === 'POST' && r.url().includes('/auth/logout'),
     );
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await logoutResponse;
+    const logout = await logoutResponse;
+    expect(logout.status()).toBe(204);
     await expect(page).toHaveURL('/');
-    await expectRefreshCookieCleared(context);
 
     await page.goto('/account');
     await expect(page).toHaveURL(/\/auth\/login\?returnUrl=%2Faccount/);

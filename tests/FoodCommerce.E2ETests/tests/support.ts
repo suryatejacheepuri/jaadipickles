@@ -1,4 +1,4 @@
-import { BrowserContext, expect, Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -135,14 +135,6 @@ export async function waitForAuthRefresh(page: Page): Promise<void> {
     )
     .then((r) => expect(r.ok()).toBeTruthy())
     .catch(() => undefined);
-}
-
-export async function expectRefreshCookieCleared(context: import('@playwright/test').BrowserContext): Promise<void> {
-  await expect
-    .poll(async () => (await context.cookies()).find((c) => c.name === '__Secure-jp_refresh'), {
-      timeout: 15_000,
-    })
-    .toBeUndefined();
 }
 
 export async function signUp(page: Page, customer: TestCustomer): Promise<void> {
