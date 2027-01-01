@@ -35,8 +35,8 @@ import { Field, Input } from '../../shared/ui/field';
       <jp-error-state heading="Could not load dashboard" (retry)="load()" />
     } @else if (data(); as d) {
       <p class="jp-small jp-muted dashboard-period">
-        Showing {{ d.periodFrom | date: 'mediumDate' }} – {{ d.periodTo | date: 'mediumDate' }} (order dates, UTC).
-        Products and low stock reflect the live catalogue.
+        Orders, revenue, and customers for {{ d.periodFrom | date: 'mediumDate' }} – {{ d.periodTo | date: 'mediumDate' }}.
+        Product count and low stock are current snapshots.
       </p>
       <dl class="admin-stat-grid" data-testid="admin-dashboard">
         <div class="admin-stat"><dt>Orders</dt><dd>{{ d.totalOrders }}</dd></div>
