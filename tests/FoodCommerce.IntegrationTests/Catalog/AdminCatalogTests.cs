@@ -48,6 +48,19 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     }
 
     [Fact]
+    public async Task Dashboard_accepts_from_and_to_query_params()
+    {
+        var client = _api.CreateApiClient();
+        var login = await client.LoginAsync("admin.catalog@test.com", "Admin&Pickle2026");
+        var response = await client.GetWithTokenAsync(
+            "/api/v1/admin/catalog/dashboard?from=2026-01-01&to=2026-01-31",
+            login.AccessToken);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("periodFrom", body, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Price_change_persists_history_audit_and_outbox()
     {
         var client = _api.CreateApiClient();
@@ -205,7 +218,7 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
     }
 
     [Fact]
-    public async Task Product_archive_hides_from_admin_list()
+    public async Task Product_archive_lists_as_archived_in_admin()
     {
         var client = _api.CreateApiClient();
         var login = await client.LoginAsync("admin.catalog@test.com", "Admin&Pickle2026");
@@ -258,7 +271,8 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
         var archive = await client.SendAsync(archiveRequest);
         Assert.Equal(HttpStatusCode.NoContent, archive.StatusCode);
         var list = await client.GetFromJsonAsync<List<AdminProductJson>>("/api/v1/admin/catalog/products", login.AccessToken);
-        Assert.DoesNotContain(list!, p => p.Id == productId);
+        var row = Assert.Single(list!, p => p.Id == productId);
+        Assert.Equal("Archived", row.Status);
     }
 
     [Fact]
@@ -393,7 +407,7 @@ public sealed class AdminCatalogTests(SqlServerFixture database)
 
     private sealed record AdminCategoryJson(Guid Id, string Slug);
 
-    private sealed record AdminProductJson(Guid Id, string Slug);
+    private sealed record AdminProductJson(Guid Id, string Slug, string Status);
 
     private sealed record AdminProductDetailJson(Guid Id, IReadOnlyList<AdminVariantJson> Variants);
 
