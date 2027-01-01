@@ -1,6 +1,8 @@
 /** Mirrors `FoodCommerce.Application.Admin` DTOs. */
 
 export interface AdminDashboard {
+  readonly periodFrom: string;
+  readonly periodTo: string;
   readonly totalOrders: number;
   readonly totalRevenueInr: number;
   readonly totalCustomers: number;

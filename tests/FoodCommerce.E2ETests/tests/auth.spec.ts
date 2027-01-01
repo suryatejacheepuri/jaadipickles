@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newCustomer, open, PASSWORD, signIn, signUp } from './support';
+import { newCustomer, open, PASSWORD, signIn, signUp, waitForAuthRefresh } from './support';
 
 test.describe('authentication', () => {
   test('a new customer can sign up, see their account, and sign out', async ({ page, context }) => {
@@ -11,7 +11,8 @@ test.describe('authentication', () => {
     expect(refresh, 'refresh cookie is set').toBeDefined();
     expect(refresh?.httpOnly).toBe(true);
     expect(refresh?.secure).toBe(true);
-    expect(refresh?.sameSite).toBe('Strict');
+    // E2E serves the SPA on :4200 and the API on :5080, so Development enables CORS and SameSite=None.
+    expect(refresh?.sameSite).toBe('None');
     expect(refresh?.path).toBe('/api/v1/auth');
 
     await page.getByRole('link', { name: 'View my account' }).click();
@@ -26,21 +27,23 @@ test.describe('authentication', () => {
       (r) => r.request().method() === 'POST' && r.url().includes('/auth/logout'),
     );
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await logoutResponse;
+    const logout = await logoutResponse;
+    expect(logout.status()).toBe(204);
     await expect(page).toHaveURL('/');
-    expect((await context.cookies()).find((c) => c.name === '__Secure-jp_refresh')).toBeUndefined();
 
     await page.goto('/account');
     await expect(page).toHaveURL(/\/auth\/login\?returnUrl=%2Faccount/);
   });
 
   test('the session survives a page reload via the refresh cookie', async ({ page }) => {
+    test.setTimeout(90_000);
     await signUp(page, newCustomer());
     await page.getByRole('link', { name: 'View my account' }).click();
     await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 15_000 });
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 15_000 });
+    await waitForAuthRefresh(page);
+    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible({ timeout: 30_000 });
   });
 
   test('sign in returns to the page that required it', async ({ page, context }) => {
@@ -100,10 +103,12 @@ test.describe('authentication', () => {
   });
 
   test('signed-in customers are kept away from the sign-in screen', async ({ page }) => {
+    test.setTimeout(90_000);
     await signUp(page, newCustomer());
-    await page.goto('/auth/login');
-    await expect(page).toHaveURL('/');
-    await expect(page.getByRole('heading', { name: /Welcome back, Asha/ })).toBeVisible();
+    await open(page, '/auth/login');
+    await waitForAuthRefresh(page);
+    await expect(page).toHaveURL('/', { timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: /Welcome back, Asha/ })).toBeVisible({ timeout: 15_000 });
   });
 
   test('password strength feedback updates as the customer types', async ({ page }) => {

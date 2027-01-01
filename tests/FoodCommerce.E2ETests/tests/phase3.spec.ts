@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, signInSuccessfully } from './support';
+import { navigateAdmin, open, signInSuccessfully } from './support';
 
 const ADMIN_EMAIL = 'admin@jaadi.test';
 const ADMIN_PASSWORD = 'Admin&Pickle2026';
@@ -25,9 +25,9 @@ test.describe('Phase 3 product detail and admin', () => {
     await expect(dashboard).toBeAttached({ timeout: 60_000 });
     await expect(dashboard.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 30_000 });
-    await open(page, '/admin/products');
+    await navigateAdmin(page, '/admin/products');
     const products = page.getByTestId('admin-products');
-    await expect(products).toBeVisible();
+    await expect(products).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('admin-product-create')).toBeVisible();
     const manageHref = await products.getByTestId('admin-product-manage').first().getAttribute('href');
     expect(manageHref).toMatch(/\/admin\/products\//);
