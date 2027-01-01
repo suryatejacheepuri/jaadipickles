@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Asp.Versioning;
+using FoodCommerce.Api.Admin;
 using FoodCommerce.Api.Auth;
 using FoodCommerce.Api.Infrastructure;
 using FoodCommerce.Application.Admin;
@@ -18,8 +19,20 @@ public sealed class AdminCatalogController(IAdminCatalogService catalog) : Contr
 {
     [HttpGet("dashboard")]
     [ProducesResponseType<AdminDashboardDto>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Dashboard(CancellationToken cancellationToken) =>
-        Ok(await catalog.GetDashboardAsync(cancellationToken));
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Dashboard(
+        [FromQuery] string? from,
+        [FromQuery] string? to,
+        CancellationToken cancellationToken)
+    {
+        var range = AdminDashboardDateRange.Resolve(from, to, DateOnly.FromDateTime(DateTime.UtcNow));
+        if (range.Error is { } err)
+        {
+            return Problem(title: err, statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(await catalog.GetDashboardAsync(range.From, range.To, cancellationToken));
+    }
 
     [HttpGet("categories")]
     [ProducesResponseType<IReadOnlyList<AdminCategoryListItemDto>>(StatusCodes.Status200OK)]

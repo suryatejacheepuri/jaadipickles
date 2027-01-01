@@ -37,15 +37,25 @@ internal sealed partial class AdminCatalogService(
             : trimmed;
     }
 
-    public async Task<AdminDashboardDto> GetDashboardAsync(CancellationToken cancellationToken)
+    public async Task<AdminDashboardDto> GetDashboardAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        var totalOrders = await db.Orders.CountAsync(cancellationToken);
-        var revenue = await db.Orders
+        var periodStart = StartOfUtcDay(from);
+        var periodEndExclusive = StartOfUtcDay(to.AddDays(1));
+
+        var ordersInPeriod = db.Orders.Where(o =>
+            o.PlacedAtUtc >= periodStart && o.PlacedAtUtc < periodEndExclusive);
+
+        var totalOrders = await ordersInPeriod.CountAsync(cancellationToken);
+        var revenue = await ordersInPeriod
             .Where(o => o.PaymentStatus == PaymentStatus.Paid)
             .SumAsync(o => o.GrandTotal, cancellationToken);
-        var customers = await db.Users.CountAsync(u => u.Roles.Any(r => r.RoleId == Roles.CustomerId), cancellationToken);
+        var customers = await ordersInPeriod
+            .Where(o => o.Status != OrderStatus.Cancelled)
+            .Select(o => o.UserId)
+            .Distinct()
+            .CountAsync(cancellationToken);
         var products = await db.Products.CountAsync(p => p.Status != ProductStatus.Archived, cancellationToken);
-        var pending = await db.Orders.CountAsync(o => o.Status == OrderStatus.PendingPayment, cancellationToken);
+        var pending = await ordersInPeriod.CountAsync(o => o.Status == OrderStatus.PendingPayment, cancellationToken);
 
         var lowStock = await db.ProductVariants.AsNoTracking()
             .Where(v => v.IsActive && v.Inventory != null && v.Inventory.TrackInventory
@@ -62,7 +72,7 @@ internal sealed partial class AdminCatalogService(
                 v.Inventory.LowStockThreshold))
             .ToListAsync(cancellationToken);
 
-        var recentRows = await db.Orders.AsNoTracking()
+        var recentRows = await ordersInPeriod.AsNoTracking()
             .OrderByDescending(o => o.PlacedAtUtc)
             .Take(8)
             .Select(o => new { o.Id, o.OrderNumber, o.Status, o.PaymentStatus, o.GrandTotal, o.PlacedAtUtc })
@@ -77,14 +87,23 @@ internal sealed partial class AdminCatalogService(
                 o.PlacedAtUtc))
             .ToList();
 
-        var bestsellers = await db.Products.AsNoTracking()
-            .Where(p => p.Status == ProductStatus.Published && p.IsBestseller)
-            .OrderByDescending(p => p.PublishedAtUtc)
+        var bestsellerRows = await db.Orders.AsNoTracking()
+            .Where(o => o.PaymentStatus == PaymentStatus.Paid
+                && o.PlacedAtUtc >= periodStart
+                && o.PlacedAtUtc < periodEndExclusive)
+            .SelectMany(o => o.Items)
+            .GroupBy(i => new { i.ProductId, i.Product.Name, i.Product.Slug })
+            .Select(g => new { g.Key.ProductId, g.Key.Name, g.Key.Slug, Units = g.Sum(i => i.Quantity) })
+            .OrderByDescending(x => x.Units)
             .Take(6)
-            .Select(p => new AdminBestsellerDto(p.Id, p.Name, p.Slug, 0))
             .ToListAsync(cancellationToken);
+        var bestsellers = bestsellerRows
+            .Select(b => new AdminBestsellerDto(b.ProductId, b.Name, b.Slug, b.Units))
+            .ToList();
 
         return new AdminDashboardDto(
+            from,
+            to,
             totalOrders,
             revenue,
             customers,
@@ -95,6 +114,9 @@ internal sealed partial class AdminCatalogService(
             recent,
             bestsellers);
     }
+
+    private static DateTimeOffset StartOfUtcDay(DateOnly date) =>
+        new(date.Year, date.Month, date.Day, 0, 0, 0, TimeSpan.Zero);
 
     public async Task<IReadOnlyList<AdminCategoryListItemDto>> ListCategoriesAsync(CancellationToken cancellationToken) =>
         await db.Categories.AsNoTracking()

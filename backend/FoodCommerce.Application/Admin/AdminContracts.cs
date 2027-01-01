@@ -4,6 +4,8 @@ using FoodCommerce.Domain.Commerce;
 namespace FoodCommerce.Application.Admin;
 
 public sealed record AdminDashboardDto(
+    DateOnly PeriodFrom,
+    DateOnly PeriodTo,
     int TotalOrders,
     decimal TotalRevenueInr,
     int TotalCustomers,

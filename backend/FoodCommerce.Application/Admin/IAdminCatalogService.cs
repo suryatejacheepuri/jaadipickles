@@ -4,7 +4,7 @@ namespace FoodCommerce.Application.Admin;
 
 public interface IAdminCatalogService
 {
-    Task<AdminDashboardDto> GetDashboardAsync(CancellationToken cancellationToken);
+    Task<AdminDashboardDto> GetDashboardAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<AdminCategoryListItemDto>> ListCategoriesAsync(CancellationToken cancellationToken);
 
